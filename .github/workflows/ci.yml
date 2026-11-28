@@ -9,6 +9,7 @@ permissions:
   contents: read
 
 jobs:
+  # Nome usado na proteção da main ("verificar" precisa passar para mesclar).
   verificar:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -19,6 +20,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Auditoria de dependências (falha em vulnerabilidade alta ou crítica)
+        run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
@@ -27,6 +30,39 @@ jobs:
       - run: for d in src/app src/components src/features src/data; do node .claude/skills/design-system/scripts/validate-tokens.cjs --dir $d; done
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - name: Testes no navegador (inclui acessibilidade com axe)
+        run: npm run test:e2e
         env:
           CI: 'true'
+
+  # CD: só roda se "verificar" passar. PR gera preview; push na main publica em produção.
+  deploy:
+    needs: verificar
+    # PR vindo de fork não recebe os segredos: não tenta publicar.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: deploy-${{ github.ref }}
+      cancel-in-progress: true
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      ALVO: ${{ github.event_name == 'push' && 'production' || 'preview' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Baixar configuração do projeto na Vercel
+        run: npx --yes vercel@68.0.0 pull --yes --environment="$ALVO" --token="$VERCEL_TOKEN"
+      - name: Build
+        run: npx --yes vercel@68.0.0 build $([ "$ALVO" = production ] && echo --prod) --token="$VERCEL_TOKEN"
+      - name: Publicar
+        run: |
+          url=$(npx --yes vercel@68.0.0 deploy --prebuilt $([ "$ALVO" = production ] && echo --prod) --token="$VERCEL_TOKEN")
+          echo "### Deploy ($ALVO)" >> "$GITHUB_STEP_SUMMARY"
+          echo "$url" >> "$GITHUB_STEP_SUMMARY"

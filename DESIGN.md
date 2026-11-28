@@ -393,6 +393,8 @@ Metas para as páginas públicas, num celular intermediário em 4G: LCP abaixo d
 ## 8. Fluxo de trabalho
 
 - **`main` protegida**: sem push direto; merge só por PR com o CI verde. Configurar no GitHub (Settings → Branches → regra para `main`: exigir PR, exigir checks, bloquear force-push).
+- **CI** (`.github/workflows/ci.yml`, job `verificar`): auditoria de dependências (`npm audit`, falha em alta ou crítica), lint, tipos, testes unitários, contraste, tema, tokens, build e testes no navegador com axe.
+- **CD** (mesmo arquivo, job `deploy`): só roda depois de `verificar` passar. Em PR publica um preview na Vercel (o link aparece no resumo do job); em push na `main` publica em produção. Usa os segredos `VERCEL_TOKEN`, `VERCEL_ORG_ID` e `VERCEL_PROJECT_ID`. A integração Git da Vercel fica desligada (`vercel.json`, `git.deploymentEnabled: false`) para ninguém publicar sem passar pelo CI.
 - **Uma branch por tarefa**: `feat/agendamento-horarios`, `fix/contraste-link`, `docs/design-system`.
 - **Conventional Commits em português, no imperativo**, com o ID do requisito quando houver:
   - `feat(agendar): mostra só horários em que o serviço cabe (RF-12)`
