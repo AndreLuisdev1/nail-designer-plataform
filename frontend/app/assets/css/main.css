@@ -163,6 +163,23 @@
   html {
     scroll-padding-top: calc(var(--nav-height) + 1rem);
     -webkit-text-size-adjust: 100%;
+    /* O toque ganha o feedback do :active; sem isto o navegador pinta um clarão cinza por cima. */
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Toque rápido, sem esperar o duplo toque de zoom. */
+  a,
+  button,
+  [role='button'],
+  label {
+    touch-action: manipulation;
+  }
+  /* Texto de controle não é selecionável com toque longo; texto de conteúdo continua. */
+  button,
+  [role='button'],
+  [data-slot='button'] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
   body {
     @apply bg-background font-sans text-foreground;
