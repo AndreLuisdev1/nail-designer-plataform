@@ -146,8 +146,8 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
     <Alert variant="success" role="status">
       <AlertTitle>{{ servico.nome }}: {{ formatarDataLonga(data) }}, às {{ hora }}</AlertTitle>
       <AlertDescription>
-        Endereço: {{ marca.endereco.linha1 }}, {{ marca.endereco.linha2 }}. Avisos por e-mail ou WhatsApp
-        ainda estão em definição.
+        Endereço: {{ marca.endereco.linha1 }}, {{ marca.endereco.linha2 }}. Avisos por e-mail ainda estão em
+        definição.
       </AlertDescription>
     </Alert>
     <Alert variant="warning" role="note">

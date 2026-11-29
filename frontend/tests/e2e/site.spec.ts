@@ -199,13 +199,26 @@ test('trocar de serviço desmarca o horário e dia sem vaga não pode ser escolh
   await grupo.getByRole('button').first().click();
   await expect(grupo.getByRole('button').first()).toHaveAttribute('aria-pressed', 'true');
 
-  // Dia sem vaga: clicar não muda o dia marcado.
-  const marcado = await page.locator('[role=application] [data-selected]').textContent();
-  const semVaga = page.locator('[role=application] [role=button][data-disabled]:not([data-outside-view])');
-  if (await semVaga.count()) {
-    await semVaga.first().click({force: true});
-    await expect(page.locator('[role=application] [data-selected]')).toHaveText(marcado ?? '');
+  // Dia sem vaga (fechado ou lotado, de hoje em diante; antes de hoje é outro motivo): desativado,
+  // anunciado como tal, e clicar não muda o dia marcado. Procura no mês seguinte se o atual não tiver.
+  const hoje = await page.evaluate(() =>
+    new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Sao_Paulo'}).format(),
+  );
+  let semVaga: string | undefined;
+  for (let mes = 0; mes < 2 && !semVaga; mes++) {
+    const valores = await page
+      .locator('[role=application] [role=button][data-disabled]:not([data-outside-view])')
+      .evaluateAll((es) => es.map((e) => e.getAttribute('data-value') ?? ''));
+    semVaga = valores.find((v) => v >= hoje);
+    if (!semVaga) await page.getByRole('button', {name: 'Próximo mês'}).click();
   }
+  expect(semVaga, 'nenhum dia sem vaga encontrado em dois meses').toBeTruthy();
+  const dia = page.locator(`[role=application] [data-value="${semVaga}"]`);
+  await expect(dia).toHaveAttribute('aria-disabled', 'true');
+  await dia.click({force: true});
+  await expect(dia).not.toHaveAttribute('data-selected');
+  // O dia e o horário escolhidos antes continuam valendo.
+  await expect(grupo.getByRole('button').first()).toHaveAttribute('aria-pressed', 'true');
 
   // Volta ao serviço, troca, e o horário escolhido antes some.
   await page.getByRole('button', {name: 'Voltar'}).click();
@@ -213,4 +226,9 @@ test('trocar de serviço desmarca o horário e dia sem vaga não pode ser escolh
   await page.getByRole('button', {name: 'Continuar'}).click();
   await expect(page.getByRole('heading', {name: 'Escolha o dia e o horário'})).toBeVisible();
   await expect(page.locator('[aria-pressed="true"]')).toHaveCount(0);
+  // E o horário saiu do estado, não só da tela: continuar pede o horário de novo.
+  await page.getByRole('button', {name: 'Continuar'}).click();
+  await expect(
+    page.getByRole('alert').filter({hasText: 'Escolha o dia e o horário para continuar.'}),
+  ).toBeVisible();
 });

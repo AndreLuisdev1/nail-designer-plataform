@@ -204,15 +204,6 @@
   }
 }
 
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-}
-
 /* Link de texto do DESIGN.md (seção 4): sublinhado fino que engrossa no hover. A cor vem de text-link
    ou é herdada (rodapé). */
 @utility link {
