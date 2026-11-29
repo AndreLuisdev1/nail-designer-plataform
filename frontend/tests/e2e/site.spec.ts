@@ -82,8 +82,10 @@ test('agendamento a partir de um horário da página inicial', async ({page}) =>
   await expect(page.getByRole('heading', {name: 'Pronto, Ana.'})).toBeVisible();
   await expect(page.getByText('Isto é uma demonstração')).toBeVisible();
 
-  // Nada pessoal no navegador além da sessão (RNF-04) nem na URL.
-  expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+  // Nada pessoal no navegador (RNF-04) nem na URL. O Vue Router guarda posições de rolagem no
+  // sessionStorage (só caminhos de página); o que importa é nenhum dado digitado ir parar lá.
+  const guardado = await page.evaluate(() => JSON.stringify({...localStorage, ...sessionStorage}));
+  for (const dado of ['Ana', 'ana@exemplo.com', '91234']) expect(guardado).not.toContain(dado);
   expect(page.url()).not.toContain('ana');
 });
 
@@ -101,9 +103,9 @@ test('passo de horários cabe em 320 px: calendário inteiro e horários sem que
   await page.goto('/agendar?servico=remocao');
   const grupo = page.getByRole('group', {name: /Horários livres em/});
   // Procura um dia com pelo menos 4 horários: com poucos, nada precisaria quebrar de linha e o teste não provaria nada.
-  // Dias clicáveis da grade do calendário (Reka: role=button com data-disabled/data-unavailable).
+  // Dias clicáveis do calendário (Reka: tabela role=application; dias role=button com data-disabled).
   const dias = page.locator(
-    '[role=grid] [role=button]:not([data-disabled]):not([data-unavailable]):not([data-outside-view])',
+    '[role=application] [role=button]:not([data-disabled]):not([data-unavailable]):not([data-outside-view])',
   );
   await expect(dias.first()).toBeVisible(); // o calendário só aparece depois da hidratação; sob carga demora
   for (let i = 0; i < (await dias.count()); i++) {
@@ -115,11 +117,12 @@ test('passo de horários cabe em 320 px: calendário inteiro e horários sem que
 
   const medidas = await page.evaluate(() => {
     const vw = document.documentElement.clientWidth;
-    const botoes = [...document.querySelectorAll('[role=group] button')];
+    // Só o grupo de horários (o Stepper também tem role=group).
+    const botoes = [...document.querySelectorAll('[role=group][aria-label^="Horários livres em"] button')];
     return {
       n: botoes.length,
       alturas: [...new Set(botoes.map((b) => Math.round(b.getBoundingClientRect().height)))],
-      alemDaTela: [...document.querySelectorAll('[role=application] *')].filter(
+      alemDaTela: [...document.querySelectorAll('[data-slot=calendar] *')].filter(
         (e) => e.getBoundingClientRect().right > vw + 1,
       ).length,
     };
@@ -165,4 +168,30 @@ test.describe('sem JavaScript', () => {
     await expect(page.getByRole('heading', {name: 'Horários livres'})).toBeVisible();
     await expect(page.getByRole('link', {name: /^Agendar .+ em /})).toHaveCount(0);
   });
+});
+
+test('trocar de serviço desmarca o horário e dia sem vaga não pode ser escolhido', async ({page}) => {
+  await page.goto('/agendar?servico=remocao');
+  const dias = page.locator(
+    '[role=application] [role=button]:not([data-disabled]):not([data-unavailable]):not([data-outside-view])',
+  );
+  await dias.first().click();
+  const grupo = page.getByRole('group', {name: /Horários livres em/});
+  await grupo.getByRole('button').first().click();
+  await expect(grupo.getByRole('button').first()).toHaveAttribute('aria-pressed', 'true');
+
+  // Dia sem vaga: clicar não muda o dia marcado.
+  const marcado = await page.locator('[role=application] [data-selected]').textContent();
+  const semVaga = page.locator('[role=application] [role=button][data-disabled]:not([data-outside-view])');
+  if (await semVaga.count()) {
+    await semVaga.first().click({force: true});
+    await expect(page.locator('[role=application] [data-selected]')).toHaveText(marcado ?? '');
+  }
+
+  // Volta ao serviço, troca, e o horário escolhido antes some.
+  await page.getByRole('button', {name: 'Voltar'}).click();
+  await page.getByRole('radio', {name: /Alongamento em gel/}).click();
+  await page.getByRole('button', {name: 'Continuar'}).click();
+  await expect(page.getByRole('heading', {name: 'Escolha o dia e o horário'})).toBeVisible();
+  await expect(page.locator('[aria-pressed="true"]')).toHaveCount(0);
 });

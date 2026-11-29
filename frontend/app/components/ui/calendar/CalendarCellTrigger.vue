@@ -30,7 +30,7 @@ const forwardedProps = useForwardProps(delegatedProps)
       // Unavailable
       'data-[unavailable]:text-disabled-foreground data-[unavailable]:pointer-events-none',
       // Outside months
-      'data-[outside-view]:text-muted-foreground',
+      'data-[outside-view]:invisible',
       props.class,
     )"
     v-bind="forwardedProps"

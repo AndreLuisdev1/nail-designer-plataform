@@ -122,10 +122,10 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       </slot>
 
       <nav class="pointer-events-none flex items-center gap-1 absolute top-0 inset-x-0 justify-between">
-        <CalendarPrevButton>
+        <CalendarPrevButton aria-label="Mês anterior">
           <slot name="calendar-prev-icon" />
         </CalendarPrevButton>
-        <CalendarNextButton>
+        <CalendarNextButton aria-label="Próximo mês">
           <slot name="calendar-next-icon" />
         </CalendarNextButton>
       </nav>

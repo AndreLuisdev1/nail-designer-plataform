@@ -17,13 +17,11 @@ const forwarded = useForwardProps(delegatedProps)
     v-slot="slotProps"
     v-bind="forwarded"
     :class="cn(
-      'inline-flex items-center justify-center rounded-full text-muted-foreground/50 w-8 h-8',
-      // Disabled
-      'group-data-[disabled]:text-muted-foreground group-data-[disabled]:opacity-50',
-      // Active
-      'group-data-[state=active]:bg-primary group-data-[state=active]:text-primary-foreground',
-      // Completed
-      'group-data-[state=completed]:bg-accent group-data-[state=completed]:text-accent-foreground',
+      'inline-flex size-8 items-center justify-center rounded-full bg-surface font-medium tabular-nums text-muted-foreground ring-1 ring-inset ring-secondary-border',
+      // Atual: igual ao horário marcado (dourado, contorno de 2 px, negrito)
+      'group-data-[state=active]:bg-primary group-data-[state=active]:text-primary-foreground group-data-[state=active]:ring-2 group-data-[state=active]:ring-selected-border group-data-[state=active]:font-semibold',
+      // Feita
+      'group-data-[state=completed]:bg-brand group-data-[state=completed]:text-foreground',
       props.class,
     )"
   >

@@ -73,9 +73,9 @@ npm run test:e2e
 
 O comando gera o site (`npm run generate`) e o serve em `http://127.0.0.1:3100` com os cabeçalhos de `public/_headers`. Localmente usa o Edge instalado; no CI usa o Chromium (`npx playwright install chromium`). Cada teste roda em dois aparelhos: celular (Pixel 7) e desktop.
 
-As páginas de conteúdo (serviços, portfólio, sobre, contato, privacidade, termos) e a 404 já passam. Ainda falham de propósito os testes da página inicial (Tarefa 5) e do agendamento (Tarefa 6). Ficam verdes quando essas páginas ficarem prontas.
+As páginas de conteúdo (serviços, portfólio, sobre, contato, privacidade, termos), a 404 e a página inicial já passam. Ainda falha de propósito só o teste do agendamento (Tarefa 6). Fica verde quando a página `agendar` ficar pronta.
 
-## site.spec.ts (13 testes)
+## site.spec.ts (14 testes)
 
 Para cada um dos 8 caminhos (`/`, `/servicos`, `/portfolio`, `/agendar`, `/sobre`, `/contato`, `/privacidade`, `/termos`), um teste confere:
 
@@ -86,13 +86,14 @@ Para cada um dos 8 caminhos (`/`, `/servicos`, `/portfolio`, `/agendar`, `/sobre
 - Nenhuma requisição vai a um endereço de terceiros.
 - Nenhum erro no console nem erro de página (pega hidratação quebrada e bloqueio da CSP).
 
-Os outros 5 testes:
+Os outros 6 testes:
 
 - Rota inexistente responde 404 com a página de erro e o layout.
 - Agendamento a partir de um horário da página inicial: o fluxo inteiro até "Pronto, Ana.", com erros de campo, cupom e resumo com o preço. Confere que nada pessoal fica em `localStorage`, `sessionStorage` nem na URL.
 - Parâmetros de URL inválidos são ignorados: serviço, data e hora estranhos voltam ao primeiro passo, e continuar sem serviço mostra o alerta.
 - Passo de horários em 320 px: o calendário cabe na tela, cada horário ocupa uma linha só (48 px de altura) e o horário escolhido fica marcado.
 - Seletor de serviço da página inicial em 320 px: os botões não quebram palavras, trocar o serviço atualiza o resumo e tocar no marcado não o desmarca.
+- Sem JavaScript, a página inicial não traz horários do dia em que o site foi gerado: o título "Horários livres" aparece, mas nenhum link "Agendar ... em ...". Garante que os horários só são calculados no navegador, com o relógio de quem visita.
 
 ## servidor.test.ts (5 testes)
 

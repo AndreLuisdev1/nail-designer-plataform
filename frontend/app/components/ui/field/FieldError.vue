@@ -34,9 +34,8 @@ const content = computed(() => {
 <template>
   <div
     v-if="$slots.default || content"
-    role="alert"
     data-slot="field-error"
-    :class="cn('text-destructive text-sm font-normal', props.class)"
+    :class="cn('text-error-text text-sm font-medium', props.class)"
   >
     <slot v-if="$slots.default" />
 
