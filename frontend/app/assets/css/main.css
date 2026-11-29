@@ -133,6 +133,7 @@
   --color-selected-border: var(--button-selected-border);
   --color-disabled: var(--button-disabled-bg);
   --color-disabled-foreground: var(--button-disabled-text);
+  --color-disabled-text: var(--color-text-disabled);
   --color-input-error: var(--input-border-error);
   --color-error-text: var(--input-error-text);
   --color-sample: var(--sample-label-text);

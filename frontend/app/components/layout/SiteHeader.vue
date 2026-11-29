@@ -32,7 +32,7 @@ const ativo = (href: string) =>
             <NuxtLink
               :to="p.href"
               :aria-current="ativo(p.href) ? 'page' : undefined"
-              class="flex h-16 items-center border-b-2 border-transparent px-3 text-nav-foreground hover:text-foreground aria-[current=page]:border-indicator aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
+              class="flex h-16 items-center border-b-2 border-transparent px-3 text-label font-medium text-nav-foreground hover:text-foreground aria-[current=page]:border-indicator aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
             >
               {{ p.label }}
             </NuxtLink>

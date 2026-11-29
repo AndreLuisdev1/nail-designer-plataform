@@ -42,7 +42,7 @@ const passos = [
       <Card class="py-2">
         <ItemGroup as="ul" class="gap-0 divide-y divide-border">
           <li v-for="s in servicos.slice(0, 4)" :key="s.id">
-            <Item as-child class="rounded-none py-6 hover:bg-secondary-hover">
+            <Item as-child class="rounded-none py-3 hover:bg-secondary-hover">
               <NuxtLink :to="`/agendar?servico=${s.id}`">
                 <ItemContent>
                   <ItemTitle>{{ s.nome }}</ItemTitle>

@@ -115,6 +115,7 @@ function avancar() {
 }
 
 async function confirmar() {
+  if (enviando.value) return;
   enviando.value = true;
   // Demonstração: nada é enviado nem guardado.
   await new Promise((r) => setTimeout(r, 700));
@@ -254,6 +255,7 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
                 :is-date-disabled="diaSemVaga"
                 :default-placeholder="dia ?? primeiroComVaga"
                 calendar-label="Dia do atendimento"
+                weekday-format="short"
                 prevent-deselect
               />
               <p class="text-supporting text-muted-foreground">
@@ -292,7 +294,9 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
               >.
             </p>
             <Field>
-              <FieldLabel for="nome">Nome</FieldLabel>
+              <FieldLabel for="nome"
+                >Nome <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
+              >
               <Input
                 id="nome"
                 :model-value="dados.nome"
@@ -306,7 +310,9 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
               <FieldError v-if="erros.nome" id="erro-nome">{{ erros.nome }}</FieldError>
             </Field>
             <Field>
-              <FieldLabel for="email">E-mail</FieldLabel>
+              <FieldLabel for="email"
+                >E-mail <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
+              >
               <Input
                 id="email"
                 type="email"
@@ -322,7 +328,11 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
               <FieldError v-if="erros.email" id="erro-email">{{ erros.email }}</FieldError>
             </Field>
             <Field>
-              <FieldLabel for="celular">Celular com DDD</FieldLabel>
+              <FieldLabel for="celular"
+                >Celular com DDD
+                <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
+              >
+              <FieldDescription id="celular-dica">Só para avisos sobre o seu horário.</FieldDescription>
               <Input
                 id="celular"
                 type="tel"
@@ -334,13 +344,14 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
                 :aria-describedby="['celular-dica', erroId('celular')].filter(Boolean).join(' ')"
                 @update:model-value="dados.celular = String($event).slice(0, 20)"
               />
-              <FieldDescription id="celular-dica">Só para avisos sobre o seu horário.</FieldDescription>
               <FieldError v-if="erros.celular" id="erro-celular">{{ erros.celular }}</FieldError>
             </Field>
             <div class="flex flex-col gap-2">
               <div class="flex flex-wrap items-end gap-2">
                 <Field class="w-56">
-                  <FieldLabel for="cupom">Cupom (opcional)</FieldLabel>
+                  <FieldLabel for="cupom"
+                    >Cupom <span class="font-normal text-muted-foreground">(opcional)</span></FieldLabel
+                  >
                   <Input
                     id="cupom"
                     :model-value="cupomTexto"
@@ -348,7 +359,13 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
                     @update:model-value="((cupomTexto = String($event).slice(0, 30)), (cupom = null))"
                   />
                 </Field>
-                <Button type="button" size="lg" :disabled="!cupomTexto.trim() || !servico" @click="aplicar">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="lg"
+                  :disabled="!cupomTexto.trim() || !servico"
+                  @click="aplicar"
+                >
                   Aplicar
                 </Button>
               </div>
@@ -369,7 +386,8 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
               />
               <div class="flex flex-col gap-1">
                 <FieldLabel for="aceite" class="text-base font-normal">
-                  Li e aceito os termos de uso e estou ciente da política de privacidade.
+                  <span>Li e aceito os termos de uso e estou ciente da política de privacidade.
+                  <span class="font-normal text-muted-foreground">(obrigatório)</span></span>
                 </FieldLabel>
                 <FieldError v-if="erros.aceite" id="erro-aceite">{{ erros.aceite }}</FieldError>
               </div>
@@ -411,9 +429,7 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
           <p v-if="aviso" role="alert" class="font-medium">{{ aviso }}</p>
           <div class="flex flex-row-reverse flex-wrap justify-end gap-3">
             <Button v-if="passo < 3" size="lg" @click="avancar">Continuar</Button>
-            <Button v-else size="lg" :disabled="enviando" :aria-busy="enviando" @click="confirmar">
-              Confirmar agendamento
-            </Button>
+            <Button v-else size="lg" :aria-busy="enviando" @click="confirmar"> Confirmar agendamento </Button>
             <Button v-if="passo > 0" variant="secondary" size="lg" @click="passo--">Voltar</Button>
           </div>
         </div>

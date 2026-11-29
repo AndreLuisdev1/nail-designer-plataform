@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
+import { CircleAlert } from '@lucide/vue'
 import { cn } from 'cn'
 import { computed } from 'vue'
 
@@ -35,8 +36,9 @@ const content = computed(() => {
   <div
     v-if="$slots.default || content"
     data-slot="field-error"
-    :class="cn('text-error-text text-sm font-medium', props.class)"
+    :class="cn('text-error-text text-sm font-medium flex items-start gap-1.5', props.class)"
   >
+    <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
     <slot v-if="$slots.default" />
 
     <template v-else-if="typeof content === 'string'">

@@ -26,9 +26,9 @@ const forwardedProps = useForwardProps(delegatedProps)
       // Marcado: igual ao horário marcado (dourado, contorno de 2 px, negrito).
       'data-[selected]:bg-primary data-[selected]:text-primary-foreground data-[selected]:ring-2 data-[selected]:ring-inset data-[selected]:ring-selected-border data-[selected]:font-semibold data-[selected]:hover:bg-primary',
       // Disabled
-      'data-[disabled]:text-disabled-foreground data-[disabled]:pointer-events-none',
+      'data-[disabled]:text-disabled-text data-[disabled]:pointer-events-none',
       // Unavailable
-      'data-[unavailable]:text-disabled-foreground data-[unavailable]:pointer-events-none',
+      'data-[unavailable]:text-disabled-text data-[unavailable]:pointer-events-none',
       // Outside months
       'data-[outside-view]:invisible',
       props.class,

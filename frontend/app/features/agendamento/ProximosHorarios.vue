@@ -76,7 +76,14 @@ const dias = computed(() => {
         >
           <h3 class="font-sans text-base font-semibold tabular-nums">{{ formatarData(data) }}</h3>
           <div class="flex flex-wrap items-center gap-2">
-            <Button v-for="h in horas.slice(0, POR_DIA)" :key="h" variant="secondary" size="lg" as-child>
+            <Button
+              v-for="h in horas.slice(0, POR_DIA)"
+              :key="h"
+              variant="secondary"
+              size="lg"
+              class="px-3"
+              as-child
+            >
               <NuxtLink
                 :to="`/agendar?servico=${servico.id}&data=${data}&hora=${h}`"
                 :aria-label="`Agendar ${servico.nome} em ${formatarData(data)}, às ${h}`"
