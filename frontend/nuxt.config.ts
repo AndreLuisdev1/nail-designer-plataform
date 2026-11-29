@@ -9,6 +9,8 @@ export default defineNuxtConfig({
   devtools: {enabled: false},
   modules: ['@nuxt/eslint', 'shadcn-nuxt'],
   typescript: {strict: true},
+  // 404.html renderizada no servidor (com conteúdo no HTML), e não a casca vazia de SPA.
+  experimental: {prerenderErrorPages: true},
   css: ['~/assets/css/main.css'],
   // Logos vêm direto de design-system/brand (fonte única), sem cópia em public/.
   alias: {'#marca': marca},

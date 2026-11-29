@@ -386,8 +386,10 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
               />
               <div class="flex flex-col gap-1">
                 <FieldLabel for="aceite" class="text-base font-normal">
-                  <span>Li e aceito os termos de uso e estou ciente da política de privacidade.
-                  <span class="font-normal text-muted-foreground">(obrigatório)</span></span>
+                  <span
+                    >Li e aceito os termos de uso e estou ciente da política de privacidade.
+                    <span class="font-normal text-muted-foreground">(obrigatório)</span></span
+                  >
                 </FieldLabel>
                 <FieldError v-if="erros.aceite" id="erro-aceite">{{ erros.aceite }}</FieldError>
               </div>

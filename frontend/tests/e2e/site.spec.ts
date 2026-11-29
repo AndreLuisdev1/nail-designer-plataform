@@ -44,11 +44,23 @@ for (const caminho of paginas) {
 }
 
 test('rota inexistente responde 404 com a página de erro e o layout', async ({page}) => {
+  const erros: string[] = [];
+  // O próprio documento vem com 404 (é o esperado); qualquer outro erro no console é falha.
+  page.on(
+    'console',
+    (m) => m.type() === 'error' && !m.text().includes('status of 404') && erros.push(m.text()),
+  );
+  page.on('pageerror', (e) => erros.push(e.message));
   const resposta = await page.goto('/pagina-que-nao-existe');
   expect(resposta?.status()).toBe(404);
   await expect(page.locator('h1')).toHaveCount(1);
   await expect(page.getByRole('heading', {level: 1, name: 'Página não encontrada'})).toBeVisible();
   await expect(page.getByRole('main').getByRole('link', {name: 'Ir para o início'})).toBeVisible();
+  // Cabeçalho global também na página de erro: favicon, noindex e título.
+  await expect(page.locator('link[rel=icon]')).toHaveCount(1);
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex, nofollow');
+  await expect(page).toHaveTitle('Página não encontrada · Rachel Ferreira Nail Designer');
+  expect(erros).toEqual([]);
 });
 
 test('agendamento a partir de um horário da página inicial', async ({page}) => {
@@ -167,6 +179,13 @@ test.describe('sem JavaScript', () => {
     // O bloco existe no HTML estático, mas os horários dependem do relógio de quem visita.
     await expect(page.getByRole('heading', {name: 'Horários livres'})).toBeVisible();
     await expect(page.getByRole('link', {name: /^Agendar .+ em /})).toHaveCount(0);
+  });
+
+  test('a página 404 chega com o conteúdo no HTML', async ({page}) => {
+    const resposta = await page.goto('/pagina-que-nao-existe');
+    expect(resposta?.status()).toBe(404);
+    await expect(page.getByRole('heading', {level: 1, name: 'Página não encontrada'})).toBeVisible();
+    await expect(page.getByRole('main').getByRole('link', {name: 'Ir para o início'})).toBeVisible();
   });
 });
 

@@ -2,7 +2,7 @@
 import type { HTMLAttributes } from 'vue'
 import type { AlertVariants } from '.'
 import { CircleCheck, Info, TriangleAlert } from '@lucide/vue'
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import { alertVariants } from '.'
 
 const props = defineProps<{
