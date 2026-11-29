@@ -1,6 +1,6 @@
 # Guia dos testes
 
-Registro do que cada teste garante. Há testes de unidade (testam uma função isolada) em `frontend/app/features/agendamento/lib/` (19) e do servidor dos e2e (5), mais os testes no navegador, no fim deste arquivo.
+Registro do que cada teste garante. Há testes de unidade (testam uma função isolada) em `frontend/app/features/agendamento/lib/` (19), do `cn` em `frontend/app/lib/` (2) e do servidor dos e2e (5), mais os testes no navegador, no fim deste arquivo.
 
 ## Como rodar
 
@@ -56,12 +56,19 @@ Formatação
 - Para cada campo errado, devolve uma mensagem que diz como corrigir (nome, e-mail com exemplo, celular com DDD, aceite da política de privacidade).
 - Aceita celular com +55 e telefone fixo com DDD.
 
+## utils.test.ts (2 testes)
+
+`cn` junta classes e, quando duas do Tailwind brigam, fica com a última.
+
+- Mantém os tamanhos de texto dos tokens (`text-label`, `text-supporting`) junto de uma cor de texto, sem confundir os dois.
+- Entre dois tamanhos de texto, vence o último, como nos tamanhos do próprio Tailwind.
+
 ## Outras checagens
 
 Não são testes de código, mas também falham quando algo está errado. Rode dentro de `frontend/`:
 
 - `npm run check:contrast`: confere 56 pares de cor no contraste AA.
-- `npm run check:tokens`: procura cor (hex) ou px soltos em `app/pages`, `layouts`, `components/layout`, `features`, `data` e `composables` (`scripts/check-tokens.mjs`). A pasta `app/components/ui` (código do shadcn-vue) fica de fora.
+- `npm run check:tokens`: procura cor (hex) ou px soltos em `app/pages`, `layouts`, `components` inteira (inclusive `components/ui`, o código do shadcn-vue), `features`, `data`, `composables`, `app.vue` e `error.vue` (`scripts/check-tokens.mjs`). Os dois arquivos soltos vão por uma pasta temporária, porque o validador só aceita pasta.
 
 ## Testes no navegador (Playwright)
 
@@ -73,9 +80,9 @@ npm run test:e2e
 
 O comando gera o site (`npm run generate`) e o serve em `http://127.0.0.1:3100` com os cabeçalhos de `public/_headers`. Localmente usa o Edge instalado; no CI usa o Chromium (`npx playwright install chromium`). Cada teste roda em dois aparelhos: celular (Pixel 7) e desktop.
 
-São 15 testes, 30 execuções (cada teste em celular e desktop), além dos 24 de unidade. Na última rodada registrada (Tarefa 7), tudo passou.
+São 16 testes, 32 execuções (cada teste em celular e desktop), além dos 26 de unidade. Na última rodada registrada (revisão final, Tarefa 10), tudo passou.
 
-## site.spec.ts (15 testes)
+## site.spec.ts (16 testes)
 
 Para cada um dos 8 caminhos (`/`, `/servicos`, `/portfolio`, `/agendar`, `/sobre`, `/contato`, `/privacidade`, `/termos`), um teste confere:
 
@@ -86,15 +93,16 @@ Para cada um dos 8 caminhos (`/`, `/servicos`, `/portfolio`, `/agendar`, `/sobre
 - Nenhuma requisição vai a um endereço de terceiros.
 - Nenhum erro no console nem erro de página (pega hidratação quebrada e bloqueio da CSP).
 
-Os outros 7 testes:
+Os outros 8 testes:
 
 - Rota inexistente responde 404 com a página de erro e o layout.
 - Agendamento a partir de um horário da página inicial: o fluxo inteiro até "Pronto, Ana.", com erros de campo, cupom e resumo com o preço. Confere que nenhum dado digitado vai para `localStorage`, `sessionStorage` nem para a URL. O armazenamento não precisa estar vazio: o Vue Router grava posições de rolagem no `sessionStorage` (só caminhos de página).
-- Trocar de serviço desmarca o horário e dia sem vaga não pode ser escolhido: escolhe dia e horário, clica num dia sem vaga (o dia marcado não muda), volta, troca o serviço e confere que nenhum horário continua marcado.
+- Trocar de serviço desmarca o horário e dia sem vaga não pode ser escolhido: escolhe dia e horário; procura um dia desativado de hoje em diante no mês atual e, se não houver, no seguinte (falha se não achar nenhum); confere que ele tem `aria-disabled="true"` e que clicar nele não o marca nem desfaz o horário escolhido. Depois volta, troca o serviço, confere que nenhum horário continua marcado e que "Continuar" mostra o alerta "Escolha o dia e o horário para continuar.", ou seja, o horário saiu do estado e não só da tela.
 - Parâmetros de URL inválidos são ignorados: serviço, data e hora estranhos voltam ao primeiro passo, e continuar sem serviço mostra o alerta.
 - Passo de horários em 320 px: o calendário cabe na tela, cada horário ocupa uma linha só (48 px de altura) e o horário escolhido fica marcado.
 - Seletor de serviço da página inicial em 320 px: os botões não quebram palavras, trocar o serviço atualiza o resumo e tocar no marcado não o desmarca.
 - Sem JavaScript, a página inicial não traz horários do dia em que o site foi gerado: o título "Horários livres" aparece, mas nenhum link "Agendar ... em ...". Garante que os horários só são calculados no navegador, com o relógio de quem visita.
+- Sem JavaScript, a página 404 chega com o conteúdo no HTML: status 404, o título "Página não encontrada" e o link "Ir para o início" dentro de `main`.
 
 ## servidor.test.ts (5 testes)
 

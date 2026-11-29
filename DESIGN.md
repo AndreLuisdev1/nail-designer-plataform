@@ -247,7 +247,7 @@ Tingidas com o taupe-800, nunca preto puro: `--shadow-low` (cartão em repouso),
 | `--ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | Entrada e movimento |
 | `--ease-exit` | `cubic-bezier(0.4, 0, 1, 1)` | Saída |
 
-Com `prefers-reduced-motion: reduce`, nada se desloca: só troca de opacidade, de até 150 ms. Animar apenas `transform` e `opacity`. Sem animação em loop, sem parallax. Animação nova só quando pedida (skill `frontend-ui-animator`).
+Com `prefers-reduced-motion: reduce`, nada se desloca: só troca de opacidade, de até 150 ms. Animar apenas `transform` e `opacity`. Sem animação em loop, sem parallax. Animação nova pela skill `animate`, com estes tokens (sem curva nova), e revisão com `/review-animations`.
 
 ---
 
@@ -334,7 +334,7 @@ Todo dado mockado (horário de exemplo, serviço de exemplo, foto de exemplo, de
 1. **Nunca emoji como ícone.** Ícones são SVG do conjunto **Lucide** (licença ISC), com traço de 1,75 px, e `aria-hidden="true"` quando acompanham texto. Ícone sozinho só em botão com rótulo acessível. Os ícones vêm de `@lucide/vue`; o do WhatsApp é um SVG próprio.
 2. **Nunca dado fictício sem rótulo.** Ver o selo "Exemplo". Proibido inventar depoimento, nota, número de clientes, prêmio ou "mais de X atendimentos".
 3. **Nenhuma fonte ou script de terceiros em tempo de execução sem necessidade.** Fontes auto-hospedadas; sem Google Fonts, sem CDN, sem embed de Instagram, sem iframe de mapa, sem pixel, sem analytics. Mapa e WhatsApp são links. Qualquer exceção futura entra neste arquivo com o motivo e só carrega depois do consentimento.
-4. Sem valores soltos (hex, px) quando existir token. `npm run check:tokens` (que chama o `validate-tokens.cjs` da skill design-system) roda no CI. Ele olha `pages`, `layouts`, `components/layout`, `features`, `data` e `composables`; `components/ui` fica de fora.
+4. Sem valores soltos (hex, px) quando existir token. `npm run check:tokens` (que chama o `validate-tokens.cjs` da skill design-system) roda no CI. Ele olha `pages`, `layouts`, `components` inteira (inclusive `components/ui`), `features`, `data`, `composables`, `app.vue` e `error.vue`.
 5. Tailwind estiliza tudo, mas só com utilitários ligados a tokens, sem valor arbitrário (`[...]`) no código do site. O código gerado em `components/ui` é isento; o que mudarmos nele usa tokens (CLAUDE.md).
 6. Sem outra biblioteca de componentes além do shadcn-vue.
 
@@ -444,13 +444,12 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 ## 9. Pendências desta versão
 
 - Arquivo oficial da logo (a atual foi reconstruída da imagem do Instagram).
-- Fotos reais do portfólio e retrato da Rachel: até lá, espaços rotulados "Foto de exemplo".
+- Fotos reais do portfólio e retrato da Rachel: até lá, espaços rotulados "Foto de exemplo". As fotos do portfólio só entram depois que a Rachel disser o que é cada trabalho; os arquivos ainda não estão no repositório.
 - E-mail real (hoje fictício e rotulado). Endereço, telefone e Instagram já são os reais.
 - Canal de avisos: WhatsApp foi cancelado como integração; fica o e-mail, que precisa de SMTP próprio. O site não promete lembrete enquanto isso não existir.
 - Política de privacidade e termos: rascunhos, precisam de revisão profissional antes de dados reais.
 - CSP sem `'unsafe-inline'` em script (hoje necessário porque o Nuxt gera um script inline de hidratação): trocar por hash quando houver backend.
 - Deploy no Cloudflare Pages e proteção da `main` (Etapa 4).
-- Capturas em `docs/capturas/` com a paleta antiga: refazer.
 - JS inicial do site em Nuxt ainda não medido.
 - Depoimentos: a seção existe nos requisitos (RF-03), mas não foi desenhada para não inventar avaliações.
 
@@ -499,8 +498,8 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 
 Dentro de `frontend/`:
 
-- `npm test`: 24 testes (19 de agenda, cupom, validação e parâmetros, mais 5 do servidor dos e2e).
-- `npm run test:e2e`: gera o site e roda 15 testes no celular e no desktop. As 8 páginas passam pelo axe (WCAG 2.0, 2.1 e 2.2 A/AA) sem violações, sem rolagem horizontal em 320 e 390 px, sem requisição a terceiros e sem erro no console (pega hidratação quebrada e bloqueio da CSP). Os outros testes cobrem o 404, o fluxo completo de agendamento, o passo de horários e o seletor de serviço em 320 px, URL inválida e a home sem JavaScript.
+- `npm test`: 26 testes (19 de agenda, cupom, validação e parâmetros, 2 do `cn` em `app/lib/utils.test.ts` e 5 do servidor dos e2e).
+- `npm run test:e2e`: gera o site e roda 16 testes no celular e no desktop. As 8 páginas passam pelo axe (WCAG 2.0, 2.1 e 2.2 A/AA) sem violações, sem rolagem horizontal em 320 e 390 px, sem requisição a terceiros e sem erro no console (pega hidratação quebrada e bloqueio da CSP). Os outros testes cobrem o 404 (inclusive o conteúdo no HTML, sem JavaScript), o fluxo completo de agendamento, o passo de horários e o seletor de serviço em 320 px, URL inválida e a home sem JavaScript.
 - `npm run check:contrast`: 56 pares, todos AA.
 
 Não rodei os comandos ao escrever esta versão; os números vêm dos arquivos de teste. Detalhe de cada teste em [frontend/tests/README.md](frontend/tests/README.md).
