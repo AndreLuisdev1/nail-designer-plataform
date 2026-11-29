@@ -72,7 +72,7 @@ const dias = computed(() => {
           v-for="{data, horas} in dias"
           :key="data"
           :aria-label="formatarData(data)"
-          class="flex flex-col gap-2"
+          class="entrada flex flex-col gap-2"
         >
           <h3 class="font-sans text-base font-semibold tabular-nums">{{ formatarData(data) }}</h3>
           <div class="flex flex-wrap items-center gap-2">

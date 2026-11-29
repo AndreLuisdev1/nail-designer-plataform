@@ -67,7 +67,15 @@ const primeiroComVaga = computed(() => parseDate(dias.find((d) => diasComHorario
 const diaSemVaga = (d: DateValue) => !diasComHorario.value.has(d.toString());
 
 // Leva o foco ao título da etapa quando ela muda, para leitor de tela e teclado (não ao abrir a página).
-watch([passo, concluido], () => nextTick(() => titulo.value?.focus()));
+const trocou = ref(false);
+// O resumo só anima quando aparece (da etapa 0 para a 1), não ao abrir a página nem a cada etapa em que já está lá.
+const mostrarResumo = computed(() => !!servico.value && passo.value > 0 && passo.value < 3);
+const resumoEntra = ref(false);
+watch(mostrarResumo, (v) => (resumoEntra.value = v));
+watch([passo, concluido], () => {
+  trocou.value = true;
+  nextTick(() => titulo.value?.focus());
+});
 
 function escolherServico(id: unknown) {
   aviso.value = '';
@@ -141,7 +149,7 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
 </script>
 
 <template>
-  <div v-if="concluido && servico && data" class="flex flex-col gap-6">
+  <div v-if="concluido && servico && data" class="entrada flex flex-col gap-6">
     <h2 ref="titulo" tabindex="-1">{{ primeiroNome ? `Pronto, ${primeiroNome}.` : 'Pronto.' }}</h2>
     <Alert variant="success" role="status">
       <AlertTitle>{{ servico.nome }}: {{ formatarDataLonga(data) }}, às {{ hora }}</AlertTitle>
@@ -182,7 +190,7 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
         <StepperTrigger class="flex w-full flex-col items-stretch gap-2 rounded-sm p-0 py-1 text-left">
           <span
             aria-hidden="true"
-            :class="['h-1 w-full rounded-pill', i <= passo ? 'bg-indicator' : 'bg-border']"
+            :class="['h-1 w-full rounded-pill transicao-controle', i <= passo ? 'bg-indicator' : 'bg-border']"
           />
           <StepperTitle
             as="span"
@@ -217,218 +225,222 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
     <div class="flex flex-col gap-8 lg:grid lg:grid-cols-3 lg:items-start">
       <Card class="py-0 lg:col-span-2">
         <div class="flex flex-col gap-6 p-4 md:p-6">
-          <h2 ref="titulo" tabindex="-1">{{ TITULOS[passo] }}</h2>
+          <!-- A chave refaz o bloco a cada etapa, e a entrada toca só depois da primeira troca (não ao abrir a
+               página). Os botões ficam fora: o que a cliente acabou de tocar não pisca. -->
+          <div :key="passo" :class="['flex flex-col gap-6', trocou && 'entrada']">
+            <h2 ref="titulo" tabindex="-1">{{ TITULOS[passo] }}</h2>
 
-          <RadioGroup
-            v-if="passo === 0"
-            :model-value="servicoId"
-            aria-label="Serviço"
-            class="gap-0"
-            @update:model-value="escolherServico"
-          >
-            <Label
-              v-for="s in servicos"
-              :key="s.id"
-              :for="`servico-${s.id}`"
-              class="flex cursor-pointer items-start gap-3 py-2 text-base leading-normal font-normal"
+            <RadioGroup
+              v-if="passo === 0"
+              :model-value="servicoId"
+              aria-label="Serviço"
+              class="gap-0"
+              @update:model-value="escolherServico"
             >
-              <RadioGroupItem :id="`servico-${s.id}`" :value="s.id" class="mt-0.5" />
-              <span class="flex flex-1 flex-col gap-1">
-                <span>{{ s.nome }}</span>
-                <span class="text-supporting text-muted-foreground">{{ s.descricao }}</span>
-              </span>
-              <PrecoDuracao :preco="s.preco" :duracao-min="s.duracaoMin" />
-            </Label>
-          </RadioGroup>
+              <Label
+                v-for="s in servicos"
+                :key="s.id"
+                :for="`servico-${s.id}`"
+                class="flex cursor-pointer items-start gap-3 py-2 text-base leading-normal font-normal"
+              >
+                <RadioGroupItem :id="`servico-${s.id}`" :value="s.id" class="mt-0.5" />
+                <span class="flex flex-1 flex-col gap-1">
+                  <span>{{ s.nome }}</span>
+                  <span class="text-supporting text-muted-foreground">{{ s.descricao }}</span>
+                </span>
+                <PrecoDuracao :preco="s.preco" :duracao-min="s.duracaoMin" />
+              </Label>
+            </RadioGroup>
 
-          <div
-            v-if="passo === 1 && servico"
-            class="flex flex-col gap-6 md:grid md:grid-cols-2 md:items-start"
-          >
-            <div class="flex flex-col gap-2">
-              <span class="font-medium">Dia</span>
-              <Calendar
-                v-model="dia"
-                locale="pt-BR"
-                :min-value="minDia"
-                :max-value="maxDia"
-                :is-date-disabled="diaSemVaga"
-                :default-placeholder="dia ?? primeiroComVaga"
-                calendar-label="Dia do atendimento"
-                weekday-format="short"
-                prevent-deselect
-              />
-              <p class="text-supporting text-muted-foreground">
-                Dias sem horário livre para {{ servico.nome.toLowerCase() }} ficam desativados.
-              </p>
-            </div>
-            <div class="flex flex-col gap-2">
-              <p v-if="!data" class="text-muted-foreground">Escolha um dia para ver os horários.</p>
-              <template v-else>
-                <span class="font-medium">Horários livres em {{ formatarDataLonga(data) }}</span>
-                <!-- Botões soltos (não um grupo de rádio): quebram de linha quando há muitos horários. -->
-                <div
-                  role="group"
-                  :aria-label="`Horários livres em ${formatarDataLonga(data)}`"
-                  class="flex flex-wrap gap-2"
-                >
-                  <Toggle
-                    v-for="h in horasDoDia"
-                    :key="h"
-                    :model-value="hora === h"
-                    @update:model-value="escolherHora(h)"
+            <div
+              v-if="passo === 1 && servico"
+              class="flex flex-col gap-6 md:grid md:grid-cols-2 md:items-start"
+            >
+              <div class="flex flex-col gap-2">
+                <span class="font-medium">Dia</span>
+                <Calendar
+                  v-model="dia"
+                  locale="pt-BR"
+                  :min-value="minDia"
+                  :max-value="maxDia"
+                  :is-date-disabled="diaSemVaga"
+                  :default-placeholder="dia ?? primeiroComVaga"
+                  calendar-label="Dia do atendimento"
+                  weekday-format="short"
+                  prevent-deselect
+                />
+                <p class="text-supporting text-muted-foreground">
+                  Dias sem horário livre para {{ servico.nome.toLowerCase() }} ficam desativados.
+                </p>
+              </div>
+              <div class="flex flex-col gap-2">
+                <p v-if="!data" class="text-muted-foreground">Escolha um dia para ver os horários.</p>
+                <template v-else>
+                  <span class="font-medium">Horários livres em {{ formatarDataLonga(data) }}</span>
+                  <!-- Botões soltos (não um grupo de rádio): quebram de linha quando há muitos horários. -->
+                  <div
+                    role="group"
+                    :aria-label="`Horários livres em ${formatarDataLonga(data)}`"
+                    class="flex flex-wrap gap-2"
                   >
-                    {{ h }}
-                  </Toggle>
+                    <Toggle
+                      v-for="h in horasDoDia"
+                      :key="h"
+                      :model-value="hora === h"
+                      @update:model-value="escolherHora(h)"
+                    >
+                      {{ h }}
+                    </Toggle>
+                  </div>
+                  <Exemplo label="Horários de exemplo" />
+                </template>
+              </div>
+            </div>
+
+            <form v-if="passo === 2" novalidate class="flex flex-col gap-5" @submit.prevent="avancar">
+              <p class="text-muted-foreground">
+                Usamos seus dados só para confirmar e lembrar o horário. Veja a
+                <NuxtLink to="/privacidade" class="link text-link hover:text-link-hover"
+                  >política de privacidade</NuxtLink
+                >.
+              </p>
+              <Field>
+                <FieldLabel for="nome"
+                  >Nome <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
+                >
+                <Input
+                  id="nome"
+                  :model-value="dados.nome"
+                  autocomplete="name"
+                  autocapitalize="words"
+                  required
+                  :aria-invalid="!!erros.nome"
+                  :aria-describedby="erroId('nome')"
+                  @update:model-value="dados.nome = String($event).slice(0, 80)"
+                />
+                <FieldError v-if="erros.nome" id="erro-nome">{{ erros.nome }}</FieldError>
+              </Field>
+              <Field>
+                <FieldLabel for="email"
+                  >E-mail <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
+                >
+                <Input
+                  id="email"
+                  type="email"
+                  :model-value="dados.email"
+                  autocomplete="email"
+                  inputmode="email"
+                  autocapitalize="off"
+                  required
+                  :aria-invalid="!!erros.email"
+                  :aria-describedby="erroId('email')"
+                  @update:model-value="dados.email = String($event).slice(0, 254)"
+                />
+                <FieldError v-if="erros.email" id="erro-email">{{ erros.email }}</FieldError>
+              </Field>
+              <Field>
+                <FieldLabel for="celular"
+                  >Celular com DDD
+                  <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
+                >
+                <FieldDescription id="celular-dica">Só para avisos sobre o seu horário.</FieldDescription>
+                <Input
+                  id="celular"
+                  type="tel"
+                  :model-value="dados.celular"
+                  autocomplete="tel-national"
+                  inputmode="tel"
+                  required
+                  :aria-invalid="!!erros.celular"
+                  :aria-describedby="['celular-dica', erroId('celular')].filter(Boolean).join(' ')"
+                  @update:model-value="dados.celular = String($event).slice(0, 20)"
+                />
+                <FieldError v-if="erros.celular" id="erro-celular">{{ erros.celular }}</FieldError>
+              </Field>
+              <div class="flex flex-col gap-2">
+                <div class="flex flex-wrap items-end gap-2">
+                  <Field class="w-56">
+                    <FieldLabel for="cupom"
+                      >Cupom <span class="font-normal text-muted-foreground">(opcional)</span></FieldLabel
+                    >
+                    <Input
+                      id="cupom"
+                      :model-value="cupomTexto"
+                      autocapitalize="characters"
+                      @update:model-value="((cupomTexto = String($event).slice(0, 30)), (cupom = null))"
+                    />
+                  </Field>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="lg"
+                    :disabled="!cupomTexto.trim() || !servico"
+                    @click="aplicar"
+                  >
+                    Aplicar
+                  </Button>
                 </div>
-                <Exemplo label="Horários de exemplo" />
-              </template>
-            </div>
-          </div>
+                <p v-if="cupom" role="status" :class="['font-medium', cupom.ok && 'text-accent-text']">
+                  {{ cupom.mensagem }}
+                </p>
+                <p class="text-supporting text-muted-foreground">Cupom de exemplo para testar: BEMVINDA10.</p>
+              </div>
+              <Field orientation="horizontal" class="items-start">
+                <Checkbox
+                  id="aceite"
+                  :model-value="dados.aceite"
+                  required
+                  :aria-invalid="!!erros.aceite"
+                  :aria-describedby="erroId('aceite')"
+                  class="mt-0.5"
+                  @update:model-value="dados.aceite = $event === true"
+                />
+                <div class="flex flex-col gap-1">
+                  <FieldLabel for="aceite" class="text-base font-normal">
+                    <span
+                      >Li e aceito os termos de uso e estou ciente da política de privacidade.
+                      <span class="font-normal text-muted-foreground">(obrigatório)</span></span
+                    >
+                  </FieldLabel>
+                  <FieldError v-if="erros.aceite" id="erro-aceite">{{ erros.aceite }}</FieldError>
+                </div>
+              </Field>
+              <Field orientation="horizontal" class="items-start">
+                <Checkbox
+                  id="promo"
+                  :model-value="promo"
+                  aria-describedby="promo-dica"
+                  class="mt-0.5"
+                  @update:model-value="promo = $event === true"
+                />
+                <div class="flex flex-col gap-1">
+                  <FieldLabel for="promo" class="text-base font-normal">
+                    Quero receber promoções por e-mail.
+                  </FieldLabel>
+                  <FieldDescription id="promo-dica">Opcional. Você pode sair quando quiser.</FieldDescription>
+                </div>
+              </Field>
+            </form>
 
-          <form v-if="passo === 2" novalidate class="flex flex-col gap-5" @submit.prevent="avancar">
-            <p class="text-muted-foreground">
-              Usamos seus dados só para confirmar e lembrar o horário. Veja a
-              <NuxtLink to="/privacidade" class="link text-link hover:text-link-hover"
-                >política de privacidade</NuxtLink
-              >.
-            </p>
-            <Field>
-              <FieldLabel for="nome"
-                >Nome <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
-              >
-              <Input
-                id="nome"
-                :model-value="dados.nome"
-                autocomplete="name"
-                autocapitalize="words"
-                required
-                :aria-invalid="!!erros.nome"
-                :aria-describedby="erroId('nome')"
-                @update:model-value="dados.nome = String($event).slice(0, 80)"
+            <div v-if="passo === 3 && servico && data" class="flex flex-col gap-5">
+              <ResumoAgendamento
+                :servico="servico.nome"
+                :data="data"
+                :hora="hora"
+                :duracao-min="servico.duracaoMin"
+                :preco="servico.preco"
+                :valor-final="valorFinal"
               />
-              <FieldError v-if="erros.nome" id="erro-nome">{{ erros.nome }}</FieldError>
-            </Field>
-            <Field>
-              <FieldLabel for="email"
-                >E-mail <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
-              >
-              <Input
-                id="email"
-                type="email"
-                :model-value="dados.email"
-                autocomplete="email"
-                inputmode="email"
-                autocapitalize="off"
-                required
-                :aria-invalid="!!erros.email"
-                :aria-describedby="erroId('email')"
-                @update:model-value="dados.email = String($event).slice(0, 254)"
-              />
-              <FieldError v-if="erros.email" id="erro-email">{{ erros.email }}</FieldError>
-            </Field>
-            <Field>
-              <FieldLabel for="celular"
-                >Celular com DDD
-                <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
-              >
-              <FieldDescription id="celular-dica">Só para avisos sobre o seu horário.</FieldDescription>
-              <Input
-                id="celular"
-                type="tel"
-                :model-value="dados.celular"
-                autocomplete="tel-national"
-                inputmode="tel"
-                required
-                :aria-invalid="!!erros.celular"
-                :aria-describedby="['celular-dica', erroId('celular')].filter(Boolean).join(' ')"
-                @update:model-value="dados.celular = String($event).slice(0, 20)"
-              />
-              <FieldError v-if="erros.celular" id="erro-celular">{{ erros.celular }}</FieldError>
-            </Field>
-            <div class="flex flex-col gap-2">
-              <div class="flex flex-wrap items-end gap-2">
-                <Field class="w-56">
-                  <FieldLabel for="cupom"
-                    >Cupom <span class="font-normal text-muted-foreground">(opcional)</span></FieldLabel
-                  >
-                  <Input
-                    id="cupom"
-                    :model-value="cupomTexto"
-                    autocapitalize="characters"
-                    @update:model-value="((cupomTexto = String($event).slice(0, 30)), (cupom = null))"
-                  />
-                </Field>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="lg"
-                  :disabled="!cupomTexto.trim() || !servico"
-                  @click="aplicar"
+              <Alert variant="info" role="note">
+                <AlertTitle
+                  >Cancelamento e reagendamento até {{ marca.prazoCancelamentoHoras }} h antes</AlertTitle
                 >
-                  Aplicar
-                </Button>
-              </div>
-              <p v-if="cupom" role="status" :class="['font-medium', cupom.ok && 'text-accent-text']">
-                {{ cupom.mensagem }}
-              </p>
-              <p class="text-supporting text-muted-foreground">Cupom de exemplo para testar: BEMVINDA10.</p>
+                <AlertDescription>Depois desse prazo, fale direto com a Rachel.</AlertDescription>
+              </Alert>
             </div>
-            <Field orientation="horizontal" class="items-start">
-              <Checkbox
-                id="aceite"
-                :model-value="dados.aceite"
-                required
-                :aria-invalid="!!erros.aceite"
-                :aria-describedby="erroId('aceite')"
-                class="mt-0.5"
-                @update:model-value="dados.aceite = $event === true"
-              />
-              <div class="flex flex-col gap-1">
-                <FieldLabel for="aceite" class="text-base font-normal">
-                  <span
-                    >Li e aceito os termos de uso e estou ciente da política de privacidade.
-                    <span class="font-normal text-muted-foreground">(obrigatório)</span></span
-                  >
-                </FieldLabel>
-                <FieldError v-if="erros.aceite" id="erro-aceite">{{ erros.aceite }}</FieldError>
-              </div>
-            </Field>
-            <Field orientation="horizontal" class="items-start">
-              <Checkbox
-                id="promo"
-                :model-value="promo"
-                aria-describedby="promo-dica"
-                class="mt-0.5"
-                @update:model-value="promo = $event === true"
-              />
-              <div class="flex flex-col gap-1">
-                <FieldLabel for="promo" class="text-base font-normal">
-                  Quero receber promoções por e-mail.
-                </FieldLabel>
-                <FieldDescription id="promo-dica">Opcional. Você pode sair quando quiser.</FieldDescription>
-              </div>
-            </Field>
-          </form>
-
-          <div v-if="passo === 3 && servico && data" class="flex flex-col gap-5">
-            <ResumoAgendamento
-              :servico="servico.nome"
-              :data="data"
-              :hora="hora"
-              :duracao-min="servico.duracaoMin"
-              :preco="servico.preco"
-              :valor-final="valorFinal"
-            />
-            <Alert variant="info" role="note">
-              <AlertTitle
-                >Cancelamento e reagendamento até {{ marca.prazoCancelamentoHoras }} h antes</AlertTitle
-              >
-              <AlertDescription>Depois desse prazo, fale direto com a Rachel.</AlertDescription>
-            </Alert>
           </div>
 
-          <p v-if="aviso" role="alert" class="font-medium">{{ aviso }}</p>
+          <p v-if="aviso" role="alert" class="entrada font-medium">{{ aviso }}</p>
           <div class="flex flex-row-reverse flex-wrap justify-end gap-3">
             <Button v-if="passo < 3" size="lg" @click="avancar">Continuar</Button>
             <Button v-else size="lg" :aria-busy="enviando" @click="confirmar"> Confirmar agendamento </Button>
@@ -437,7 +449,10 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
         </div>
       </Card>
 
-      <Card v-if="servico && passo > 0 && passo < 3" class="hidden bg-muted px-6 lg:flex">
+      <Card
+        v-if="servico && mostrarResumo"
+        :class="['hidden bg-muted px-6 lg:flex', resumoEntra && 'entrada']"
+      >
         <div class="flex flex-col gap-3">
           <h2>Resumo</h2>
           <ResumoAgendamento
