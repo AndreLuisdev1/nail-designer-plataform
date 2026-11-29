@@ -73,9 +73,9 @@ npm run test:e2e
 
 O comando gera o site (`npm run generate`) e o serve em `http://127.0.0.1:3100` com os cabeçalhos de `public/_headers`. Localmente usa o Edge instalado; no CI usa o Chromium (`npx playwright install chromium`). Cada teste roda em dois aparelhos: celular (Pixel 7) e desktop.
 
-Hoje todos esses testes falham de propósito: as páginas Nuxt ainda não foram reescritas (Tarefas 4 a 6). Eles ficam verdes quando as páginas ficarem prontas.
+As páginas de conteúdo (serviços, portfólio, sobre, contato, privacidade, termos) e a 404 já passam. Ainda falham de propósito os testes da página inicial (Tarefa 5) e do agendamento (Tarefa 6). Ficam verdes quando essas páginas ficarem prontas.
 
-## site.spec.ts (12 testes)
+## site.spec.ts (13 testes)
 
 Para cada um dos 8 caminhos (`/`, `/servicos`, `/portfolio`, `/agendar`, `/sobre`, `/contato`, `/privacidade`, `/termos`), um teste confere:
 
@@ -86,8 +86,9 @@ Para cada um dos 8 caminhos (`/`, `/servicos`, `/portfolio`, `/agendar`, `/sobre
 - Nenhuma requisição vai a um endereço de terceiros.
 - Nenhum erro no console nem erro de página (pega hidratação quebrada e bloqueio da CSP).
 
-Os outros 4 testes:
+Os outros 5 testes:
 
+- Rota inexistente responde 404 com a página de erro e o layout.
 - Agendamento a partir de um horário da página inicial: o fluxo inteiro até "Pronto, Ana.", com erros de campo, cupom e resumo com o preço. Confere que nada pessoal fica em `localStorage`, `sessionStorage` nem na URL.
 - Parâmetros de URL inválidos são ignorados: serviço, data e hora estranhos voltam ao primeiro passo, e continuar sem serviço mostra o alerta.
 - Passo de horários em 320 px: o calendário cabe na tela, cada horário ocupa uma linha só (48 px de altura) e o horário escolhido fica marcado.

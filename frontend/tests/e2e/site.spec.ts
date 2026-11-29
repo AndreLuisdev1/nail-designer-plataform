@@ -155,3 +155,14 @@ test('seletor de serviço da página inicial não parte palavras em 320 px', asy
     'true',
   );
 });
+
+test.describe('sem JavaScript', () => {
+  test.use({javaScriptEnabled: false});
+
+  test('a página inicial não traz horários do dia em que o site foi gerado', async ({page}) => {
+    await page.goto('/');
+    // O bloco existe no HTML estático, mas os horários dependem do relógio de quem visita.
+    await expect(page.getByRole('heading', {name: 'Horários livres'})).toBeVisible();
+    await expect(page.getByRole('link', {name: /^Agendar .+ em /})).toHaveCount(0);
+  });
+});
