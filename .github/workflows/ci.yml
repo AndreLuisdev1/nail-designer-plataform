@@ -39,3 +39,38 @@ jobs:
         run: npm run test:e2e
         env:
           CI: 'true'
+
+  # CD: só roda se "verificar" passar. PR gera um preview; push na main publica em produção.
+  deploy:
+    needs: verificar
+    # PR vindo de fork não recebe os segredos: não tenta publicar.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: deploy-${{ github.ref }}
+      cancel-in-progress: true
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Nome da branch por variável de ambiente, nunca interpolado direto no comando.
+      RAMO: ${{ github.event_name == 'push' && 'main' || github.head_ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npx nuxt prepare
+      - run: npm run generate
+      - name: Publicar no Cloudflare Pages
+        run: |
+          npx --yes wrangler@4.169.0 pages deploy .output/public \
+            --project-name=rachelferreira-nails --branch="$RAMO" --commit-dirty=true | tee deploy.log
+          echo "### Deploy ($RAMO)" >> "$GITHUB_STEP_SUMMARY"
+          grep -o 'https://[^ ]*pages.dev' deploy.log | tail -1 >> "$GITHUB_STEP_SUMMARY"
