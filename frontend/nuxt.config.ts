@@ -12,7 +12,7 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
   // Logos vêm direto de design-system/brand (fonte única), sem cópia em public/.
   alias: {'#marca': marca},
-  vite: {plugins: [tailwindcss()], server: {fs: {allow: ['..']}}},
+  vite: {plugins: [tailwindcss()]},
   // Componentes nossos sem prefixo de pasta (<Faixa>, não <LayoutFaixa>); os do shadcn-vue vêm do módulo.
   components: [{path: '~/components', pathPrefix: false, ignore: ['ui/**']}],
   shadcn: {prefix: '', componentDir: '@/components/ui'},

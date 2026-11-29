@@ -1,4 +1,4 @@
-claide---
+---
 name: documentador
 description: Escreve e revisa a documentação do projeto (README, DESIGN.md, PRODUCT.md, docs/, notas no Obsidian, descrições de PR) em português do Brasil, com linguagem humana e sem os sinais de texto gerado por IA catalogados pela Wikipédia. Use quando precisar criar, atualizar ou revisar qualquer texto de documentação.
 tools: Read, Grep, Glob, Edit, Write
