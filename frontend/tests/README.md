@@ -63,6 +63,14 @@ Formatação
 - Mantém os tamanhos de texto dos tokens (`text-label`, `text-supporting`) junto de uma cor de texto, sem confundir os dois.
 - Entre dois tamanhos de texto, vence o último, como nos tamanhos do próprio Tailwind.
 
+## movimento.test.ts (4 testes)
+
+Lê o código-fonte de `frontend/app/` e barra o que as skills de animação tratam como erro.
+
+- O verificador reconhece cada violação (`transition: all`, `ease-in`, `scale(0)` e animação em loop sem `motion-reduce:animate-none`) e aceita `ease-in-out`, `scale-97` e o loop com `motion-reduce`.
+- Nenhum arquivo de `app/` (páginas, componentes, `components/ui`, CSS) tem essas violações.
+- O `main.css` trata `prefers-reduced-motion`.
+
 ## Outras checagens
 
 Não são testes de código, mas também falham quando algo está errado. Rode dentro de `frontend/`:
@@ -103,6 +111,15 @@ Os outros 8 testes:
 - Seletor de serviço da página inicial em 320 px: os botões não quebram palavras, trocar o serviço atualiza o resumo e tocar no marcado não o desmarca.
 - Sem JavaScript, a página inicial não traz horários do dia em que o site foi gerado: o título "Horários livres" aparece, mas nenhum link "Agendar ... em ...". Garante que os horários só são calculados no navegador, com o relógio de quem visita.
 - Sem JavaScript, a página 404 chega com o conteúdo no HTML: status 404, o título "Página não encontrada" e o link "Ir para o início" dentro de `main`.
+
+Movimento (7 testes, ver DESIGN.md › Movimento). O teste registra o `animationstart` de cada entrada, com a duração e as propriedades animadas:
+
+- Trocar de etapa anima só `opacity` e `transform`, em 250 ms, e nada anima ao abrir a página nem ao escolher dia e horário.
+- O botão tem transição sem `all` (inclui `scale`) e, pressionado, encolhe para 0,97. O mouse do Playwright não rola a página, então o teste traz o botão para a tela antes de pressioná-lo.
+- Com movimento reduzido, a entrada vira `entrada-suave`: só `opacity`, em 150 ms.
+- Com movimento reduzido, pressionar o botão não o encolhe (`scale: 1`).
+- Menu do celular: a folha anima em 250 ms e desliza; com movimento reduzido, só faz fade. Este teste só roda no projeto `celular`, porque o botão "Menu" não existe no desktop.
+- O cartão Resumo entra com a mesma animação da etapa, uma vez, quando aparece (da etapa 1 para a 2 ele não anima de novo). Só roda no projeto `desktop`, a partir de 1024 px.
 
 ## servidor.test.ts (5 testes)
 

@@ -245,9 +245,24 @@ Tingidas com o taupe-800, nunca preto puro: `--shadow-low` (cartão em repouso),
 | `--duration-medium` | 250 ms | Abrir e fechar menu, folha, alerta |
 | `--duration-slow` | 400 ms | Transição de etapa no agendamento |
 | `--ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | Entrada e movimento |
-| `--ease-exit` | `cubic-bezier(0.4, 0, 1, 1)` | Saída |
+| `--ease-exit` | `cubic-bezier(0.4, 0, 1, 1)` | Saída (hoje sem uso, ver abaixo) |
+| `--scale-press` | 0,97 | Botão e horário pressionados |
 
-Com `prefers-reduced-motion: reduce`, nada se desloca: só troca de opacidade, de até 150 ms. Animar apenas `transform` e `opacity`. Sem animação em loop, sem parallax. Animação nova pela skill `animate`, com estes tokens (sem curva nova), e revisão com `/review-animations`.
+Com `prefers-reduced-motion: reduce`, nada se desloca: só troca de opacidade, de até 150 ms, e o que está em loop para. Anima-se `transform` e `opacity`; cor, borda e anel de foco só nos controles, pelo utilitário `transicao-controle`. Animação em loop é permitida (hoje, o pulso do esqueleto de carregamento), desde que desligue com movimento reduzido (`motion-reduce:animate-none`). Sem parallax. Animação nova pela skill `animate`, com estes tokens (sem curva nova), e revisão com `/review-animations`.
+
+`--ease-exit` é uma curva `ease-in`, que começa devagar e atrasa justo o que a cliente está olhando. Por isso as saídas usam `--ease-entrance` (a mesma de `--ease-standard`). Se uma saída diferente for necessária, o valor se corrige no `tokens.json`.
+
+### Onde o site se move
+
+| O quê | Como | Tempo |
+|---|---|---|
+| Pressionar `Button` e `Toggle` (horário, serviço) | utilitário `toque`: `scale` 0,97 no `:active`; com movimento reduzido, não encolhe | 150 ms |
+| Cor, borda e anel de botão, campo e barras do Stepper | utilitário `transicao-controle` (só `color`, `background-color`, `border-color`, `box-shadow` e `scale`) | 150 ms |
+| Nova etapa do agendamento, cartão Resumo (só quando aparece, no desktop), confirmação, aviso, erro de campo e datas da home depois do esqueleto | utilitário `entrada`: sobe 8 px e surge; com movimento reduzido, só surge, em 150 ms. Não toca ao abrir a página | 250 ms |
+| Menu do celular (`Sheet`) | entra e sai com o `tw-animate-css`, com a curva do token | 250 ms |
+| Esqueleto de carregamento | pulso em loop | 2 s |
+
+Não anima, de propósito: troca de página (a cliente navega o tempo todo, e a hidratação já ocupa a thread principal), hover e qualquer ação de teclado. Os utilitários estão em `frontend/app/assets/css/main.css`. Os botões de Continuar e Voltar ficam fora da entrada da etapa, para o que a cliente acabou de tocar não piscar.
 
 ---
 
@@ -501,9 +516,9 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 
 Dentro de `frontend/`:
 
-- `npm test`: 26 testes (19 de agenda, cupom, validação e parâmetros, 2 do `cn` em `app/lib/utils.test.ts` e 5 do servidor dos e2e).
-- `npm run test:e2e`: gera o site e roda 16 testes no celular e no desktop. As 8 páginas passam pelo axe (WCAG 2.0, 2.1 e 2.2 A/AA) sem violações, sem rolagem horizontal em 320 e 390 px, sem requisição a terceiros e sem erro no console (pega hidratação quebrada e bloqueio da CSP). Os outros testes cobrem o 404 (inclusive o conteúdo no HTML, sem JavaScript), o fluxo completo de agendamento, o passo de horários e o seletor de serviço em 320 px, URL inválida e a home sem JavaScript.
+- `npm test`: 34 testes (agenda, cupom, validação, parâmetros, `cn`, servidor dos e2e e 4 de regras de movimento em `frontend/tests/movimento.test.ts`).
+- `npm run test:e2e`: gera o site e roda 23 testes no celular e no desktop (44 execuções, duas puladas: o menu só existe no celular e o resumo lateral só no desktop). As 8 páginas passam pelo axe (WCAG 2.0, 2.1 e 2.2 A/AA) sem violações, sem rolagem horizontal em 320 e 390 px, sem requisição a terceiros e sem erro no console (pega hidratação quebrada e bloqueio da CSP). Os outros testes cobrem o 404 (inclusive o conteúdo no HTML, sem JavaScript), o fluxo completo de agendamento, o passo de horários e o seletor de serviço em 320 px, URL inválida e a home sem JavaScript.
 - `npm run check:contrast`: 56 pares, todos AA.
 
-Não rodei os comandos ao escrever esta versão; os números vêm dos arquivos de teste. Detalhe de cada teste em [frontend/tests/README.md](frontend/tests/README.md).
+Números conferidos rodando os comandos em 29/11/2026. Detalhe de cada teste em [frontend/tests/README.md](frontend/tests/README.md).
 

@@ -259,3 +259,131 @@ test('confirmação com zoom de 200% e nome começando com emoji', async ({page}
   );
   expect(sobra, 'rolagem horizontal com letra em 200%').toBe(0);
 });
+
+// Movimento (DESIGN.md › Movimento). O `animationstart` registra cada entrada quando ela começa, com o tempo e as
+// propriedades animadas, sem depender de pegar a animação de 250 ms no meio do caminho.
+async function registrarEntradas(page: import('@playwright/test').Page) {
+  await page.addInitScript(() => {
+    const lista: {nome: string; duracao: number; props: string[]}[] = [];
+    (window as unknown as {__entradas: typeof lista}).__entradas = lista;
+    document.addEventListener('animationstart', (e) => {
+      if (!e.animationName.startsWith('entrada')) return;
+      const a = (e.target as Element)
+        .getAnimations()
+        .find((x) => (x as CSSAnimation).animationName === e.animationName);
+      const ef = a?.effect as KeyframeEffect;
+      const props = new Set(ef.getKeyframes().flatMap((k) => Object.keys(k)));
+      for (const p of ['offset', 'easing', 'composite', 'computedOffset']) props.delete(p);
+      lista.push({nome: e.animationName, duracao: Number(ef.getTiming().duration), props: [...props].sort()});
+    });
+  });
+}
+const entradas = (page: import('@playwright/test').Page) =>
+  page.evaluate(
+    () => (window as unknown as {__entradas: {nome: string; duracao: number; props: string[]}[]}).__entradas,
+  );
+
+async function irParaOsDados(page: import('@playwright/test').Page) {
+  await page.goto('/agendar?servico=remocao');
+  const dias = page.locator(
+    '[role=application] [role=button]:not([data-disabled]):not([data-unavailable]):not([data-outside-view])',
+  );
+  await dias.first().click();
+  await page
+    .getByRole('group', {name: /Horários livres em/})
+    .getByRole('button')
+    .first()
+    .click();
+  expect(await entradas(page), 'nada anima ao abrir a página nem ao escolher dia e horário').toEqual([]);
+  await page.getByRole('button', {name: 'Continuar'}).click();
+  await expect(page.getByRole('heading', {name: 'Seus dados'})).toBeVisible();
+}
+
+test('trocar de etapa anima só opacidade e transform, em 250 ms', async ({page}) => {
+  await registrarEntradas(page);
+  await irParaOsDados(page);
+  await expect
+    .poll(() => entradas(page))
+    .toEqual([{nome: 'entrada', duracao: 250, props: ['opacity', 'transform']}]);
+});
+
+test('botão: transição sem `all`, e pressionar encolhe para 0.97', async ({page}) => {
+  await page.goto('/agendar?servico=remocao');
+  const botao = page.getByRole('button', {name: 'Continuar'});
+  await expect(botao).toBeVisible();
+  const prop = await botao.evaluate((b) => getComputedStyle(b).transitionProperty);
+  expect(prop).not.toContain('all');
+  expect(prop).toContain('scale');
+  await botao.scrollIntoViewIfNeeded(); // o mouse não rola a página: fora da tela, o :active nunca dispara
+  const caixa = (await botao.boundingBox())!;
+  await page.mouse.move(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+  await page.mouse.down();
+  await expect.poll(() => botao.evaluate((b) => getComputedStyle(b).scale)).toBe('0.97');
+  await page.mouse.up();
+});
+
+test.describe('movimento reduzido', () => {
+  test.use({reducedMotion: 'reduce'});
+
+  test('a entrada vira só opacidade, no tempo rápido', async ({page}) => {
+    await registrarEntradas(page);
+    await irParaOsDados(page);
+    await expect
+      .poll(() => entradas(page))
+      .toEqual([{nome: 'entrada-suave', duracao: 150, props: ['opacity']}]);
+  });
+
+  test('pressionar o botão não encolhe', async ({page}) => {
+    await page.goto('/agendar?servico=remocao');
+    const botao = page.getByRole('button', {name: 'Continuar'});
+    await expect(botao).toBeVisible();
+    await botao.scrollIntoViewIfNeeded(); // o mouse não rola a página: fora da tela, o :active nunca dispara
+    const caixa = (await botao.boundingBox())!;
+    await page.mouse.move(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+    await page.mouse.down();
+    // `scale: 1` só existe com o botão pressionado (sem :active o valor é `none`): prova que o :active chegou e que ele não encolhe.
+    await expect.poll(() => botao.evaluate((b) => getComputedStyle(b).scale)).toBe('1');
+    await page.mouse.up();
+  });
+});
+
+// O Reka marca o menu com data-state=open|closed. Classes `data-open:` (do shadcn para outra biblioteca) nunca
+// casavam, e a folha abria sem animação.
+test('menu do celular: a folha anima em 250 ms e, com movimento reduzido, só faz fade', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'celular', 'o botão Menu só existe no celular');
+  for (const reduzido of [false, true]) {
+    await page.emulateMedia({reducedMotion: reduzido ? 'reduce' : 'no-preference'});
+    await page.goto('/');
+    await page.getByRole('button', {name: 'Menu'}).click();
+    const folha = await page.evaluate(async () => {
+      const el = document.querySelector('[data-slot=sheet-content]') as HTMLElement;
+      await new Promise((r) => setTimeout(r, 30));
+      return el.getAnimations().map((a) => {
+        const ef = a.effect as KeyframeEffect;
+        return {
+          nome: (a as CSSAnimation).animationName,
+          duracao: Number(ef.getTiming().duration),
+          desloca: !String(ef.getKeyframes()[0]?.transform).includes('translate3d(0px, 0px, 0px)'),
+        };
+      });
+    });
+    expect(folha, `reduzido=${reduzido}`).toEqual([{nome: 'enter', duracao: 250, desloca: !reduzido}]);
+    await page.keyboard.press('Escape');
+  }
+});
+
+test('resumo lateral entra com a mesma animação da etapa (só no desktop, onde ele aparece)', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop', 'o resumo lateral só aparece a partir de 1024 px');
+  await registrarEntradas(page);
+  await page.goto('/agendar');
+  await page.getByRole('radio').first().check();
+  await page.getByRole('button', {name: 'Continuar'}).click();
+  await expect(page.getByRole('heading', {name: 'Resumo'})).toBeVisible();
+  // uma entrada para o conteúdo da etapa, outra para o resumo; as duas iguais
+  await expect.poll(async () => (await entradas(page)).length).toBe(2);
+  expect(new Set((await entradas(page)).map((e) => JSON.stringify(e))).size).toBe(1);
+});

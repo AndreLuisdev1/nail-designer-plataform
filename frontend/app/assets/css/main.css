@@ -221,6 +221,53 @@
   }
 }
 
+/* Movimento do DESIGN.md (seção 3, Movimento): só os tokens --duration-*, --ease-* e --scale-press.
+   Anima só cor, borda, sombra de anel, opacidade e transform; nunca `all`, nunca layout. */
+@utility transicao-controle {
+  transition-property: color, background-color, border-color, box-shadow, scale;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-standard);
+}
+/* Feedback de pressionar. `hover:` do Tailwind v4 já só vale com mouse; `:active` vale no toque. */
+@utility toque {
+  &:active {
+    scale: var(--scale-press);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:active {
+      scale: 1;
+    }
+  }
+}
+/* Conteúdo que aparece depois de uma ação (nova etapa, aviso, horários calculados): sobe 8 px e surge.
+   Com movimento reduzido, só a opacidade, no tempo rápido. */
+@keyframes entrada {
+  from {
+    opacity: 0;
+    transform: translateY(var(--spacing-2));
+  }
+}
+@keyframes entrada-suave {
+  from {
+    opacity: 0;
+  }
+}
+@utility entrada {
+  animation: entrada var(--duration-medium) var(--ease-entrance) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: entrada-suave var(--duration-fast) var(--ease-entrance) both;
+  }
+}
+/* A folha do menu e o fundo dela (tw-animate-css) deslizam por variáveis: zera o deslocamento, fica o fade. */
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='sheet-content'] {
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+  }
+}
+
 /* Link de texto do DESIGN.md (seção 4): sublinhado fino que engrossa no hover. A cor vem de text-link
    ou é herdada (rodapé). */
 @utility link {

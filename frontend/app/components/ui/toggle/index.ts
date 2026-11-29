@@ -7,7 +7,7 @@ export { default as Toggle } from './Toggle.vue'
 // 2 px mais escuro e negrito, para o estado não depender só da cor de fundo. Contorno por ring-inset
 // para a largura não mudar ao ligar.
 export const toggleVariants = cva(
-  'rounded-pill text-label font-medium active:translate-y-px ring-1 ring-inset bg-secondary text-secondary-foreground ring-secondary-border hover:bg-secondary-hover data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:ring-2 data-[state=on]:ring-selected-border data-[state=on]:font-semibold [&_svg:not([class*=size-])]:size-5 inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors disabled:pointer-events-none disabled:bg-disabled disabled:text-disabled-foreground disabled:ring-0 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+  'rounded-pill text-label font-medium toque ring-1 ring-inset bg-secondary text-secondary-foreground ring-secondary-border hover:bg-secondary-hover data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:ring-2 data-[state=on]:ring-selected-border data-[state=on]:font-semibold [&_svg:not([class*=size-])]:size-5 inline-flex items-center justify-center gap-2 whitespace-nowrap transicao-controle disabled:pointer-events-none disabled:bg-disabled disabled:text-disabled-foreground disabled:ring-0 [&_svg]:pointer-events-none [&_svg]:shrink-0',
   {
     variants: {
       size: {
