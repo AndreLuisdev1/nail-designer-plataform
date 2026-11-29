@@ -115,6 +115,8 @@
 
   /* Cores da marca além das do shadcn (nomes em inglês, como as do shadcn). */
   --color-surface: var(--color-background-surface);
+  --color-inverted: var(--color-background-inverted);
+  --color-on-dark: var(--color-on-dark);
   --color-brand: var(--color-background-brand);
   --color-accent-text: var(--color-text-accent);
   --color-display-accent: var(--color-text-display-accent);
@@ -146,6 +148,9 @@
   --color-alert-info-bg: var(--alert-info-bg);
   --color-alert-info-border: var(--alert-info-border);
 
+  /* Media query não aceita var(): único valor literal deste arquivo. Duas colunas de cartão a partir de 384 px. */
+  --breakpoint-xs: 24rem;
+
   --container-page: var(--layout-max-width);
   --container-reading: var(--layout-reading-width);
 }
@@ -170,6 +175,22 @@
   h4 {
     font-family: var(--font-family-heading);
     font-weight: var(--font-weight-normal);
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: var(--text-heading-1-size);
+    line-height: var(--text-heading-1-leading);
+  }
+  h2 {
+    font-size: var(--text-heading-2-size);
+    line-height: var(--text-heading-2-leading);
+  }
+  h3 {
+    font-size: var(--text-heading-3-size);
+    line-height: var(--text-heading-3-leading);
+  }
+  p {
+    text-wrap: pretty;
   }
   /* Texto longo (e-mail, endereço) quebra em vez de empurrar a página para o lado. */
   main {
@@ -188,5 +209,16 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+/* Link de texto do DESIGN.md (seção 4): sublinhado fino que engrossa no hover. A cor vem de text-link
+   ou é herdada (rodapé). */
+@utility link {
+  text-decoration-line: underline;
+  text-underline-offset: var(--link-underline-offset);
+  text-decoration-thickness: var(--link-underline-thickness);
+  &:hover {
+    text-decoration-thickness: var(--link-underline-thickness-hover);
   }
 }

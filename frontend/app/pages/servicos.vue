@@ -1,0 +1,62 @@
+<script setup lang="ts">
+import {marca} from '@/data/marca';
+import {servicos, type Servico} from '@/data/servicos';
+
+useSeoMeta({
+  title: 'Serviços e valores',
+  description: 'Alongamento, manutenção, esmaltação em gel e cuidados, com duração e valor de cada serviço.',
+});
+
+const categorias: Servico['categoria'][] = ['Alongamento', 'Esmaltação', 'Cuidados'];
+</script>
+
+<template>
+  <Faixa label="servicos-titulo">
+    <div class="flex flex-col gap-4">
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 id="servicos-titulo">Serviços e valores</h1>
+        <Exemplo />
+      </div>
+      <p class="text-large text-muted-foreground">
+        Duração e valor de cada atendimento. Escolha um serviço para ver os horários livres.
+      </p>
+    </div>
+
+    <section v-for="cat in categorias" :key="cat" :aria-labelledby="`cat-${cat}`" class="flex flex-col gap-3">
+      <h2 :id="`cat-${cat}`">{{ cat }}</h2>
+      <Card class="py-2">
+        <ItemGroup as="ul" class="gap-0 divide-y divide-border">
+          <Item
+            v-for="s in servicos.filter((x) => x.categoria === cat)"
+            :key="s.id"
+            as="li"
+            class="items-start"
+          >
+            <ItemContent>
+              <ItemTitle>{{ s.nome }}</ItemTitle>
+              <ItemDescription>{{ s.descricao }}</ItemDescription>
+              <div class="pt-2">
+                <Button variant="secondary" as-child>
+                  <NuxtLink :to="`/agendar?servico=${s.id}`" :aria-label="`Ver horários para ${s.nome}`">
+                    Ver horários
+                  </NuxtLink>
+                </Button>
+              </div>
+            </ItemContent>
+            <ItemActions class="self-start">
+              <PrecoDuracao :preco="s.preco" :duracao-min="s.duracaoMin" />
+            </ItemActions>
+          </Item>
+        </ItemGroup>
+      </Card>
+    </section>
+
+    <Alert variant="info" role="note">
+      <AlertTitle>Cancelamento e reagendamento até {{ marca.prazoCancelamentoHoras }} h antes</AlertTitle>
+      <AlertDescription>
+        Depois desse prazo, fale direto com a Rachel. Valores e durações podem mudar conforme o comprimento e
+        o desenho escolhidos.
+      </AlertDescription>
+    </Alert>
+  </Faixa>
+</template>

@@ -43,6 +43,14 @@ for (const caminho of paginas) {
   });
 }
 
+test('rota inexistente responde 404 com a página de erro e o layout', async ({page}) => {
+  const resposta = await page.goto('/pagina-que-nao-existe');
+  expect(resposta?.status()).toBe(404);
+  await expect(page.locator('h1')).toHaveCount(1);
+  await expect(page.getByRole('heading', {level: 1, name: 'Página não encontrada'})).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', {name: 'Ir para o início'})).toBeVisible();
+});
+
 test('agendamento a partir de um horário da página inicial', async ({page}) => {
   await page.goto('/');
   await page

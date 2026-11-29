@@ -1,6 +1,6 @@
 # Guia dos testes
 
-Registro do que cada teste garante. Hoje só existem testes de unidade (testam uma função isolada), em `frontend/app/features/agendamento/lib/`. São 19.
+Registro do que cada teste garante. Há testes de unidade (testam uma função isolada) em `frontend/app/features/agendamento/lib/` (19) e do servidor dos e2e (5), mais os testes no navegador, no fim deste arquivo.
 
 ## Como rodar
 
@@ -13,6 +13,7 @@ npm test
 ## agenda.test.ts (12 testes)
 
 `horariosLivres`
+
 - Só oferece horário em que o serviço cabe inteiro na janela de atendimento (um serviço de 2 h 30 só começa às 09:00 e 09:30 de manhã).
 - Respeita reservas já feitas e o intervalo de 15 minutos entre atendimentos.
 - Ignora reservas de outros dias.
@@ -20,23 +21,28 @@ npm test
 - No dia de hoje, só mostra horários depois da antecedência mínima.
 
 `proximosDias`
+
 - Lista só os próximos dias com expediente, a partir de amanhã.
 
 `agoraEmSaoPaulo`
+
 - Converte um horário UTC para o fuso de São Paulo (UTC-3), inclusive quando muda o dia.
 
 Formatação
+
 - Preço: mostra "R$ 180" sem centavos, "R$ 162,50" com centavos e "R$ 1.234,56" com milhar.
 - Duração: 150 minutos vira "2 h 30", 60 vira "1 h", 45 vira "45 min".
 - Data curta: "2026-12-01" vira "ter, 01/12".
 
 `aplicarCupom`
+
 - Aplica o desconto, aceita o código com espaços e minúsculas e devolve o valor final com a mensagem de confirmação.
 - Recusa cupom de outro serviço, vencido ou inexistente, com mensagem clara, e mantém o valor original.
 
 ## parametros.test.ts (4 testes)
 
 `lerParametros` lê o endereço da página (`?servico=...&data=...&hora=...`). Qualquer pessoa pode digitar outra coisa ali, então só vale o que a agenda mesma geraria.
+
 - Ignora serviço que não existe (inclusive texto malicioso como `<script>`) e volta ao primeiro passo.
 - Quando a data não é válida, vai para a escolha de horário, sem data.
 - Ignora hora que não está livre e deixa a hora vazia.
@@ -45,6 +51,7 @@ Formatação
 ## validacao.test.ts (3 testes)
 
 `validarDados` confere os dados da cliente.
+
 - Aceita dados completos, sem nenhum erro.
 - Para cada campo errado, devolve uma mensagem que diz como corrigir (nome, e-mail com exemplo, celular com DDD, aceite da política de privacidade).
 - Aceita celular com +55 e telefone fixo com DDD.
@@ -58,4 +65,40 @@ Não são testes de código, mas também falham quando algo está errado. Rode d
 
 ## Testes no navegador (Playwright)
 
-Entram na Tarefa 3.
+Abrem o site de verdade em um navegador. Rode dentro de `frontend/`:
+
+```
+npm run test:e2e
+```
+
+O comando gera o site (`npm run generate`) e o serve em `http://127.0.0.1:3100` com os cabeçalhos de `public/_headers`. Localmente usa o Edge instalado; no CI usa o Chromium (`npx playwright install chromium`). Cada teste roda em dois aparelhos: celular (Pixel 7) e desktop.
+
+Hoje todos esses testes falham de propósito: as páginas Nuxt ainda não foram reescritas (Tarefas 4 a 6). Eles ficam verdes quando as páginas ficarem prontas.
+
+## site.spec.ts (12 testes)
+
+Para cada um dos 8 caminhos (`/`, `/servicos`, `/portfolio`, `/agendar`, `/sobre`, `/contato`, `/privacidade`, `/termos`), um teste confere:
+
+- Há um único `h1`.
+- O axe não acha violação das regras WCAG 2.2 AA.
+- Não há rolagem horizontal em 320 e 390 px.
+- Nenhum elemento de `main` passa da borda da tela em 320 e 390 px.
+- Nenhuma requisição vai a um endereço de terceiros.
+- Nenhum erro no console nem erro de página (pega hidratação quebrada e bloqueio da CSP).
+
+Os outros 4 testes:
+
+- Agendamento a partir de um horário da página inicial: o fluxo inteiro até "Pronto, Ana.", com erros de campo, cupom e resumo com o preço. Confere que nada pessoal fica em `localStorage`, `sessionStorage` nem na URL.
+- Parâmetros de URL inválidos são ignorados: serviço, data e hora estranhos voltam ao primeiro passo, e continuar sem serviço mostra o alerta.
+- Passo de horários em 320 px: o calendário cabe na tela, cada horário ocupa uma linha só (48 px de altura) e o horário escolhido fica marcado.
+- Seletor de serviço da página inicial em 320 px: os botões não quebram palavras, trocar o serviço atualiza o resumo e tocar no marcado não o desmarca.
+
+## servidor.test.ts (5 testes)
+
+Testam o servidor dos e2e (`tests/e2e/servidor.mjs`).
+
+- Serve a página inicial com os cabeçalhos do `_headers`.
+- Resolve `/sobre` para `sobre/index.html`.
+- Responde 404 com o `404.html` (e os cabeçalhos) para rota inexistente.
+- Não entrega arquivo fora da pasta (`/../`, `%2e%2e` e `..%5c`).
+- Lê só o bloco `/*` do `_headers` e traz os 5 cabeçalhos esperados.

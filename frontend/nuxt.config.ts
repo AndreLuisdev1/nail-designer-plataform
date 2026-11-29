@@ -1,5 +1,8 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import {fileURLToPath} from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
+
+const marca = fileURLToPath(new URL('../design-system/brand', import.meta.url));
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-28',
@@ -7,9 +10,31 @@ export default defineNuxtConfig({
   modules: ['@nuxt/eslint', 'shadcn-nuxt'],
   typescript: {strict: true},
   css: ['~/assets/css/main.css'],
-  vite: {plugins: [tailwindcss()]},
+  // Logos vêm direto de design-system/brand (fonte única), sem cópia em public/.
+  alias: {'#marca': marca},
+  vite: {plugins: [tailwindcss()], server: {fs: {allow: ['..']}}},
+  // Componentes nossos sem prefixo de pasta (<Faixa>, não <LayoutFaixa>); os do shadcn-vue vêm do módulo.
+  components: [{path: '~/components', pathPrefix: false, ignore: ['ui/**']}],
   shadcn: {prefix: '', componentDir: '@/components/ui'},
   app: {
-    head: {htmlAttrs: {lang: 'pt-BR'}},
+    head: {
+      htmlAttrs: {lang: 'pt-BR'},
+      link: [
+        {
+          rel: 'preload',
+          href: '/fonts/jost-latin-wght-normal.woff2',
+          as: 'font',
+          type: 'font/woff2',
+          crossorigin: '',
+        },
+        {
+          rel: 'preload',
+          href: '/fonts/young-serif-latin-400-normal.woff2',
+          as: 'font',
+          type: 'font/woff2',
+          crossorigin: '',
+        },
+      ],
+    },
   },
 });
