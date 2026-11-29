@@ -9,7 +9,7 @@ import {
   type Agora,
 } from '@/features/agendamento/lib/agenda';
 import type {Inicial} from '@/features/agendamento/lib/parametros';
-import {validarDados, type Dados} from '@/features/agendamento/lib/validacao';
+import {primeiroNome as primeiroNomeDe, validarDados, type Dados} from '@/features/agendamento/lib/validacao';
 import ResumoAgendamento from '@/features/agendamento/ResumoAgendamento.vue';
 import {cupons, expediente, regras, reservasDeExemplo} from '@/data/agenda-exemplo';
 import {marca} from '@/data/marca';
@@ -136,13 +136,13 @@ function recomecar() {
   erros.value = {};
 }
 
-const primeiroNome = computed(() => dados.nome.trim().split(/\s+/)[0]);
+const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
 const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : undefined);
 </script>
 
 <template>
   <div v-if="concluido && servico && data" class="flex flex-col gap-6">
-    <h2 ref="titulo" tabindex="-1">Pronto, {{ primeiroNome }}.</h2>
+    <h2 ref="titulo" tabindex="-1">{{ primeiroNome ? `Pronto, ${primeiroNome}.` : 'Pronto.' }}</h2>
     <Alert variant="success" role="status">
       <AlertTitle>{{ servico.nome }}: {{ formatarDataLonga(data) }}, às {{ hora }}</AlertTitle>
       <AlertDescription>
