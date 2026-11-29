@@ -73,9 +73,9 @@ npm run test:e2e
 
 O comando gera o site (`npm run generate`) e o serve em `http://127.0.0.1:3100` com os cabeçalhos de `public/_headers`. Localmente usa o Edge instalado; no CI usa o Chromium (`npx playwright install chromium`). Cada teste roda em dois aparelhos: celular (Pixel 7) e desktop.
 
-As páginas de conteúdo (serviços, portfólio, sobre, contato, privacidade, termos), a 404 e a página inicial já passam. Ainda falha de propósito só o teste do agendamento (Tarefa 6). Fica verde quando a página `agendar` ficar pronta.
+Todos passam: 15 testes, 30 execuções (cada teste em celular e desktop). Com os 24 testes de unidade, a suíte inteira está verde.
 
-## site.spec.ts (14 testes)
+## site.spec.ts (15 testes)
 
 Para cada um dos 8 caminhos (`/`, `/servicos`, `/portfolio`, `/agendar`, `/sobre`, `/contato`, `/privacidade`, `/termos`), um teste confere:
 
@@ -86,10 +86,11 @@ Para cada um dos 8 caminhos (`/`, `/servicos`, `/portfolio`, `/agendar`, `/sobre
 - Nenhuma requisição vai a um endereço de terceiros.
 - Nenhum erro no console nem erro de página (pega hidratação quebrada e bloqueio da CSP).
 
-Os outros 6 testes:
+Os outros 7 testes:
 
 - Rota inexistente responde 404 com a página de erro e o layout.
-- Agendamento a partir de um horário da página inicial: o fluxo inteiro até "Pronto, Ana.", com erros de campo, cupom e resumo com o preço. Confere que nada pessoal fica em `localStorage`, `sessionStorage` nem na URL.
+- Agendamento a partir de um horário da página inicial: o fluxo inteiro até "Pronto, Ana.", com erros de campo, cupom e resumo com o preço. Confere que nenhum dado digitado vai para `localStorage`, `sessionStorage` nem para a URL. O armazenamento não precisa estar vazio: o Vue Router grava posições de rolagem no `sessionStorage` (só caminhos de página).
+- Trocar de serviço desmarca o horário e dia sem vaga não pode ser escolhido: escolhe dia e horário, clica num dia sem vaga (o dia marcado não muda), volta, troca o serviço e confere que nenhum horário continua marcado.
 - Parâmetros de URL inválidos são ignorados: serviço, data e hora estranhos voltam ao primeiro passo, e continuar sem serviço mostra o alerta.
 - Passo de horários em 320 px: o calendário cabe na tela, cada horário ocupa uma linha só (48 px de altura) e o horário escolhido fica marcado.
 - Seletor de serviço da página inicial em 320 px: os botões não quebram palavras, trocar o serviço atualiza o resumo e tocar no marcado não o desmarca.

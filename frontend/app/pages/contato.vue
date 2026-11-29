@@ -85,7 +85,7 @@ const {endereco} = marca;
             <h2>Horários de atendimento</h2>
             <Exemplo />
           </div>
-          <ul class="flex flex-col divide-y divide-border">
+          <ul class="flex flex-col">
             <li
               v-for="h in horarios"
               :key="h.nome"

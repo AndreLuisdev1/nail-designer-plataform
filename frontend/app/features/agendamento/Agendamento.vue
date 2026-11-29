@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {parseDate, type DateValue} from '@internationalized/date';
+import {Check} from '@lucide/vue';
 import {
   aplicarCupom,
   formatarDataLonga,
@@ -161,11 +162,13 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
   </div>
 
   <div v-else class="flex flex-col gap-8">
+    <!-- Barras como no site anterior: dourada nas etapas feitas e na atual. No celular só as barras;
+         o nome da etapa fica para o leitor de tela. -->
     <Stepper
       :model-value="passo + 1"
       aria-label="Etapas do agendamento"
       :announce="(etapa: number, total: number) => `Etapa ${etapa} de ${total}`"
-      class="flex w-full items-center gap-2"
+      class="grid w-full grid-cols-4 gap-1 sm:gap-2"
       @update:model-value="voltarPara"
     >
       <StepperItem
@@ -173,16 +176,40 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
         :key="p"
         :step="i + 1"
         :disabled="i > passo"
-        class="flex flex-1 items-center gap-2 last:flex-none"
+        class="flex-col items-stretch"
       >
-        <StepperTrigger class="flex items-center gap-2 rounded-pill">
-          <!-- Número e nome no título: o botão se chama "1 Serviço" (no celular o nome fica só para leitor de tela). -->
-          <StepperTitle as="span" class="flex items-center gap-2">
-            <StepperIndicator>{{ i + 1 }}</StepperIndicator>
-            <span class="sr-only sm:not-sr-only">{{ ` ${p}` }}</span>
+        <StepperTrigger class="flex w-full flex-col items-stretch gap-2 rounded-sm p-0 py-1 text-left">
+          <span
+            aria-hidden="true"
+            :class="['h-1 w-full rounded-pill', i <= passo ? 'bg-indicator' : 'bg-border']"
+          />
+          <StepperTitle
+            as="span"
+            class="sr-only flex items-center gap-2 text-lg font-normal whitespace-normal sm:not-sr-only"
+          >
+            <span
+              v-if="i < passo"
+              class="flex size-5 shrink-0 items-center justify-center rounded-full bg-indicator text-surface"
+            >
+              <Check class="size-3.5" aria-hidden="true" />
+            </span>
+            <span
+              v-else-if="i === passo"
+              class="flex size-5 shrink-0 items-center justify-center rounded-full ring-2 ring-indicator ring-inset"
+            >
+              <span class="size-2 rounded-full bg-indicator" />
+            </span>
+            <span
+              v-else
+              class="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-xs text-muted-foreground tabular-nums"
+            >
+              {{ i + 1 }}
+            </span>
+            <span :class="[i === passo && 'font-semibold', i > passo && 'text-muted-foreground']">
+              {{ ` ${p}` }}<span v-if="i < passo" class="sr-only">, concluída</span>
+            </span>
           </StepperTitle>
         </StepperTrigger>
-        <StepperSeparator v-if="i < PASSOS.length - 1" class="h-px flex-1" />
       </StepperItem>
     </Stepper>
 
@@ -195,19 +222,19 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
             v-if="passo === 0"
             :model-value="servicoId"
             aria-label="Serviço"
-            class="gap-0 divide-y divide-border"
+            class="gap-0"
             @update:model-value="escolherServico"
           >
             <Label
               v-for="s in servicos"
               :key="s.id"
               :for="`servico-${s.id}`"
-              class="flex cursor-pointer items-start gap-3 py-4 text-base leading-normal font-normal"
+              class="flex cursor-pointer items-start gap-3 py-2 text-base leading-normal font-normal"
             >
               <RadioGroupItem :id="`servico-${s.id}`" :value="s.id" class="mt-0.5" />
               <span class="flex flex-1 flex-col gap-1">
-                <span class="font-semibold">{{ s.nome }}</span>
-                <span class="text-muted-foreground">{{ s.descricao }}</span>
+                <span>{{ s.nome }}</span>
+                <span class="text-supporting text-muted-foreground">{{ s.descricao }}</span>
               </span>
               <PrecoDuracao :preco="s.preco" :duracao-min="s.duracaoMin" />
             </Label>

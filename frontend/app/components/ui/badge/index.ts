@@ -4,7 +4,7 @@ import { cva } from 'class-variance-authority'
 export { default as Badge } from './Badge.vue'
 
 export const badgeVariants = cva(
-  'h-6 gap-1 rounded-pill border px-2.5 text-xs font-medium inline-flex w-fit shrink-0 items-center justify-center whitespace-nowrap [&>svg]:size-3 [&>svg]:pointer-events-none',
+  'h-6 gap-1 rounded-pill border px-2 text-sm font-medium inline-flex w-fit shrink-0 items-center justify-center whitespace-nowrap [&>svg]:size-3 [&>svg]:pointer-events-none',
   {
     variants: {
       variant: {
