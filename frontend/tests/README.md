@@ -61,7 +61,7 @@ Formatação
 Não são testes de código, mas também falham quando algo está errado. Rode dentro de `frontend/`:
 
 - `npm run check:contrast`: confere 56 pares de cor no contraste AA.
-- `npm run check:tokens`: procura cor (hex) ou px soltos no código do site. A pasta `app/components/ui` (código do shadcn-vue) fica de fora.
+- `npm run check:tokens`: procura cor (hex) ou px soltos em `app/pages`, `layouts`, `components/layout`, `features`, `data` e `composables` (`scripts/check-tokens.mjs`). A pasta `app/components/ui` (código do shadcn-vue) fica de fora.
 
 ## Testes no navegador (Playwright)
 
@@ -73,7 +73,7 @@ npm run test:e2e
 
 O comando gera o site (`npm run generate`) e o serve em `http://127.0.0.1:3100` com os cabeçalhos de `public/_headers`. Localmente usa o Edge instalado; no CI usa o Chromium (`npx playwright install chromium`). Cada teste roda em dois aparelhos: celular (Pixel 7) e desktop.
 
-Todos passam: 15 testes, 30 execuções (cada teste em celular e desktop). Com os 24 testes de unidade, a suíte inteira está verde.
+São 15 testes, 30 execuções (cada teste em celular e desktop), além dos 24 de unidade. Na última rodada registrada (Tarefa 7), tudo passou.
 
 ## site.spec.ts (15 testes)
 

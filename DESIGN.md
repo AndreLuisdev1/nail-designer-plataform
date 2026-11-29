@@ -1,11 +1,12 @@
 # Design system: Agenda da Rachel
 
-Versão 0.3 (Etapas 1 a 3). Fonte única dos valores: [design-system/tokens.json](design-system/tokens.json). [design-system/tokens.css](design-system/tokens.css) é gerado a partir dele; não edite o CSS à mão.
+Versão 0.4 (Etapas 1 a 3, site refeito em Nuxt + shadcn-vue), 28/11/2026. Fonte única dos valores: [design-system/tokens.json](design-system/tokens.json). [design-system/tokens.css](design-system/tokens.css) é gerado a partir dele; não edite o CSS à mão.
 
 ```bash
+# dentro de frontend/
 npm run tokens            # gera design-system/tokens.css a partir do tokens.json
-npm run theme             # gera o tema do Astryx em src/theme/built/
 npm run check:contrast    # falha se algum par ficar abaixo do WCAG 2.2 AA
+npm run check:tokens      # falha se houver cor (hex) ou px soltos no código do site
 ```
 
 Contexto do produto em [PRODUCT.md](PRODUCT.md) e [docs/product/](docs/product/).
@@ -69,7 +70,7 @@ Regras de escrita: português do Brasil; data `qui, 28/11`; hora `14:00` (24 h);
 ### Nome
 
 - **Rachel Ferreira Nail Designer**, igual à logo. "Agenda da Rachel" é o nome do projeto e da área de agendamento.
-- No código, o nome fica num lugar só: `src/data/marca.ts` (`nome`, `nomeCompleto` e `profissional`, o primeiro nome usado nas frases).
+- No código, o nome fica num lugar só: `frontend/app/data/marca.ts` (`nome`, `nomeCompleto` e `profissional`, o primeiro nome usado nas frases).
 
 ### Logo
 
@@ -96,7 +97,7 @@ Na logo original, o dourado sobre o taupe tem contraste de 2,1:1. Logotipos são
 
 Status: `green` 50/600/700, `amber` 50/600/700, `red` 50/600/700, `blue` 50/600/700. Também `white`.
 
-**Semânticas**, com nomes do Astryx, para alimentar `defineTheme` 1:1:
+**Semânticas**. Os nomes (`--color-text-primary`…) vêm da época do Astryx e foram mantidos na troca para Nuxt, porque renomear não traz ganho e mexeria no contraste e na demo. `main.css` liga cada um às variáveis do shadcn-vue:
 
 | Token | Primitiva | Uso |
 |---|---|---|
@@ -197,7 +198,7 @@ Proibido: gold-300 ou gold-400 como cor de texto ou como único contorno de um c
 
 Ambas têm licença SIL Open Font License 1.1 e acentuação completa do português.
 
-**Fontes auto-hospedadas.** Arquivos `.woff2` em `public/fonts/` (Young Serif e Jost, 53 KB no total), com subconjunto latin, que já cobre toda a acentuação do português, `font-display: swap`, servidos do mesmo domínio. Nenhuma requisição a Google Fonts ou a qualquer CDN em tempo de execução. Pré-carregar só dois arquivos: Jost e Young Serif. Fallbacks com métricas próximas (Georgia, Segoe UI e system-ui) para reduzir o salto de layout.
+**Fontes auto-hospedadas.** Arquivos `.woff2` em `frontend/public/fonts/` (Young Serif e Jost, 53 KB no total), com subconjunto latin, que já cobre toda a acentuação do português, `font-display: swap`, servidos do mesmo domínio. Nenhuma requisição a Google Fonts ou a qualquer CDN em tempo de execução. Pré-carregar só dois arquivos: Jost e Young Serif. Fallbacks com métricas próximas (Georgia, Segoe UI e system-ui) para reduzir o salto de layout.
 
 **Escala** (terça maior, razão 1,25, base 16 px):
 
@@ -217,7 +218,7 @@ Regras: o texto nunca fica abaixo de 14 px, e os campos sempre usam 16 px (o iOS
 
 ### Espaçamento
 
-Base de 4 px, com nomes iguais aos do Astryx: `--spacing-0` a `--spacing-12`, mais `0-5` e `1-5`. Layout:
+Base de 4 px: `--spacing-0` a `--spacing-12`, mais `0-5` e `1-5`. Layout:
 
 | Token | Valor | Uso |
 |---|---|---|
@@ -226,7 +227,7 @@ Base de 4 px, com nomes iguais aos do Astryx: `--spacing-0` a `--spacing-12`, ma
 | `--layout-section` / `-lg` | 64 / 96 px | Espaço entre seções (celular / desktop) |
 | `--layout-max-width` | 72rem | Largura máxima do conteúdo |
 
-Ritmo: mais espaço acima de um título do que abaixo dele. Componentes do Astryx recebem passos de espaçamento como props (`gap={4}`), não valores em px.
+Ritmo: mais espaço acima de um título do que abaixo dele. No código, o espaçamento usa a escala padrão do Tailwind (`gap-4`, `px-4`), que tem o mesmo passo de 0,25rem; nada de valor arbitrário em px.
 
 ### Raios
 
@@ -252,17 +253,30 @@ Com `prefers-reduced-motion: reduce`, nada se desloca: só troca de opacidade, d
 
 ## 4. Componentes
 
-Todos vêm do `@astryxdesign/core`. Antes de usar qualquer prop, consultar `npx @astryxdesign/cli component <Nome>`. A tabela diz qual componente usar; os valores vêm dos tokens via tema, nunca de classes Tailwind sobre o componente.
+Os componentes são do shadcn-vue (comportamento e acessibilidade vêm do Reka UI) e ficam copiados em `frontend/app/components/ui/`, adicionados pela CLI (`npx shadcn-vue@latest add <nome>`). Antes de usar um componente, leia a doc dele no shadcn-vue. A variação visual (cor, tamanho, estado) fica nas variantes `cva` do arquivo do componente, lendo os tokens, e não em classes espalhadas pelas páginas.
 
-| Peça | Componente Astryx | Tokens |
+| Peça | Componente | Tokens |
 |---|---|---|
-| Botão | `Button`, `IconButton` (só com rótulo acessível) | `--button-*` |
-| Campo | `Field` + `TextInput` / `TextArea` / `DateInput` / `TimeInput` / `CheckboxInput`, `FieldStatus` | `--input-*` |
-| Link | `Link` | `--link-*` |
-| Cartão | `Card`, `ClickableCard`, `SelectableCard` (escolha de serviço e horário) | `--card-*` |
-| Navegação | `TopNav`, `MobileNav`, `NavItem` | `--nav-*` |
-| Alerta | `Banner` (na página), `Toast` (efêmero, nunca para erro que exige ação) | `--alert-*` |
-| Etapas do agendamento | `Stepper` | semânticos |
+| Botão | `Button` | `--button-*` |
+| Campo | `Field` + `Input` + `Label`, `Checkbox` | `--input-*` |
+| Escolha de serviço | `RadioGroup` | `--input-*` |
+| Horário | `Toggle` solto, dentro de um grupo rotulado (`role="group"`, `aria-pressed`) | semânticos |
+| Dia | `Calendar` (Reka UI, `@internationalized/date`, pt-BR) | semânticos |
+| Link | `NuxtLink` com o utilitário `link` do `main.css` | `--link-*` |
+| Cartão | `Card` | `--card-*` |
+| Navegação | `nav` com `NuxtLink`; no celular, `Sheet` | `--nav-*` |
+| Alerta | `Alert` | `--alert-*` |
+| Selo "Exemplo" | `Badge`, variante `exemplo` | `--sample-label-*` |
+| Etapas do agendamento | `Stepper`, desenhado em barras | semânticos |
+| Carregando | `Skeleton` | semânticos |
+
+Três decisões da troca de Astryx para shadcn-vue. As duas primeiras foram escolhidas pelo dono, vendo as opções lado a lado; a terceira é técnica:
+
+- **Stepper em barras.** O Stepper do shadcn-vue desenha círculos; o site anterior usava barras, e as barras ficaram.
+- **Cabeçalho encostado nas bordas** da tela, como no site anterior.
+- **Horários e seletor de serviço da home com `Toggle` soltos**, e não `ToggleGroup`: o grupo de seleção única vira rádio e deixa a cliente desmarcar o horário escolhido, e o grupo horizontal quebrava palavras em 320 px.
+
+O calendário é o do Reka: a tabela dele tem `role="application"` (não `grid`) e abre no mês do primeiro dia com vaga.
 
 ### Botão
 
@@ -317,35 +331,39 @@ Todo dado mockado (horário de exemplo, serviço de exemplo, foto de exemplo, de
 
 ## 5. Restrições
 
-1. **Nunca emoji como ícone.** Ícones são SVG do conjunto **Lucide** (licença ISC), com traço de 1,75 px, e `aria-hidden="true"` quando acompanham texto. Ícone sozinho só em `IconButton`, com rótulo acessível.
+1. **Nunca emoji como ícone.** Ícones são SVG do conjunto **Lucide** (licença ISC), com traço de 1,75 px, e `aria-hidden="true"` quando acompanham texto. Ícone sozinho só em botão com rótulo acessível. Os ícones vêm de `@lucide/vue`; o do WhatsApp é um SVG próprio.
 2. **Nunca dado fictício sem rótulo.** Ver o selo "Exemplo". Proibido inventar depoimento, nota, número de clientes, prêmio ou "mais de X atendimentos".
 3. **Nenhuma fonte ou script de terceiros em tempo de execução sem necessidade.** Fontes auto-hospedadas; sem Google Fonts, sem CDN, sem embed de Instagram, sem iframe de mapa, sem pixel, sem analytics. Mapa e WhatsApp são links. Qualquer exceção futura entra neste arquivo com o motivo e só carrega depois do consentimento.
-4. Sem valores soltos (hex, px) quando existir token. `validate-tokens.cjs`, da skill design-system, roda no CI.
-5. Sem Tailwind sobre componente Astryx; Tailwind só para layout de página, espaçamento, responsividade e seções de marketing (CLAUDE.md).
-6. Sem shadcn/ui nem outra biblioteca de componentes.
+4. Sem valores soltos (hex, px) quando existir token. `npm run check:tokens` (que chama o `validate-tokens.cjs` da skill design-system) roda no CI. Ele olha `pages`, `layouts`, `components/layout`, `features`, `data` e `composables`; `components/ui` fica de fora.
+5. Tailwind estiliza tudo, mas só com utilitários ligados a tokens, sem valor arbitrário (`[...]`) no código do site. O código gerado em `components/ui` é isento; o que mudarmos nele usa tokens (CLAUDE.md).
+6. Sem outra biblioteca de componentes além do shadcn-vue.
 
 ---
 
-## 6. Stack (confirmada em 26/11/2026)
+## 6. Stack (trocada em 28/11/2026)
 
-Já definido no CLAUDE.md: `@astryxdesign/core` (React 19 + StyleX) e Tailwind só para layout.
+Em 26/11/2026 a stack era Next.js + React + Astryx. Em 28/11/2026 o dono trocou por Nuxt 4 + Vue 3 + shadcn-vue, porque trabalha com Vue e consegue manter o site sozinho. O produto, as páginas e o visual continuam os mesmos. O design da troca está em [docs/superpowers/specs/2026-11-28-troca-para-nuxt-shadcn-vue-design.md](docs/superpowers/specs/2026-11-28-troca-para-nuxt-shadcn-vue-design.md).
 
-| Camada | Proposta | Justificativa |
+| Camada | Escolha | Justificativa |
 |---|---|---|
-| Framework e build | **Next.js (App Router) + TypeScript estrito** | É o caminho de instalação que o próprio Astryx documenta como o mais simples, com CSS pré-compilado e sem plugin de StyleX, gera HTML estático para SEO e depois recebe o backend do agendamento no mesmo projeto. |
-| Gerenciador de pacotes | **npm** | Já vem com o Node 22 instalado aqui; nenhuma ferramenta a mais para manter. |
-| Estilo de layout | **Tailwind CSS v4** com o tema gerado do tokens.json | A v4 lê variáveis CSS nativamente, então o tema do Tailwind espelha os tokens sem duplicar valor. |
-| Fontes | **`@font-face` próprio** em `src/app/globals.css`, arquivos em `public/fonts/`, com `preload` dos dois principais | Mudou na Etapa 3: o `next/font` renomeia a família com hash, e os nomes precisam bater com os do tokens.json (fonte única). |
-| Testes unitários e de componente | **Vitest + Testing Library** | Rápido, com a mesma sintaxe do Jest, e testa o comportamento acessível (por papel e rótulo), não a implementação. |
-| Testes ponta a ponta | **Playwright** | Roda o fluxo de agendamento em viewport de celular real e verifica rolagem horizontal em 320 px. |
+| Framework e build | **Nuxt 4 + Vue 3 + TypeScript estrito**, com `nuxt generate` | Rotas por arquivo, como no Next, e HTML pronto em cada página (SEO e primeiro carregamento no celular). Vue puro com Vite entregaria página vazia. As áreas de login futuras podem rodar só no navegador, por rota. |
+| Componentes | **shadcn-vue** (Reka UI), via módulo `shadcn-nuxt` | Os componentes são copiados para `app/components/ui/`, então o código é do projeto. |
+| Gerenciador de pacotes | **npm** | Já vem com o Node 22; nenhuma ferramenta a mais para manter. |
+| Estilo | **Tailwind CSS v4** (`@tailwindcss/vite`) com `@theme` ligado ao `tokens.css` | A v4 lê variáveis CSS nativamente, então o Tailwind usa os tokens sem duplicar valor. |
+| Fontes | **`@font-face` próprio** em `frontend/app/assets/css/main.css`, arquivos em `frontend/public/fonts/`, com `preload` dos dois principais (`nuxt.config.ts`) | Os nomes das famílias precisam bater com os do tokens.json (fonte única). |
+| Ícones | **`@lucide/vue`** | É o que a CLI do shadcn-vue instala. |
+| Testes unitários | **Vitest** | Testa a lógica pura (agenda, parâmetros, validação) e o servidor dos e2e. |
+| Testes ponta a ponta | **Playwright** | Roda o fluxo de agendamento no celular (Pixel 7) e no desktop e verifica rolagem horizontal em 320 e 390 px. |
 | Acessibilidade automatizada | **@axe-core/playwright** | Pega no CI as regressões de WCAG que o olho deixa passar; não substitui o teste com teclado e leitor de tela. |
-| Lint | **ESLint** (config do Next + `jsx-a11y` + `@stylexjs/eslint-plugin`) | O plugin oficial do StyleX só existe para ESLint, e o `jsx-a11y` bloqueia erros de acessibilidade no editor. |
-| Formatação | **Prettier** | Padrão do ecossistema; acaba com discussão de estilo no PR. |
-| CI | **GitHub Actions**: lint, tipos, testes, `check-contrast`, `validate-tokens`, build, Playwright | O repositório já está no GitHub, e cada PR prova que não quebrou contraste, tokens nem o fluxo. |
+| Lint e tipos | **ESLint** (`@nuxt/eslint`) e `nuxt typecheck` | Configuração oficial do Nuxt. |
+| Formatação | **Prettier** | Acaba com discussão de estilo no PR. |
+| CI | **GitHub Actions**, dentro de `frontend/` | Cada PR prova que não quebrou contraste, tokens nem o fluxo. Ver a seção 8. |
 
-**Hospedagem: Vercel.** Por enquanto só com dados mockados, para mostrar à Rachel o visual completo; o build é estático, então nada de servidor nem banco. Proteger os previews com a Deployment Protection da Vercel enquanto houver endereço real ou conteúdo provisório no ar.
+**Hospedagem: Cloudflare Pages**, a configurar na Etapa 4. É gratuita e permite uso comercial (a Vercel Hobby não permite); o DNS fica na Cloudflare. O build é estático (`npm run generate`, saída em `frontend/.output/public`), então não há servidor. Os cabeçalhos de segurança estão em `frontend/public/_headers`, que o Cloudflare Pages lê.
 
-Fora da stack, de propósito: commitlint e husky (a convenção de commit está escrita abaixo; ferramenta só se começar a escapar) e Storybook (o Astryx já tem o dele; a página `brand/demo.html` cobre a vitrine da marca).
+**Backend futuro: Supabase**, em `supabase/` (ainda não existe). O dono modela o banco. WhatsApp como integração (login ou lembrete) foi cancelado por enquanto; os links `wa.me` de contato continuam, porque são só links.
+
+Fora da stack, de propósito: commitlint e husky (a convenção de commit está escrita abaixo; ferramenta só se começar a escapar) e Storybook (a página `brand/demo.html` cobre a vitrine da marca).
 
 ---
 
@@ -365,7 +383,7 @@ Fora da stack, de propósito: commitlint e husky (a convenção de commit está 
 
 ### Desempenho
 
-Metas para as páginas públicas, num celular intermediário em 4G: LCP abaixo de 2,5 s, INP abaixo de 200 ms, CLS abaixo de 0,1; fontes abaixo de 150 KB no total (53 KB hoje). **JS inicial: a meta de 150 KB gzip não é atingível com o Astryx.** Medido na Etapa 3, a página de serviços (só lista) tem 340 KB, a inicial 357 KB e o agendamento 397 KB; React mais Next somam uns 150 KB, e o resto é a base do Astryx (camadas, popover, interação de toque). Nova meta: não passar de 400 KB e acompanhar a cada PR. Para reduzir, levar o caso ao Astryx (`npx astryx gap-report`), em vez de trocar de biblioteca. Imagens em AVIF ou WebP com `srcset`/`sizes`, dimensões declaradas, e `loading="lazy"` fora da primeira tela. Páginas públicas geradas como estáticas.
+Metas para as páginas públicas, num celular intermediário em 4G: LCP abaixo de 2,5 s, INP abaixo de 200 ms, CLS abaixo de 0,1; fontes abaixo de 150 KB no total (53 KB hoje). **JS inicial.** Na stack antiga (Next + Astryx) a meta de 150 KB gzip não era atingível: a página de serviços tinha 340 KB, a inicial 357 KB e o agendamento 397 KB. Esses números não valem mais, e o JS do site em Nuxt ainda não foi medido. Medir na Etapa 4 e voltar à meta de 150 KB. Imagens em AVIF ou WebP com `srcset`/`sizes`, dimensões declaradas, e `loading="lazy"` fora da primeira tela. Páginas públicas geradas como estáticas.
 
 ### SEO
 
@@ -379,7 +397,7 @@ Metas para as páginas públicas, num celular intermediário em 4G: LCP abaixo d
 - Formulário do agendamento: na etapa de site mockado, nada é enviado nem guardado.
 - Depoimento público mostra só o primeiro nome (RF-03).
 - Endereço da Rachel: por decisão sua, será publicado completo. O dado é dela, não de uma cliente; mesmo assim, o DESIGN.md recomenda bairro em público e endereço completo na confirmação. Ver PRODUCT.md, "Em aberto".
-- Cabeçalhos: CSP restrita a `'self'`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` negando câmera, microfone e geolocalização.
+- Cabeçalhos (em `frontend/public/_headers`): CSP restrita a `'self'` (com `'unsafe-inline'` em script e estilo), `Referrer-Policy: strict-origin-when-cross-origin`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security` e `Permissions-Policy` negando câmera, microfone, geolocalização e pagamento. Os testes e2e servem o site com esses mesmos cabeçalhos.
 
 ### Mobile primeiro
 
@@ -393,8 +411,8 @@ Metas para as páginas públicas, num celular intermediário em 4G: LCP abaixo d
 ## 8. Fluxo de trabalho
 
 - **`main` protegida**: sem push direto; merge só por PR com o CI verde. Configurar no GitHub (Settings → Branches → regra para `main`: exigir PR, exigir checks, bloquear force-push).
-- **CI** (`.github/workflows/ci.yml`, job `verificar`): auditoria de dependências (`npm audit`, falha em alta ou crítica), lint, tipos, testes unitários, contraste, tema, tokens, build e testes no navegador com axe.
-- **CD** (mesmo arquivo, job `deploy`): só roda depois de `verificar` passar. Em PR publica um preview na Vercel (o link aparece no resumo do job); em push na `main` publica em produção. Usa os segredos `VERCEL_TOKEN`, `VERCEL_ORG_ID` e `VERCEL_PROJECT_ID`. A integração Git da Vercel fica desligada (`vercel.json`, `git.deploymentEnabled: false`) para ninguém publicar sem passar pelo CI.
+- **CI** (`.github/workflows/ci.yml`, job `verificar`, roda dentro de `frontend/`): `npm ci`, `nuxt prepare`, auditoria de dependências (`npm audit`, falha em alta ou crítica), lint, tipos, testes unitários, contraste, tokens, e `npm run test:e2e`, que gera o site e roda os testes no navegador com axe.
+- **CD**: não existe ainda. O deploy automático no Cloudflare Pages (com preview por PR) entra na Etapa 4, junto com a proteção da `main`. O job de deploy na Vercel saiu do `ci.yml` na troca de stack.
 - **Uma branch por tarefa**: `feat/agendamento-horarios`, `fix/contraste-link`, `docs/design-system`.
 - **Conventional Commits em português, no imperativo**, com o ID do requisito quando houver:
   - `feat(agendar): mostra só horários em que o serviço cabe (RF-12)`
@@ -428,9 +446,12 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 - Arquivo oficial da logo (a atual foi reconstruída da imagem do Instagram).
 - Fotos reais do portfólio e retrato da Rachel: até lá, espaços rotulados "Foto de exemplo".
 - E-mail real (hoje fictício e rotulado). Endereço, telefone e Instagram já são os reais.
-- Canal de avisos (e-mail ou WhatsApp): o site não promete lembrete enquanto isso não for decidido.
+- Canal de avisos: WhatsApp foi cancelado como integração; fica o e-mail, que precisa de SMTP próprio. O site não promete lembrete enquanto isso não existir.
 - Política de privacidade e termos: rascunhos, precisam de revisão profissional antes de dados reais.
-- CSP com nonce (hoje `'unsafe-inline'` em script, aceitável sem backend).
+- CSP sem `'unsafe-inline'` em script (hoje necessário porque o Nuxt gera um script inline de hidratação): trocar por hash quando houver backend.
+- Deploy no Cloudflare Pages e proteção da `main` (Etapa 4).
+- Capturas em `docs/capturas/` com a paleta antiga: refazer.
+- JS inicial do site em Nuxt ainda não medido.
 - Depoimentos: a seção existe nos requisitos (RF-03), mas não foi desenhada para não inventar avaliações.
 
 ---
@@ -439,11 +460,14 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 
 ### Tema e tokens no código
 
-- `src/theme/rachel.ts` estende o tema neutral do Astryx e lê a camada semântica e a de componente do `tokens.json`, sem copiar valores. `npm run theme` compila para `src/theme/built/`; o CI roda `npm run check:theme` e falha se o compilado estiver velho.
-- O neutral troca a tipografia em telas de toque abaixo de 1024 px (fonte Figtree, outra escala). O tema reaplica a nossa nessa mesma condição. Sem isso, o celular perderia Jost e Young Serif.
-- Regras de componente no tema, nunca na página: botão em pílula, botão principal dourado com borda, botão secundário branco com borda taupe, horário e dia marcados em dourado com borda escura, item ativo do menu com traço dourado, e o selo "Exemplo" (Badge `warning`) em âmbar claro.
-- `tokens.css` continua sendo gerado para o `design-system/brand/demo.html`. O site não o importa: as variáveis chegam pelo tema, como pede o Astryx.
-- Textos internos do Astryx (obrigatório, opcional, etapas, calendário) em pt-BR, via `InternationalizationProvider`. Tema fixo no modo claro.
+- `frontend/app/assets/css/main.css` importa `design-system/tokens.css` e declara as variáveis que o shadcn-vue espera (`--primary`, `--border`, `--ring`…), cada uma apontando para um token semântico (`--primary: var(--button-primary-bg)`). O bloco `@theme inline` expõe cores, fontes, tamanhos de texto, raios e sombras dos tokens ao Tailwind, por cima dos temas `--color-*`, `--font-*`, `--text-*`, `--radius-*` e `--shadow-*` dele. Sem hex no `main.css`.
+- Os ajustes que o tema do Astryx fazia agora ficam nas variantes `cva` dos componentes em `app/components/ui/`: botão em pílula, botão principal dourado com borda, botão secundário branco com borda taupe, horário e dia marcados em dourado com borda escura de 2 px e negrito, e o selo "Exemplo" (variante `exemplo` do `Badge`) em âmbar claro. Variantes que o site não usa (`destructive`, `outline`, `link`, `xs`, `sm`…) foram apagadas e voltam com um novo `add` se precisarem.
+- O foco visível vem de uma regra global `:focus-visible` no `main.css`, lida dos tokens `--focus-outline-*`, e não dos anéis que cada componente do shadcn traz.
+- Dois valores moram no `main.css` fora do `tokens.json`: o breakpoint `--breakpoint-xs` (24rem, literal porque media query não aceita `var()`, usado nas 2 colunas de fotos em 390 px) e a conta do `--calendar-cell`. O utilitário `link` do `main.css` dá o sublinhado dos links.
+- `tokens.css` também alimenta o `design-system/brand/demo.html`.
+- Sem modo escuro: `@custom-variant dark` aponta para `.dark`, que não existe, então as classes `dark:` dos componentes não valem. Tema fixo no modo claro.
+- Textos escondidos dos componentes importados vão em pt-BR (por exemplo, o Stepper anuncia "Etapa 1 de 4"). O botão de cada etapa tem número e nome ("1 Serviço"); no celular o nome fica só para leitor de tela, para o nome acessível conter o texto visível.
+- Depois de todo `npx shadcn-vue@latest add`, confira se a CLI não recolocou o `@import` do Google Fonts no `main.css`.
 
 ### Páginas
 
@@ -459,19 +483,25 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 
 ### Agendamento
 
-- Só aparecem horários em que o serviço cabe inteiro na janela, com 15 min de intervalo entre atendimentos e 2 h de antecedência (RF-12; `src/features/agendamento/lib/agenda.ts`, com testes).
-- Parâmetros da URL (`servico`, `data`, `hora`) só valem se baterem com o que a própria agenda gera (`src/features/agendamento/lib/parametros.ts`, com testes). Dados pessoais nunca vão para a URL nem para o armazenamento do navegador (testado no e2e).
+- Só aparecem horários em que o serviço cabe inteiro na janela, com 15 min de intervalo entre atendimentos e 2 h de antecedência (RF-12; `frontend/app/features/agendamento/lib/agenda.ts`, com testes).
+- Parâmetros da URL (`servico`, `data`, `hora`) só valem se baterem com o que a própria agenda gera (`frontend/app/features/agendamento/lib/parametros.ts`, com testes). Dados pessoais nunca vão para a URL nem para o armazenamento do navegador (testado no e2e).
 - Base legal do agendamento: execução de contrato (LGPD, art. 7º, V). Por isso a caixa obrigatória diz "Li e aceito os termos de uso e estou ciente da política de privacidade", e não "aceito a política". Promoções: consentimento separado, opcional e desmarcado.
 - "Continuar" nunca fica desativado: sem escolha, aparece uma mensagem dizendo o que falta. Ao trocar de etapa, o foco vai para o título da etapa.
-- Calendário sem dias de outros meses: eles pareciam indisponíveis.
-- Horários do dia e o seletor de serviço da página inicial são botões soltos (`ToggleButton`) dentro de um grupo rotulado, e não um grupo de rádio horizontal: o grupo de rádio não quebra de linha e espremia os horários ("09:0 / 0"). Pílula com borda taupe; o marcado fica dourado com borda escura de 2 px e negrito (regra no tema, em `toggle-button` e `calendar-day`).
-- O calendário do Astryx precisa de 7 × 44 px (308 px), e em 320 px só há 256 px dentro do cartão. O tema encolhe o tamanho do dia só dentro do calendário e só quando falta espaço (`min(44px, (100vw − 68px) / 7)`); acima de uns 375 px ele continua com 44 px. O cartão do assistente usa padding de 16 px no celular e 24 px a partir de 768 px.
+- Calendário sem dias de outros meses: eles pareciam indisponíveis (ficam invisíveis). Ele abre no mês do primeiro dia com vaga: no fim do mês, abrir no mês atual deixava a cliente sem dia clicável.
+- Horários do dia e o seletor de serviço da página inicial são `Toggle` soltos dentro de um grupo rotulado, e não um grupo de rádio horizontal: o grupo de rádio não quebra de linha e espremia os horários ("09:0 / 0"), e o `ToggleGroup` de seleção única deixa desmarcar o horário. Pílula com borda taupe; o marcado fica dourado com borda de 2 px (dentro da caixa, com `ring-inset`, para o botão não mudar de largura) e negrito.
+- O calendário precisa de 7 × 44 px (308 px), e em 320 px só há 256 px dentro do cartão. A variável `--calendar-cell` do `main.css` encolhe o dia só quando falta espaço (`min(44px, (100vw − 68px) / 7)`); acima de uns 375 px ele continua com 44 px. O cartão do assistente usa padding de 16 px no celular e 24 px a partir de 768 px.
+- Os dados da cliente ficam só na memória da página. O Vue Router grava a posição de rolagem de cada caminho no `sessionStorage`; isso não é dado pessoal, e o e2e confere que nome, e-mail e celular não vão ao armazenamento nem à URL.
+- Páginas públicas são geradas estáticas. Os horários livres da home e do agendamento só são calculados no navegador (`useAgora`), com o relógio de quem visita: o HTML gerado no build ficaria congelado no dia do build. O e2e "sem JavaScript" garante isso.
 - O `body` tem `overflow-x: clip`, que **esconde** o excesso em vez de mostrá-lo. Por isso o teste de rolagem horizontal sozinho não basta: o e2e também mede a borda direita de cada elemento da página (320 e 390 px) e há testes só do passo de horários e do seletor de serviço da página inicial em 320 px.
 - Cupom de exemplo `BEMVINDA10` (10%) para mostrar o valor final antes de confirmar.
 
 ### Verificação
 
-- `npm test`: 19 testes de agenda, cupom, validação e parâmetros.
-- `npm run test:e2e`: as 8 páginas no celular e no desktop, com axe (WCAG 2.0, 2.1 e 2.2 A/AA) sem violações, sem rolagem horizontal em 320 e 390 px e sem requisição a terceiros; e o fluxo completo de agendamento.
+Dentro de `frontend/`:
+
+- `npm test`: 24 testes (19 de agenda, cupom, validação e parâmetros, mais 5 do servidor dos e2e).
+- `npm run test:e2e`: gera o site e roda 15 testes no celular e no desktop. As 8 páginas passam pelo axe (WCAG 2.0, 2.1 e 2.2 A/AA) sem violações, sem rolagem horizontal em 320 e 390 px, sem requisição a terceiros e sem erro no console (pega hidratação quebrada e bloqueio da CSP). Os outros testes cobrem o 404, o fluxo completo de agendamento, o passo de horários e o seletor de serviço em 320 px, URL inválida e a home sem JavaScript.
 - `npm run check:contrast`: 56 pares, todos AA.
+
+Não rodei os comandos ao escrever esta versão; os números vêm dos arquivos de teste. Detalhe de cada teste em [frontend/tests/README.md](frontend/tests/README.md).
 
