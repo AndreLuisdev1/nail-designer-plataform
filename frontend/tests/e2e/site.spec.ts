@@ -232,3 +232,30 @@ test('trocar de serviço desmarca o horário e dia sem vaga não pode ser escolh
     page.getByRole('alert').filter({hasText: 'Escolha o dia e o horário para continuar.'}),
   ).toBeVisible();
 });
+
+test('confirmação com zoom de 200% e nome começando com emoji', async ({page}) => {
+  await page.setViewportSize({width: 320, height: 800});
+  await page.goto('/agendar?servico=gel');
+  await page
+    .locator('[role=application] [role=button]:not([data-disabled]):not([data-outside-view])')
+    .first()
+    .click();
+  await page
+    .getByRole('group', {name: /Horários livres em/})
+    .getByRole('button')
+    .first()
+    .click();
+  await page.getByRole('button', {name: 'Continuar'}).click();
+  await page.addStyleTag({content: 'html{font-size:200%!important}'});
+  await page.getByRole('textbox', {name: /^Nome/}).fill('😀 Ana Souza');
+  await page.getByRole('textbox', {name: /^E-mail/}).fill('ana@exemplo.com');
+  await page.getByRole('textbox', {name: /^Celular/}).fill('(12) 99657-9458');
+  await page.getByRole('checkbox', {name: /Li e aceito/}).check();
+  await page.getByRole('button', {name: 'Continuar'}).click();
+  await page.getByRole('button', {name: 'Confirmar agendamento'}).click();
+  await expect(page.getByRole('heading', {name: 'Pronto, Ana.'})).toBeVisible();
+  const sobra = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(sobra, 'rolagem horizontal com letra em 200%').toBe(0);
+});

@@ -15,3 +15,17 @@ export function validarDados(d: Dados): Partial<Record<keyof Dados, string>> {
       'Para agendar, é preciso aceitar os termos de uso e confirmar que leu a política de privacidade.';
   return e;
 }
+
+const LIMITE_NOME_NA_TELA = 20;
+
+/** Primeiro nome para cumprimentar: pula emoji e símbolos, e corta nome muito longo com reticências. */
+export function primeiroNome(nome: string): string {
+  const palavra =
+    nome
+      .trim()
+      .split(/\s+/)
+      .map((p) => p.replace(/^[^\p{L}]+/u, ''))
+      .find(Boolean) ?? '';
+  const letras = [...palavra];
+  return letras.length > LIMITE_NOME_NA_TELA ? `${letras.slice(0, LIMITE_NOME_NA_TELA).join('')}…` : palavra;
+}
