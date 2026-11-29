@@ -359,7 +359,7 @@ Em 26/11/2026 a stack era Next.js + React + Astryx. Em 28/11/2026 o dono trocou 
 | Formatação | **Prettier** | Acaba com discussão de estilo no PR. |
 | CI | **GitHub Actions**, dentro de `frontend/` | Cada PR prova que não quebrou contraste, tokens nem o fluxo. Ver a seção 8. |
 
-**Hospedagem: Cloudflare Pages**, a configurar na Etapa 4. É gratuita e permite uso comercial (a Vercel Hobby não permite); o DNS fica na Cloudflare. O build é estático (`npm run generate`, saída em `frontend/.output/public`), então não há servidor. Os cabeçalhos de segurança estão em `frontend/public/_headers`, que o Cloudflare Pages lê.
+**Hospedagem: Cloudflare Workers com arquivos estáticos**, no ar desde a Etapa 4 (29/11/2026). É gratuita e permite uso comercial (a Vercel Hobby não permite). O Cloudflare juntou o Pages ao Workers, então o site usa o Workers só para servir arquivos, sem código de servidor. O build é estático (`npm run generate`, saída em `frontend/.output/public`). A configuração está em `frontend/wrangler.jsonc` (worker `rachelferreira-nails`). Os cabeçalhos de segurança estão em `frontend/public/_headers` e a página de erro em `404.html`; o Workers os usa como o Pages usava. Endereço de produção: https://rachelferreira-nails.rachel-ferreira-nails.workers.dev.
 
 **Backend futuro: Supabase**, em `supabase/` (ainda não existe). O dono modela o banco. WhatsApp como integração (login ou lembrete) foi cancelado por enquanto; os links `wa.me` de contato continuam, porque são só links.
 
@@ -410,9 +410,12 @@ Metas para as páginas públicas, num celular intermediário em 4G: LCP abaixo d
 
 ## 8. Fluxo de trabalho
 
-- **`main` protegida**: sem push direto; merge só por PR com o CI verde. Configurar no GitHub (Settings → Branches → regra para `main`: exigir PR, exigir checks, bloquear force-push).
+- **`main` protegida** (ligada em 29/11/2026): a regra exige PR (0 aprovações) e o check `verificar` verde com a branch atualizada. Vale também para administradores e bloqueia force-push e exclusão da `main`. Um push direto de teste foi recusado com "Changes must be made through a pull request".
 - **CI** (`.github/workflows/ci.yml`, job `verificar`, roda dentro de `frontend/`): `npm ci`, `nuxt prepare`, auditoria de dependências (`npm audit`, falha em alta ou crítica), lint, tipos, testes unitários, contraste, tokens, e `npm run test:e2e`, que gera o site e roda os testes no navegador com axe.
-- **CD**: não existe ainda. O deploy automático no Cloudflare Pages (com preview por PR) entra na Etapa 4, junto com a proteção da `main`. O job de deploy na Vercel saiu do `ci.yml` na troca de stack.
+- **CD** (job `deploy` do `ci.yml`): só roda depois que `verificar` passa, e PR vindo de fork não publica (não recebe os segredos). Gera o site (`npm run generate`) e publica no Cloudflare Workers com o Wrangler fixo na versão 4.169.0.
+  - **Push na `main`**: `wrangler deploy` publica em produção.
+  - **PR**: `wrangler versions upload --preview-alias <branch>` sobe uma versão de preview sem mexer na produção. O endereço é `https://<branch>-rachelferreira-nails.rachel-ferreira-nails.workers.dev`. O nome da branch entra no comando por variável de ambiente, nunca colado no texto do comando.
+  - **Segredos do GitHub**: `CLOUDFLARE_ACCOUNT_ID` e `CLOUDFLARE_API_TOKEN`. O token é do modelo "Edit Cloudflare Workers", sem permissão de rotas de zona, e vale 1 ano (criado em 29/11/2026, expira em 29/11/2027). Para renovar, crie outro token e grave com `gh secret set CLOUDFLARE_API_TOKEN`.
 - **Uma branch por tarefa**: `feat/agendamento-horarios`, `fix/contraste-link`, `docs/design-system`.
 - **Conventional Commits em português, no imperativo**, com o ID do requisito quando houver:
   - `feat(agendar): mostra só horários em que o serviço cabe (RF-12)`
@@ -449,7 +452,7 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 - Canal de avisos: WhatsApp foi cancelado como integração; fica o e-mail, que precisa de SMTP próprio. O site não promete lembrete enquanto isso não existir.
 - Política de privacidade e termos: rascunhos, precisam de revisão profissional antes de dados reais.
 - CSP sem `'unsafe-inline'` em script (hoje necessário porque o Nuxt gera um script inline de hidratação): trocar por hash quando houver backend.
-- Deploy no Cloudflare Pages e proteção da `main` (Etapa 4).
+- Renovar o token do Cloudflare até 29/11/2027 (seção 8).
 - JS inicial do site em Nuxt ainda não medido.
 - Depoimentos: a seção existe nos requisitos (RF-03), mas não foi desenhada para não inventar avaliações.
 

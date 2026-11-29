@@ -64,7 +64,14 @@ Pastas que começam com ponto (`.claude`, `.impeccable`, `.obsidian`) são de fe
 
 ## Onde o site é publicado
 
-No Cloudflare Pages, a configurar na Etapa 4. Hoje não há deploy: o CI só verifica.
+No Cloudflare Workers, só com arquivos estáticos (configuração em `frontend/wrangler.jsonc`). Produção: https://rachelferreira-nails.rachel-ferreira-nails.workers.dev
+
+O deploy roda no CI (`.github/workflows/ci.yml`, job `deploy`), depois que a verificação passa:
+
+- Push na `main` publica em produção.
+- Cada PR ganha um preview em `https://<branch>-rachelferreira-nails.rachel-ferreira-nails.workers.dev`, sem mexer na produção. PR de fork não publica.
+
+A `main` só recebe mudança por PR com o check `verificar` verde. Push direto é recusado, inclusive para administradores.
 
 ## Trocar dados de exemplo pelos reais
 

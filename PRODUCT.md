@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Nuxt 4 + Vue 3 + TypeScript, shadcn-vue (Reka UI), Tailwind v4 ligado aos tokens. Testes: Vitest, Playwright e axe. Lint: ESLint + Prettier. Hospedagem: Cloudflare Pages, a configurar na Etapa 4; nesta fase só com dados mockados. Backend futuro: Supabase. Troca de stack feita em 28/11/2026 (antes: Next.js + Astryx). Detalhes no DESIGN.md, seção 6.
+Nuxt 4 + Vue 3 + TypeScript, shadcn-vue (Reka UI), Tailwind v4 ligado aos tokens. Testes: Vitest, Playwright e axe. Lint: ESLint + Prettier. Hospedagem: Cloudflare Workers com arquivos estáticos; nesta fase só com dados mockados. Backend futuro: Supabase. Troca de stack feita em 28/11/2026 (antes: Next.js + Astryx). Detalhes no DESIGN.md, seção 6.
 
 ## Users
 
