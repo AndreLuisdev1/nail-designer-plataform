@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "tokens": "node ../.claude/skills/design-system/scripts/generate-tokens.cjs --config ../design-system/tokens.json -o ../design-system/tokens.css",
     "check:contrast": "node ../design-system/scripts/check-contrast.mjs",
-    "check:tokens": "node scripts/check-tokens.mjs"
+    "check:tokens": "node scripts/check-tokens.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@lucide/vue": "^1.83.0",
@@ -27,7 +28,9 @@
     "vue-router": "^5.4.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@nuxt/eslint": "^1.17.0",
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/vite": "^4.3.5",
     "eslint": "^10.16.0",
     "prettier": "^3.10.1",

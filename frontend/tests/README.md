@@ -49,6 +49,13 @@ Formatação
 - Para cada campo errado, devolve uma mensagem que diz como corrigir (nome, e-mail com exemplo, celular com DDD, aceite da política de privacidade).
 - Aceita celular com +55 e telefone fixo com DDD.
 
+## Outras checagens
+
+Não são testes de código, mas também falham quando algo está errado. Rode dentro de `frontend/`:
+
+- `npm run check:contrast`: confere 56 pares de cor no contraste AA.
+- `npm run check:tokens`: procura cor (hex) ou px soltos no código do site. A pasta `app/components/ui` (código do shadcn-vue) fica de fora.
+
 ## Testes no navegador (Playwright)
 
 Entram na Tarefa 3.

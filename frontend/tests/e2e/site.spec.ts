@@ -6,6 +6,10 @@ const paginas = ['/', '/servicos', '/portfolio', '/agendar', '/sobre', '/contato
 for (const caminho of paginas) {
   test(`${caminho}: acessível, sem rolagem horizontal e sem terceiros`, async ({page}) => {
     const externas: string[] = [];
+    const erros: string[] = [];
+    // Erro no console pega hidratação quebrada e bloqueio da CSP (o servidor dos e2e aplica a de produção).
+    page.on('console', (m) => m.type() === 'error' && erros.push(m.text()));
+    page.on('pageerror', (e) => erros.push(e.message));
     page.on('request', (r) => {
       const host = new URL(r.url()).hostname;
       if (!['localhost', '127.0.0.1'].includes(host) && !r.url().startsWith('data:')) externas.push(r.url());
@@ -35,6 +39,7 @@ for (const caminho of paginas) {
       expect(fora, `elemento além da borda em ${largura}px`).toEqual([]);
     }
     expect(externas).toEqual([]);
+    expect(erros).toEqual([]);
   });
 }
 
@@ -88,7 +93,10 @@ test('passo de horários cabe em 320 px: calendário inteiro e horários sem que
   await page.goto('/agendar?servico=remocao');
   const grupo = page.getByRole('group', {name: /Horários livres em/});
   // Procura um dia com pelo menos 4 horários: com poucos, nada precisaria quebrar de linha e o teste não provaria nada.
-  const dias = page.locator('.astryx-calendar-day:not([data-disabled])');
+  // Dias clicáveis da grade do calendário (Reka: role=button com data-disabled/data-unavailable).
+  const dias = page.locator(
+    '[role=grid] [role=button]:not([data-disabled]):not([data-unavailable]):not([data-outside-view])',
+  );
   await expect(dias.first()).toBeVisible(); // o calendário só aparece depois da hidratação; sob carga demora
   for (let i = 0; i < (await dias.count()); i++) {
     await dias.nth(i).click();
@@ -103,7 +111,7 @@ test('passo de horários cabe em 320 px: calendário inteiro e horários sem que
     return {
       n: botoes.length,
       alturas: [...new Set(botoes.map((b) => Math.round(b.getBoundingClientRect().height)))],
-      alemDaTela: [...document.querySelectorAll('.astryx-calendar *')].filter(
+      alemDaTela: [...document.querySelectorAll('[role=application] *')].filter(
         (e) => e.getBoundingClientRect().right > vw + 1,
       ).length,
     };
