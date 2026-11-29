@@ -9,24 +9,33 @@ permissions:
   contents: read
 
 jobs:
+  # Nome usado na proteção da main ("verificar" precisa passar para mesclar).
   verificar:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - run: npm ci --ignore-scripts
+      # --ignore-scripts pula o postinstall; o nuxt prepare gera .nuxt/ (tipos e config do ESLint).
+      - run: npx nuxt prepare
+      - name: Auditoria de dependências (falha em vulnerabilidade alta ou crítica)
+        run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run check:contrast
-      - run: npm run check:theme
-      - run: for d in src/app src/components src/features src/data; do node .claude/skills/design-system/scripts/validate-tokens.cjs --dir $d; done
-      - run: npm run build
+      - run: npm run check:tokens
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      # O test:e2e roda o nuxt generate (build estático) antes de abrir o navegador.
+      - name: Build e testes no navegador (inclui acessibilidade com axe)
+        run: npm run test:e2e
         env:
           CI: 'true'

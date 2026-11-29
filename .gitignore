@@ -3,7 +3,7 @@ node_modules/
 .pnp
 .pnp.js
 
-# Build (Vite)
+# Build (o Nuxt gera .nuxt/ e .output/; frontend/.gitignore cuida deles)
 dist/
 dist-ssr/
 build/
@@ -17,9 +17,6 @@ build/
 # Supabase local
 supabase/.temp/
 supabase/.branches/
-
-# Vercel
-.vercel/
 
 # Logs
 logs/
@@ -55,12 +52,10 @@ Thumbs.db
 # Obsidian (estado local do editor)
 .obsidian/workspace.json
 
-# Next.js
-.next/
-out/
-next-env.d.ts
-
 # Impeccable (runtime local)
 .impeccable/review/
 .impeccable/mocks/
 .impeccable/questions/
+
+# Notas pessoais (não versionar)
+O-QUE-FOI-FEITO.md

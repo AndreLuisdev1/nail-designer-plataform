@@ -5,53 +5,67 @@ Site e agendamento online da Rachel, nail designer. Nesta fase o site é uma **d
 - O que o produto faz e para quem: [PRODUCT.md](PRODUCT.md) e [docs/product/](docs/product/)
 - Visual, tom de voz, componentes e regras: [DESIGN.md](DESIGN.md)
 
+O site usa Nuxt 4, Vue 3 e shadcn-vue, e fica na pasta `frontend/`.
+
 ## Rodar
 
+Todos os comandos rodam dentro de `frontend/`:
+
 ```bash
+cd frontend
 npm install
 npm run dev          # http://localhost:3000
 ```
 
 | Comando | Para quê |
 |---|---|
-| `npm test` | Testes unitários (regras de agenda, cupom, validação) |
-| `npm run test:e2e` | Testes no navegador: acessibilidade, celular, fluxo de agendamento |
+| `npm test` | Testes unitários (regras de agenda, cupom, validação, servidor dos e2e) |
+| `npm run test:e2e` | Testes no navegador: acessibilidade, celular, fluxo de agendamento. Gera o site antes |
+| `npm run generate` | Gera o site estático em `frontend/.output/public` |
 | `npm run lint` / `npm run typecheck` | Qualidade do código |
 | `npm run tokens` | Gera `design-system/tokens.css` a partir de `design-system/tokens.json` |
-| `npm run theme` | Gera o tema do Astryx a partir dos tokens |
 | `npm run check:contrast` | Confere o contraste WCAG de todas as cores |
+| `npm run check:tokens` | Procura cor (hex) e px soltos no código do site |
+
+O guia do que cada teste garante está em [frontend/tests/README.md](frontend/tests/README.md).
 
 ## Onde fica cada coisa
 
 ```
 ├─ README.md, PRODUCT.md, DESIGN.md   comece por aqui
-├─ CLAUDE.md, AGENTS.md               instruções para agentes de IA
+├─ CLAUDE.md                          instruções para agentes de IA
+│
+├─ frontend/               o site (Nuxt 4), com package.json próprio
+│  ├─ app/
+│  │  ├─ pages/            uma página por endereço (/servicos, /agendar…)
+│  │  ├─ features/
+│  │  │  └─ agendamento/   fluxo de agendamento, horários livres e suas regras (lib/ + testes)
+│  │  ├─ components/
+│  │  │  ├─ layout/        cabeçalho, rodapé e faixa de página
+│  │  │  └─ ui/            componentes do shadcn-vue, copiados pela CLI; as variantes ficam aqui
+│  │  ├─ data/             dados de exemplo: marca, serviços, agenda, portfólio
+│  │  ├─ composables/      lógica com estado compartilhada (useAgora)
+│  │  └─ assets/css/       main.css: liga os tokens ao shadcn e ao Tailwind
+│  ├─ public/              fontes (auto-hospedadas) e _headers (cabeçalhos de segurança)
+│  └─ tests/e2e/           testes no navegador (os unitários ficam ao lado do código, *.test.ts)
 │
 ├─ design-system/          identidade visual (fonte única)
 │  ├─ tokens.json          cores, tipografia, espaçamento: edite aqui
 │  ├─ tokens.css           gerado, não editar
-│  ├─ brand/               logos provisórias e guia visual (demo.html)
+│  ├─ brand/               logos e guia visual (demo.html)
 │  └─ scripts/             verificação de contraste
 │
-├─ src/
-│  ├─ app/                 páginas do site (uma pasta por endereço: /servicos, /agendar…)
-│  ├─ features/
-│  │  └─ agendamento/      fluxo de agendamento, horários livres e suas regras (lib/ + testes)
-│  ├─ components/
-│  │  ├─ layout/           cabeçalho, rodapé e faixa de página
-│  │  └─ ui/               peças reutilizáveis (selo "Exemplo", foto, preço e duração, texto legal)
-│  ├─ data/                dados de exemplo: marca, serviços, agenda, portfólio
-│  ├─ theme/               tema do Astryx (rachel.ts) e sua versão compilada (built/)
-│  └─ types/               declarações de tipo
-│
-├─ public/fonts/           fontes do site (auto-hospedadas)
-├─ tests/e2e/              testes no navegador (os unitários ficam ao lado do código, *.test.ts)
-├─ docs/                   requisitos e notas de produto e design
-└─ .github/workflows/      CI: roda todas as verificações em cada PR
+├─ docs/                   requisitos, notas de produto e design, planos
+├─ supabase/               futuro: banco e login (ainda não existe)
+└─ .github/workflows/      CI: roda as verificações em cada PR
 ```
 
-Pastas que começam com ponto (`.claude`, `.impeccable`, `.obsidian`) são de ferramentas; `.next`, `node_modules` e `tests/e2e/test-results` são geradas e não vão para o git.
+Pastas que começam com ponto (`.claude`, `.impeccable`, `.obsidian`) são de ferramentas. `node_modules`, `.nuxt` e `.output` são geradas e não vão para o git.
+
+## Onde o site é publicado
+
+No Cloudflare Pages, a configurar na Etapa 4. Hoje não há deploy: o CI só verifica.
 
 ## Trocar dados de exemplo pelos reais
 
-Tudo o que é fictício está em `src/data/` (e marcado no site com o selo "Exemplo"). A logo provisória está em `design-system/brand/`: veja o [README da marca](design-system/brand/README.md).
+Tudo o que é fictício está em `frontend/app/data/` (e marcado no site com o selo "Exemplo"). A logo (reconstruída até chegar o arquivo oficial) está em `design-system/brand/`: veja o [README da marca](design-system/brand/README.md).

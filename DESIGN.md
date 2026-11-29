@@ -1,11 +1,12 @@
 # Design system: Agenda da Rachel
 
-Versão 0.3 (Etapas 1 a 3). Fonte única dos valores: [design-system/tokens.json](design-system/tokens.json). [design-system/tokens.css](design-system/tokens.css) é gerado a partir dele; não edite o CSS à mão.
+Versão 0.4 (Etapas 1 a 3, site refeito em Nuxt + shadcn-vue), 28/11/2026. Fonte única dos valores: [design-system/tokens.json](design-system/tokens.json). [design-system/tokens.css](design-system/tokens.css) é gerado a partir dele; não edite o CSS à mão.
 
 ```bash
+# dentro de frontend/
 npm run tokens            # gera design-system/tokens.css a partir do tokens.json
-npm run theme             # gera o tema do Astryx em src/theme/built/
 npm run check:contrast    # falha se algum par ficar abaixo do WCAG 2.2 AA
+npm run check:tokens      # falha se houver cor (hex) ou px soltos no código do site
 ```
 
 Contexto do produto em [PRODUCT.md](PRODUCT.md) e [docs/product/](docs/product/).
@@ -14,11 +15,13 @@ Contexto do produto em [PRODUCT.md](PRODUCT.md) e [docs/product/](docs/product/)
 
 ## 1. Direção
 
-**O padrão do setor, feito com capricho.** Rosé e nude, serifa de moda para títulos, sans geométrica para o resto, muito respiro, cantos suaves. A escolha foi consciente, numa rodada de direções em que a convenção ganhou de alternativas mais ousadas. A régua de acabamento é a de estúdios de beleza premium brasileiros.
+**O padrão do setor, feito com capricho, nas cores da marca.** Taupe e dourado da logo, serifa para títulos, sans geométrica para o resto, muito respiro, cantos suaves. A escolha foi consciente, numa rodada de direções em que a convenção ganhou de alternativas mais ousadas. A régua de acabamento é a de estúdios de beleza premium brasileiros. Em 27/11/2026 o rosé inicial deu lugar ao taupe e ao dourado da logo oficial, escolhidos numa comparação lado a lado (versão "dourada").
 
 Cena física: a cliente abre o link no celular, de dia, muitas vezes no transporte ou no trabalho, com uma mão só. Por isso o fundo é claro, o texto tem alto contraste, os alvos de toque são grandes e a ação principal fica ao alcance do polegar.
 
-Estratégia de cor: **contida**. Neutros nude quentes como base e um acento rosé, que faz trabalho real: ação principal, link, item ativo e foco. O rosé claro (`--color-background-brand`) aparece em faixas inteiras de seção, nunca salpicado.
+Estratégia de cor: **contida**. Neutros taupe como base e o dourado da logo como acento, que faz trabalho real: ação principal, horário marcado, item ativo e ênfase dos títulos. O taupe claro (`--color-background-brand`) aparece em faixas inteiras de seção, e o rodapé é marrom escuro com a logo dourada.
+
+O dourado da logo é claro (1,6:1 contra o branco), então ele tem três tons com papéis diferentes: **gold-300** como fundo de botão, sempre com texto escuro e borda **gold-500**; **gold-500** para indicadores de estado (rádio, caixa marcada, traço do menu) e para a ênfase de títulos de 24 px ou mais; **gold-700** para texto pequeno (links e preços).
 
 A interface não compete com o trabalho da Rachel: quando houver fotos reais, elas são a cor mais forte da página.
 
@@ -66,12 +69,22 @@ Regras de escrita: português do Brasil; data `qui, 28/11`; hora `14:00` (24 h);
 
 ### Nome
 
-- **Nome do estúdio: provisório.** Enquanto não sair o oficial, usar **"Estúdio Rachel"** com o rótulo "nome provisório" nos artefatos de marca. "Agenda da Rachel" é o nome do projeto e da área de agendamento.
-- O nome aparece só em um lugar no código: um arquivo de constantes de marca (Etapa 3), para que a troca seja de uma linha.
+- **Rachel Ferreira Nail Designer**, igual à logo. "Agenda da Rachel" é o nome do projeto e da área de agendamento.
+- No código, o nome fica num lugar só: `frontend/app/data/marca.ts` (`nome`, `nomeCompleto` e `profissional`, o primeiro nome usado nas frases).
 
-### Símbolo (provisório, desenhado na Etapa 2)
+### Logo
 
-Um **R** em Bodoni Moda dentro do contorno de uma **unha amendoada**, o formato clássico de alongamento, que é o carro-chefe. Linha fina, sem preenchimento. Arquivos em [design-system/brand/](design-system/brand/README.md), todos marcados como provisórios: `logo-principal.svg` (símbolo sobre o nome), `logo-horizontal.svg`, `logo-simbolo.svg` e `logo-mono.svg`. Texto convertido em contorno, sem script e sem referência externa. Tamanhos mínimos: símbolo com 32 px de altura, horizontal com 160 px de largura, principal com 140 px. Guia visual: [design-system/brand/demo.html](design-system/brand/demo.html).
+Monograma **RF** caligráfico sobre **RACHEL FERREIRA** em maiúsculas clássicas e **NAIL DESIGNER** espaçado. Ainda não há arquivo oficial: a versão do projeto foi **reconstruída** a partir da imagem do Instagram (150 px). O monograma foi vetorizado da imagem e o nome refeito na fonte Cinzel (SIL OFL), tudo convertido em contorno, sem script e sem referência externa. Trocar pelo arquivo oficial (SVG ou PDF) quando chegar, mantendo os nomes de arquivo.
+
+| Arquivo | Uso |
+|---|---|
+| `logo-principal.svg` | Empilhada, taupe escuro, para fundo claro |
+| `logo-principal-ouro.svg` | Empilhada, dourado, para fundo taupe ou escuro |
+| `logo-horizontal.svg` / `-ouro.svg` | Cabeçalho a partir de 640 px (48 px de altura) |
+| `logo-simbolo.svg` | Só o monograma: cabeçalho no celular, favicon, espaço de foto |
+| `logo-mono.svg` | Uma cor só |
+
+Na logo original, o dourado sobre o taupe tem contraste de 2,1:1. Logotipos são isentos de contraste pela WCAG, mas texto do site não: por isso as cores da logo entram no site com os ajustes da seção de cores. Guia visual: [design-system/brand/demo.html](design-system/brand/demo.html).
 
 ### Cores em três níveis
 
@@ -79,30 +92,31 @@ Um **R** em Bodoni Moda dentro do contorno de uma **unha amendoada**, o formato 
 
 | Família | 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `rose` (rosé) | `#FBF4F2` | `#F5E6E2` | `#EBCDC6` | `#DCAEA5` | `#C98B87` | `#B06C6B` | `#935356` | `#784147` | `#5C3237` | `#3E2226` |
-| `nude` (neutro quente) | `#FAF7F5` | `#F3EDE9` | `#E6DCD5` | `#D2C3B9` | `#B09D91` | `#8C796E` | `#6B5A51` | `#52443D` | `#3A2E29` | `#241B18` |
+| `taupe` (fundo da logo em 500) | `#F5F2F0` | `#EEE9E5` | `#E6E0DB` | `#CBBEB4` | `#A79381` | `#98806B` | `#857260` | `#6B5B4D` | `#3B322B` | `#241B18` |
+| `gold` (letras da logo em 300; sem 50 e 900) | | `#F7EEDB` | `#EED9AE` | `#E0C080` | `#D2A347` | `#AC812A` | `#876521` | `#6B501A` | `#4F3B13` | |
 
 Status: `green` 50/600/700, `amber` 50/600/700, `red` 50/600/700, `blue` 50/600/700. Também `white`.
 
-**Semânticas**, com nomes do Astryx, para alimentar `defineTheme` 1:1:
+**Semânticas**. Os nomes (`--color-text-primary`…) vêm da época do Astryx e foram mantidos na troca para Nuxt, porque renomear não traz ganho e mexeria no contraste e na demo. `main.css` liga cada um às variáveis do shadcn-vue:
 
 | Token | Primitiva | Uso |
 |---|---|---|
-| `--color-background-body` | nude-50 | Fundo da página |
+| `--color-background-body` | taupe-50 | Fundo da página |
 | `--color-background-surface` / `-card` / `-popover` | white | Cartões, campos, menus |
-| `--color-background-muted` | nude-100 | Faixas neutras, células desativadas |
-| `--color-background-brand` | rose-100 | Faixas de seção de marca |
-| `--color-background-inverted` | nude-900 | Rodapé |
-| `--color-text-primary` | nude-900 | Texto principal |
-| `--color-text-secondary` | nude-600 | Texto de apoio, metadados |
-| `--color-text-accent` | rose-700 | Texto de destaque, preço em evidência |
-| `--color-text-disabled` | nude-400 | Somente texto desativado (isento de contraste pela WCAG) |
-| `--color-accent` / `--color-on-accent` | rose-600 / white | Ação principal |
-| `--color-border` | nude-200 | Divisórias e borda de cartão (decorativa) |
-| `--color-border-emphasized` | nude-500 | Borda de campo e de controle (3:1) |
+| `--color-background-muted` | taupe-100 | Faixas neutras, células desativadas |
+| `--color-background-brand` | taupe-200 | Faixas de seção de marca |
+| `--color-background-inverted` | taupe-800 | Rodapé |
+| `--color-text-primary` | taupe-900 | Texto principal |
+| `--color-text-secondary` | taupe-700 | Texto de apoio, metadados |
+| `--color-text-accent` | gold-700 | Texto de destaque pequeno: links e preços |
+| `--color-text-display-accent` | gold-500 | Só ênfase em títulos de 24 px ou mais (3:1, permitido pela WCAG em texto grande) |
+| `--color-text-disabled` | taupe-400 | Somente texto desativado (isento de contraste pela WCAG) |
+| `--color-accent` / `--color-on-accent` | gold-500 / taupe-900 | Indicadores de estado (rádio, caixa, calendário); o botão principal usa `--button-primary-*` |
+| `--color-border` | taupe-200 | Divisórias e borda de cartão (decorativa) |
+| `--color-border-emphasized` | taupe-600 | Borda de campo e de controle (3:1) |
 | `--color-{success,warning,error,info}` | *-600 | Preenchimento de status |
 | `--color-{status}-muted` + `--color-on-{status}-muted` | *-50 + *-700 | Alertas suaves |
-| `--color-overlay` | nude-900 a 50% | Fundo de diálogo |
+| `--color-overlay` | taupe-900 a 50% | Fundo de diálogo |
 
 **De componente**: `--button-*`, `--input-*`, `--link-*`, `--card-*`, `--nav-*`, `--alert-*`, `--sample-label-*`. Ver a seção 4.
 
@@ -115,39 +129,46 @@ Todos os pares abaixo saem de `node design-system/scripts/check-contrast.mjs --m
 <!-- CONTRASTE:INICIO -->
 | Par | Cores | Razão | Mínimo | Resultado |
 |---|---|---|---|---|
-| Texto principal / fundo da página | `#241B18` / `#FAF7F5` | 15.81:1 | 4.5:1 | passa |
+| Texto principal / fundo da página | `#241B18` / `#F5F2F0` | 15.13:1 | 4.5:1 | passa |
 | Texto principal / superfície | `#241B18` / `#FFFFFF` | 16.87:1 | 4.5:1 | passa |
-| Texto principal / fundo suave | `#241B18` / `#F3EDE9` | 14.54:1 | 4.5:1 | passa |
-| Texto principal / fundo da marca | `#241B18` / `#F5E6E2` | 13.90:1 | 4.5:1 | passa |
-| Texto secundário / fundo da página | `#6B5A51` / `#FAF7F5` | 6.14:1 | 4.5:1 | passa |
-| Texto secundário / superfície | `#6B5A51` / `#FFFFFF` | 6.55:1 | 4.5:1 | passa |
-| Texto secundário / fundo suave | `#6B5A51` / `#F3EDE9` | 5.65:1 | 4.5:1 | passa |
-| Texto de destaque / fundo da página | `#784147` / `#FAF7F5` | 7.44:1 | 4.5:1 | passa |
-| Texto de destaque / superfície | `#784147` / `#FFFFFF` | 7.94:1 | 4.5:1 | passa |
-| Texto de destaque / fundo da marca | `#784147` / `#F5E6E2` | 6.54:1 | 4.5:1 | passa |
-| Texto invertido / fundo invertido | `#FAF7F5` / `#241B18` | 15.81:1 | 4.5:1 | passa |
-| Botão primário: texto / fundo | `#FFFFFF` / `#935356` | 5.81:1 | 4.5:1 | passa |
-| Botão primário: texto / hover | `#FFFFFF` / `#784147` | 7.94:1 | 4.5:1 | passa |
-| Botão primário: texto / pressionado | `#FFFFFF` / `#5C3237` | 10.68:1 | 4.5:1 | passa |
-| Botão secundário: texto / fundo | `#784147` / `#FFFFFF` | 7.94:1 | 4.5:1 | passa |
-| Botão secundário: texto / hover | `#784147` / `#FBF4F2` | 7.30:1 | 4.5:1 | passa |
-| Botão secundário: borda / página | `#935356` / `#FAF7F5` | 5.45:1 | 3:1 | passa |
-| Botão primário: fundo / página | `#935356` / `#FAF7F5` | 5.45:1 | 3:1 | passa |
+| Texto principal / fundo suave | `#241B18` / `#EEE9E5` | 13.99:1 | 4.5:1 | passa |
+| Texto principal / fundo da marca | `#241B18` / `#E6E0DB` | 12.89:1 | 4.5:1 | passa |
+| Texto secundário / fundo da página | `#6B5B4D` / `#F5F2F0` | 5.84:1 | 4.5:1 | passa |
+| Texto secundário / superfície | `#6B5B4D` / `#FFFFFF` | 6.50:1 | 4.5:1 | passa |
+| Texto secundário / fundo suave | `#6B5B4D` / `#EEE9E5` | 5.40:1 | 4.5:1 | passa |
+| Texto de destaque / fundo da página | `#6B501A` / `#F5F2F0` | 6.76:1 | 4.5:1 | passa |
+| Texto de destaque / superfície | `#6B501A` / `#FFFFFF` | 7.53:1 | 4.5:1 | passa |
+| Texto de destaque / fundo da marca | `#6B501A` / `#E6E0DB` | 5.76:1 | 4.5:1 | passa |
+| Texto invertido / fundo invertido | `#F5F2F0` / `#3B322B` | 11.23:1 | 4.5:1 | passa |
+| Texto sobre escuro / fundo invertido | `#F5F2F0` / `#3B322B` | 11.23:1 | 4.5:1 | passa |
+| Botão primário: texto / fundo | `#241B18` / `#E0C080` | 9.66:1 | 4.5:1 | passa |
+| Botão primário: texto / hover | `#241B18` / `#D2A347` | 7.29:1 | 4.5:1 | passa |
+| Botão primário: texto / pressionado | `#241B18` / `#AC812A` | 4.76:1 | 4.5:1 | passa |
+| Botão secundário: texto / fundo | `#6B5B4D` / `#FFFFFF` | 6.50:1 | 4.5:1 | passa |
+| Botão secundário: texto / hover | `#6B5B4D` / `#F5F2F0` | 5.84:1 | 4.5:1 | passa |
+| Botão secundário: borda / página | `#6B5B4D` / `#F5F2F0` | 5.84:1 | 3:1 | passa |
+| Botão primário: borda / página | `#AC812A` / `#F5F2F0` | 3.18:1 | 3:1 | passa |
+| Botão primário: borda / superfície | `#AC812A` / `#FFFFFF` | 3.54:1 | 3:1 | passa |
+| Indicador marcado (rádio, caixa, dia) / superfície | `#AC812A` / `#FFFFFF` | 3.54:1 | 3:1 | passa |
+| Indicador marcado (rádio, caixa, dia) / página | `#AC812A` / `#F5F2F0` | 3.18:1 | 3:1 | passa |
+| Texto sobre indicador marcado | `#241B18` / `#AC812A` | 4.76:1 | 4.5:1 | passa |
+| Horário marcado: borda / superfície | `#876521` / `#FFFFFF` | 5.37:1 | 3:1 | passa |
+| Ênfase de título grande / página | `#AC812A` / `#F5F2F0` | 3.18:1 | 3:1 | passa |
 | Campo: texto / fundo | `#241B18` / `#FFFFFF` | 16.87:1 | 4.5:1 | passa |
-| Campo: placeholder / fundo | `#6B5A51` / `#FFFFFF` | 6.55:1 | 4.5:1 | passa |
-| Campo: rótulo / página | `#3A2E29` / `#FAF7F5` | 12.28:1 | 4.5:1 | passa |
-| Campo: dica / página | `#6B5A51` / `#FAF7F5` | 6.14:1 | 4.5:1 | passa |
-| Campo: erro / página | `#8A1F18` / `#FAF7F5` | 8.60:1 | 4.5:1 | passa |
-| Campo: borda / fundo do campo | `#8C796E` / `#FFFFFF` | 4.14:1 | 3:1 | passa |
-| Campo: borda / página | `#8C796E` / `#FAF7F5` | 3.88:1 | 3:1 | passa |
-| Campo: borda de foco / fundo | `#784147` / `#FFFFFF` | 7.94:1 | 3:1 | passa |
+| Campo: placeholder / fundo | `#6B5B4D` / `#FFFFFF` | 6.50:1 | 4.5:1 | passa |
+| Campo: rótulo / página | `#3B322B` / `#F5F2F0` | 11.23:1 | 4.5:1 | passa |
+| Campo: dica / página | `#6B5B4D` / `#F5F2F0` | 5.84:1 | 4.5:1 | passa |
+| Campo: erro / página | `#8A1F18` / `#F5F2F0` | 8.23:1 | 4.5:1 | passa |
+| Campo: borda / fundo do campo | `#857260` / `#FFFFFF` | 4.59:1 | 3:1 | passa |
+| Campo: borda / página | `#857260` / `#F5F2F0` | 4.12:1 | 3:1 | passa |
+| Campo: borda de foco / fundo | `#3B322B` / `#FFFFFF` | 12.52:1 | 3:1 | passa |
 | Campo: borda de erro / fundo | `#B0281F` / `#FFFFFF` | 6.63:1 | 3:1 | passa |
-| Link / página | `#784147` / `#FAF7F5` | 7.44:1 | 4.5:1 | passa |
-| Link / superfície | `#784147` / `#FFFFFF` | 7.94:1 | 4.5:1 | passa |
-| Link hover / página | `#5C3237` / `#FAF7F5` | 10.01:1 | 4.5:1 | passa |
-| Navegação: texto / fundo | `#3A2E29` / `#FAF7F5` | 12.28:1 | 4.5:1 | passa |
-| Navegação: ativo / fundo | `#784147` / `#FAF7F5` | 7.44:1 | 4.5:1 | passa |
-| Navegação: indicador / fundo | `#935356` / `#FAF7F5` | 5.45:1 | 3:1 | passa |
+| Link / página | `#6B501A` / `#F5F2F0` | 6.76:1 | 4.5:1 | passa |
+| Link / superfície | `#6B501A` / `#FFFFFF` | 7.53:1 | 4.5:1 | passa |
+| Link hover / página | `#4F3B13` / `#F5F2F0` | 9.58:1 | 4.5:1 | passa |
+| Navegação: texto / fundo | `#3B322B` / `#F5F2F0` | 11.23:1 | 4.5:1 | passa |
+| Navegação: ativo / fundo | `#241B18` / `#F5F2F0` | 15.13:1 | 4.5:1 | passa |
+| Navegação: indicador / fundo | `#AC812A` / `#F5F2F0` | 3.18:1 | 3:1 | passa |
 | Alerta sucesso: texto / fundo | `#235236` / `#EDF5EF` | 8.11:1 | 4.5:1 | passa |
 | Alerta aviso: texto / fundo | `#6B4600` / `#FCF4E3` | 7.67:1 | 4.5:1 | passa |
 | Alerta erro: texto / fundo | `#8A1F18` / `#FBECEB` | 7.99:1 | 4.5:1 | passa |
@@ -161,43 +182,43 @@ Todos os pares abaixo saem de `node design-system/scripts/check-contrast.mjs --m
 | Status cheio: texto / erro | `#FFFFFF` / `#B0281F` | 6.63:1 | 4.5:1 | passa |
 | Status cheio: texto / info | `#FFFFFF` / `#2B5A8E` | 7.10:1 | 4.5:1 | passa |
 | Rótulo "exemplo": texto / fundo | `#6B4600` / `#FCF4E3` | 7.67:1 | 4.5:1 | passa |
-| Foco / página | `#5C3237` / `#FAF7F5` | 10.01:1 | 3:1 | passa |
-| Foco / superfície | `#5C3237` / `#FFFFFF` | 10.68:1 | 3:1 | passa |
-| Foco / fundo da marca | `#5C3237` / `#F5E6E2` | 8.80:1 | 3:1 | passa |
+| Foco / página | `#3B322B` / `#F5F2F0` | 11.23:1 | 3:1 | passa |
+| Foco / superfície | `#3B322B` / `#FFFFFF` | 12.52:1 | 3:1 | passa |
+| Foco / fundo da marca | `#3B322B` / `#E6E0DB` | 9.57:1 | 3:1 | passa |
 <!-- CONTRASTE:FIM -->
 
-Proibido: rosé 400 ou mais claro como cor de texto; texto branco sobre rose-500 ou mais claro (rose-500 com branco dá 3,9:1 e falha). Texto sobre foto sempre com véu `--color-overlay` ou sobre um cartão sólido.
+Proibido: gold-300 ou gold-400 como cor de texto ou como único contorno de um controle (1,6 e 2,1:1 contra o fundo claro); texto branco sobre qualquer dourado (o dourado da logo com branco dá 1,7:1). Texto sobre foto sempre com véu `--color-overlay` ou sobre um cartão sólido.
 
 ### Tipografia
 
 | Papel | Família | Por quê |
 |---|---|---|
-| Títulos e display (`--font-family-heading`) | **Bodoni Moda** (variável, eixos `opsz` 6–96 e `wght` 400–900, itálico) | A didone de revista de moda é a voz do padrão de beleza; o eixo de tamanho óptico mantém as hastes finas legíveis nos títulos pequenos, o que uma Didot comum não faz. |
+| Títulos e display (`--font-family-heading`) | **Young Serif** (peso único 400, sem itálico) | Serifa robusta e acolhedora, com traços grossos que se leem bem no celular e em tamanho pequeno. Trocou o Bodoni Moda em 27/11/2026: os traços finos dele sumiam nos títulos de 18 a 25 px (feedback do dono do projeto). |
 | Texto, interface, números (`--font-family-body`) | **Jost** (variável, `wght` 100–900, itálico) | Geométrica no espírito da Futura, comum em marcas de beleza, mas com aberturas largas o bastante para ler preço e horário no celular. |
 
 Ambas têm licença SIL Open Font License 1.1 e acentuação completa do português.
 
-**Fontes auto-hospedadas.** Arquivos `.woff2` em `public/fonts/` (Bodoni Moda normal e itálico e Jost normal, 126 KB no total), com subconjunto latin, que já cobre toda a acentuação do português, `font-display: swap`, servidos do mesmo domínio. Nenhuma requisição a Google Fonts ou a qualquer CDN em tempo de execução. Pré-carregar só dois arquivos: Jost regular e Bodoni Moda regular. Fallbacks com métricas próximas (Georgia, Segoe UI e system-ui) para reduzir o salto de layout.
+**Fontes auto-hospedadas.** Arquivos `.woff2` em `frontend/public/fonts/` (Young Serif e Jost, 53 KB no total), com subconjunto latin, que já cobre toda a acentuação do português, `font-display: swap`, servidos do mesmo domínio. Nenhuma requisição a Google Fonts ou a qualquer CDN em tempo de execução. Pré-carregar só dois arquivos: Jost e Young Serif. Fallbacks com métricas próximas (Georgia, Segoe UI e system-ui) para reduzir o salto de layout.
 
 **Escala** (terça maior, razão 1,25, base 16 px):
 
 | Token | Tamanho | Família | Peso | Entrelinha | Uso |
 |---|---|---|---|---|---|
-| `--text-display-1-*` | clamp 39–61 px | Bodoni Moda | 400 | 1,15 | Título da página inicial |
-| `--text-heading-1-*` | 31 px | Bodoni Moda | 500 | 1,15 | Título de página |
-| `--text-heading-2-*` | 25 px | Bodoni Moda | 500 | 1,3 | Seção |
-| `--text-heading-3-*` | 20 px | Bodoni Moda | 500 | 1,3 | Subseção, nome do serviço |
-| `--text-heading-4-*` | 18 px | Bodoni Moda | 600 | 1,3 | Título de cartão |
+| `--text-display-1-*` | clamp 39–49 px | Young Serif | 400 | 1,15 | Título da página inicial |
+| `--text-heading-1-*` | 31 px | Young Serif | 400 | 1,15 | Título de página |
+| `--text-heading-2-*` | 25 px | Young Serif | 400 | 1,3 | Seção |
+| `--text-heading-3-*` | 20 px | Young Serif | 400 | 1,3 | Subseção, nome do serviço |
+| `--text-heading-4-*` | 18 px | Young Serif | 400 | 1,3 | Título de cartão |
 | `--text-large-*` | 18 px | Jost | 400 | 1,55 | Texto de abertura |
 | `--text-body-*` | 16 px | Jost | 400 | 1,55 | Texto corrido, campos |
 | `--text-label-*` | 14 px | Jost | 500 | 1,3 | Rótulos, botões pequenos |
 | `--text-supporting-*` | 14 px | Jost | 400 | 1,55 | Dicas, metadados |
 
-Regras: o texto nunca fica abaixo de 14 px, e os campos sempre usam 16 px (o iOS não dá zoom). Preço, duração e horário usam algarismos tabulares (`font-variant-numeric: tabular-nums`). Linha de leitura com no máximo `--layout-reading-width` (40rem, uns 70 caracteres). Itálico do Bodoni só para uma palavra de ênfase por título, nunca em parágrafo.
+Regras: o texto nunca fica abaixo de 14 px, e os campos sempre usam 16 px (o iOS não dá zoom). Preço, duração e horário usam algarismos tabulares (`font-variant-numeric: tabular-nums`). Linha de leitura com no máximo `--layout-reading-width` (40rem, uns 70 caracteres). A Young Serif não tem itálico nem negrito: a palavra de ênfase de um título muda só de cor (`--color-text-accent`), nunca de estilo, e nenhum título usa peso diferente de 400, senão o navegador fabrica um negrito torto.
 
 ### Espaçamento
 
-Base de 4 px, com nomes iguais aos do Astryx: `--spacing-0` a `--spacing-12`, mais `0-5` e `1-5`. Layout:
+Base de 4 px: `--spacing-0` a `--spacing-12`, mais `0-5` e `1-5`. Layout:
 
 | Token | Valor | Uso |
 |---|---|---|
@@ -206,7 +227,7 @@ Base de 4 px, com nomes iguais aos do Astryx: `--spacing-0` a `--spacing-12`, ma
 | `--layout-section` / `-lg` | 64 / 96 px | Espaço entre seções (celular / desktop) |
 | `--layout-max-width` | 72rem | Largura máxima do conteúdo |
 
-Ritmo: mais espaço acima de um título do que abaixo dele. Componentes do Astryx recebem passos de espaçamento como props (`gap={4}`), não valores em px.
+Ritmo: mais espaço acima de um título do que abaixo dele. No código, o espaçamento usa a escala padrão do Tailwind (`gap-4`, `px-4`), que tem o mesmo passo de 0,25rem; nada de valor arbitrário em px.
 
 ### Raios
 
@@ -214,7 +235,7 @@ Ritmo: mais espaço acima de um título do que abaixo dele. Componentes do Astry
 
 ### Sombras
 
-Tingidas com o nude-800, nunca preto puro: `--shadow-low` (cartão em repouso), `--shadow-med` (cartão em hover, menu), `--shadow-high` (diálogo, folha inferior). Sombra serve para elevação, não para decorar.
+Tingidas com o taupe-800, nunca preto puro: `--shadow-low` (cartão em repouso), `--shadow-med` (cartão em hover, menu), `--shadow-high` (diálogo, folha inferior). Sombra serve para elevação, não para decorar.
 
 ### Movimento
 
@@ -232,33 +253,47 @@ Com `prefers-reduced-motion: reduce`, nada se desloca: só troca de opacidade, d
 
 ## 4. Componentes
 
-Todos vêm do `@astryxdesign/core`. Antes de usar qualquer prop, consultar `npx @astryxdesign/cli component <Nome>`. A tabela diz qual componente usar; os valores vêm dos tokens via tema, nunca de classes Tailwind sobre o componente.
+Os componentes são do shadcn-vue (comportamento e acessibilidade vêm do Reka UI) e ficam copiados em `frontend/app/components/ui/`, adicionados pela CLI (`npx shadcn-vue@latest add <nome>`). Antes de usar um componente, leia a doc dele no shadcn-vue. A variação visual (cor, tamanho, estado) fica nas variantes `cva` do arquivo do componente, lendo os tokens, e não em classes espalhadas pelas páginas.
 
-| Peça | Componente Astryx | Tokens |
+| Peça | Componente | Tokens |
 |---|---|---|
-| Botão | `Button`, `IconButton` (só com rótulo acessível) | `--button-*` |
-| Campo | `Field` + `TextInput` / `TextArea` / `DateInput` / `TimeInput` / `CheckboxInput`, `FieldStatus` | `--input-*` |
-| Link | `Link` | `--link-*` |
-| Cartão | `Card`, `ClickableCard`, `SelectableCard` (escolha de serviço e horário) | `--card-*` |
-| Navegação | `TopNav`, `MobileNav`, `NavItem` | `--nav-*` |
-| Alerta | `Banner` (na página), `Toast` (efêmero, nunca para erro que exige ação) | `--alert-*` |
-| Etapas do agendamento | `Stepper` | semânticos |
+| Botão | `Button` | `--button-*` |
+| Campo | `Field` + `Input` + `Label`, `Checkbox` | `--input-*` |
+| Escolha de serviço | `RadioGroup` | `--input-*` |
+| Horário | `Toggle` solto, dentro de um grupo rotulado (`role="group"`, `aria-pressed`) | semânticos |
+| Dia | `Calendar` (Reka UI, `@internationalized/date`, pt-BR) | semânticos |
+| Link | `NuxtLink` com o utilitário `link` do `main.css` | `--link-*` |
+| Cartão | `Card` | `--card-*` |
+| Navegação | `nav` com `NuxtLink`; no celular, `Sheet` | `--nav-*` |
+| Alerta | `Alert` | `--alert-*` |
+| Selo "Exemplo" | `Badge`, variante `exemplo` | `--sample-label-*` |
+| Etapas do agendamento | `Stepper`, desenhado em barras | semânticos |
+| Carregando | `Skeleton` | semânticos |
+
+Três decisões da troca de Astryx para shadcn-vue. As duas primeiras foram escolhidas pelo dono, vendo as opções lado a lado; a terceira é técnica:
+
+- **Stepper em barras.** O Stepper do shadcn-vue desenha círculos; o site anterior usava barras, e as barras ficaram.
+- **Cabeçalho encostado nas bordas** da tela, como no site anterior.
+- **Horários e seletor de serviço da home com `Toggle` soltos**, e não `ToggleGroup`: o grupo de seleção única vira rádio e deixa a cliente desmarcar o horário escolhido, e o grupo horizontal quebrava palavras em 320 px.
+
+O calendário é o do Reka: a tabela dele tem `role="application"` (não `grid`) e abre no mês do primeiro dia com vaga.
 
 ### Botão
 
 | Propriedade | Repouso | Hover | Pressionado | Foco | Desativado | Carregando |
 |---|---|---|---|---|---|---|
-| Primário: fundo | rose-600 | rose-700 | rose-800 | rose-600 + anel | nude-100 | rose-600 |
-| Primário: texto | white | white | white | white | nude-500 | white + indicador |
-| Secundário: fundo | white | rose-50 | rose-100 | white + anel | nude-100 | white |
-| Secundário: borda / texto | rose-600 / rose-700 | idem | idem | idem | nude-200 / nude-500 | idem |
+| Primário: fundo | gold-300 | gold-400 | gold-500 | gold-300 + anel | taupe-100 | gold-300 |
+| Primário: texto / borda | taupe-900 / gold-500 | idem | idem | idem | taupe-600 / taupe-200 | taupe-900 + indicador |
+| Secundário: fundo | white | taupe-50 | taupe-200 | white + anel | taupe-100 | white |
+| Secundário: borda / texto | taupe-700 / taupe-700 | idem | idem | idem | taupe-200 / taupe-600 | idem |
+| Horário ou dia marcado | gold-300 + borda de 2 px gold-600 + negrito | | | | | |
 
 Altura de 48 px (mínimo de 44 px), pílula, peso 500, rótulo com verbo ("Agendar horário", "Confirmar"). Um único primário por tela. No celular, o primário do fluxo de agendamento ocupa a largura toda e fica fixo acima da área segura inferior. Desativado é raro: prefira manter o botão ativo e explicar o que falta. Carregando mantém o rótulo, ganha `aria-busy` e não muda de largura.
 
 ### Campo de formulário
 
 - Rótulo visível sempre acima do campo (`--input-label`, 14 px, peso 500). Placeholder nunca substitui rótulo.
-- Altura de 48 px, raio de 12 px, borda nude-500 (3,9:1), hover nude-700, foco com borda rose-700 + anel de foco.
+- Altura de 48 px, raio de 12 px, borda taupe-600 (4,6:1), hover taupe-700, foco com borda taupe-800 + anel de foco.
 - Dica abaixo do rótulo (`--input-hint`) e ligada por `aria-describedby`.
 - Erro: borda red-600, mensagem red-700 abaixo do campo com ícone, `aria-invalid="true"` e foco no primeiro campo com erro ao enviar. A mensagem diz como corrigir.
 - `autocomplete` correto (`name`, `email`, `tel`, `new-password`), `inputmode` para celular, nada de validação que bloqueie colar.
@@ -266,19 +301,19 @@ Altura de 48 px (mínimo de 44 px), pílula, peso 500, rótulo com verbo ("Agend
 
 ### Link
 
-Rose-700, sempre sublinhado (1 px, deslocado 0,2em); hover rose-800 com sublinhado de 2 px. Link externo (WhatsApp, Instagram, mapa) diz para onde vai no texto e abre na mesma aba, salvo o WhatsApp no desktop. Nunca "clique aqui".
+Gold-700, sempre sublinhado (1 px, deslocado 0,2em); hover gold-800 com sublinhado de 2 px. Link externo (WhatsApp, Instagram, mapa) diz para onde vai no texto e abre na mesma aba, salvo o WhatsApp no desktop. Nunca "clique aqui".
 
 ### Cartão
 
-Fundo branco, borda nude-200, raio de 20 px, padding de 24 px, `--shadow-low`. Cartão clicável: o cartão inteiro é o alvo, com um único link ou botão dentro, hover `--shadow-med` e foco com anel no cartão. Cartão de serviço: nome (heading-3), descrição em até duas linhas, e uma linha fixa com **duração · valor** em algarismos tabulares, sempre na mesma posição.
+Fundo branco, borda taupe-200, raio de 20 px, padding de 24 px, `--shadow-low`. Cartão clicável: o cartão inteiro é o alvo, com um único link ou botão dentro, hover `--shadow-med` e foco com anel no cartão. Cartão de serviço: nome (heading-3), descrição em até duas linhas, e uma linha fixa com **duração · valor** em algarismos tabulares, sempre na mesma posição.
 
 ### Navegação
 
-- Barra superior de 64 px, fundo nude-50, borda inferior nude-200, nome ou logo à esquerda e "Agendar" como botão primário à direita.
+- Barra superior de 64 px, fundo taupe-50, borda inferior taupe-200, logo horizontal à esquerda (só o monograma abaixo de 640 px) e "Agendar" como botão primário à direita.
 - Celular: menu com botão rotulado "Menu" (texto, não só ícone), `aria-expanded`, foco preso enquanto aberto e Esc para fechar.
-- Item ativo: texto rose-700 + indicador de 2 px rose-600 + `aria-current="page"`.
+- Item ativo: texto taupe-900 + traço de 2 px gold-500 + `aria-current="page"`.
 - Link "Pular para o conteúdo" como primeiro foco da página.
-- Rodapé (fundo nude-900) com privacidade, termos e contato, acessíveis de qualquer tela (RF-04).
+- Rodapé (fundo taupe-800, logo dourada) com privacidade, termos e contato, acessíveis de qualquer tela (RF-04).
 
 ### Alerta
 
@@ -286,7 +321,7 @@ Fundo `*-50`, borda inteira de 1 px em `*-600` (nunca faixa num lado só), texto
 
 ### Foco visível
 
-Um anel só para tudo: `outline: var(--focus-outline-width) var(--focus-outline-style) var(--focus-outline-color); outline-offset: var(--focus-outline-offset);`, com 2 px rose-800 e afastamento de 3 px. Contraste de 8,8:1 a 10,7:1 nos fundos. Aparece só com `:focus-visible`, nunca é removido sem substituto, e nenhum elemento fixo (barra, botão flutuante, banner) pode cobri-lo (WCAG 2.4.11, com `scroll-padding` igual à altura da barra fixa).
+Um anel só para tudo: `outline: var(--focus-outline-width) var(--focus-outline-style) var(--focus-outline-color); outline-offset: var(--focus-outline-offset);`, com 2 px taupe-800 e afastamento de 3 px. Contraste de 9,6:1 a 12,5:1 nos fundos. Aparece só com `:focus-visible`, nunca é removido sem substituto, e nenhum elemento fixo (barra, botão flutuante, banner) pode cobri-lo (WCAG 2.4.11, com `scroll-padding` igual à altura da barra fixa).
 
 ### Rótulo de dado fictício
 
@@ -296,35 +331,39 @@ Todo dado mockado (horário de exemplo, serviço de exemplo, foto de exemplo, de
 
 ## 5. Restrições
 
-1. **Nunca emoji como ícone.** Ícones são SVG do conjunto **Lucide** (licença ISC), com traço de 1,75 px, e `aria-hidden="true"` quando acompanham texto. Ícone sozinho só em `IconButton`, com rótulo acessível.
+1. **Nunca emoji como ícone.** Ícones são SVG do conjunto **Lucide** (licença ISC), com traço de 1,75 px, e `aria-hidden="true"` quando acompanham texto. Ícone sozinho só em botão com rótulo acessível. Os ícones vêm de `@lucide/vue`; o do WhatsApp é um SVG próprio.
 2. **Nunca dado fictício sem rótulo.** Ver o selo "Exemplo". Proibido inventar depoimento, nota, número de clientes, prêmio ou "mais de X atendimentos".
 3. **Nenhuma fonte ou script de terceiros em tempo de execução sem necessidade.** Fontes auto-hospedadas; sem Google Fonts, sem CDN, sem embed de Instagram, sem iframe de mapa, sem pixel, sem analytics. Mapa e WhatsApp são links. Qualquer exceção futura entra neste arquivo com o motivo e só carrega depois do consentimento.
-4. Sem valores soltos (hex, px) quando existir token. `validate-tokens.cjs`, da skill design-system, roda no CI.
-5. Sem Tailwind sobre componente Astryx; Tailwind só para layout de página, espaçamento, responsividade e seções de marketing (CLAUDE.md).
-6. Sem shadcn/ui nem outra biblioteca de componentes.
+4. Sem valores soltos (hex, px) quando existir token. `npm run check:tokens` (que chama o `validate-tokens.cjs` da skill design-system) roda no CI. Ele olha `pages`, `layouts`, `components/layout`, `features`, `data` e `composables`; `components/ui` fica de fora.
+5. Tailwind estiliza tudo, mas só com utilitários ligados a tokens, sem valor arbitrário (`[...]`) no código do site. O código gerado em `components/ui` é isento; o que mudarmos nele usa tokens (CLAUDE.md).
+6. Sem outra biblioteca de componentes além do shadcn-vue.
 
 ---
 
-## 6. Stack (confirmada em 26/11/2026)
+## 6. Stack (trocada em 28/11/2026)
 
-Já definido no CLAUDE.md: `@astryxdesign/core` (React 19 + StyleX) e Tailwind só para layout.
+Em 26/11/2026 a stack era Next.js + React + Astryx. Em 28/11/2026 o dono trocou por Nuxt 4 + Vue 3 + shadcn-vue, porque trabalha com Vue e consegue manter o site sozinho. O produto, as páginas e o visual continuam os mesmos. O design da troca está em [docs/superpowers/specs/2026-11-28-troca-para-nuxt-shadcn-vue-design.md](docs/superpowers/specs/2026-11-28-troca-para-nuxt-shadcn-vue-design.md).
 
-| Camada | Proposta | Justificativa |
+| Camada | Escolha | Justificativa |
 |---|---|---|
-| Framework e build | **Next.js (App Router) + TypeScript estrito** | É o caminho de instalação que o próprio Astryx documenta como o mais simples, com CSS pré-compilado e sem plugin de StyleX, gera HTML estático para SEO e depois recebe o backend do agendamento no mesmo projeto. |
-| Gerenciador de pacotes | **npm** | Já vem com o Node 22 instalado aqui; nenhuma ferramenta a mais para manter. |
-| Estilo de layout | **Tailwind CSS v4** com o tema gerado do tokens.json | A v4 lê variáveis CSS nativamente, então o tema do Tailwind espelha os tokens sem duplicar valor. |
-| Fontes | **`@font-face` próprio** em `src/app/globals.css`, arquivos em `public/fonts/`, com `preload` dos dois principais | Mudou na Etapa 3: o `next/font` renomeia a família com hash, e os nomes precisam bater com os do tokens.json (fonte única). |
-| Testes unitários e de componente | **Vitest + Testing Library** | Rápido, com a mesma sintaxe do Jest, e testa o comportamento acessível (por papel e rótulo), não a implementação. |
-| Testes ponta a ponta | **Playwright** | Roda o fluxo de agendamento em viewport de celular real e verifica rolagem horizontal em 320 px. |
+| Framework e build | **Nuxt 4 + Vue 3 + TypeScript estrito**, com `nuxt generate` | Rotas por arquivo, como no Next, e HTML pronto em cada página (SEO e primeiro carregamento no celular). Vue puro com Vite entregaria página vazia. As áreas de login futuras podem rodar só no navegador, por rota. |
+| Componentes | **shadcn-vue** (Reka UI), via módulo `shadcn-nuxt` | Os componentes são copiados para `app/components/ui/`, então o código é do projeto. |
+| Gerenciador de pacotes | **npm** | Já vem com o Node 22; nenhuma ferramenta a mais para manter. |
+| Estilo | **Tailwind CSS v4** (`@tailwindcss/vite`) com `@theme` ligado ao `tokens.css` | A v4 lê variáveis CSS nativamente, então o Tailwind usa os tokens sem duplicar valor. |
+| Fontes | **`@font-face` próprio** em `frontend/app/assets/css/main.css`, arquivos em `frontend/public/fonts/`, com `preload` dos dois principais (`nuxt.config.ts`) | Os nomes das famílias precisam bater com os do tokens.json (fonte única). |
+| Ícones | **`@lucide/vue`** | É o que a CLI do shadcn-vue instala. |
+| Testes unitários | **Vitest** | Testa a lógica pura (agenda, parâmetros, validação) e o servidor dos e2e. |
+| Testes ponta a ponta | **Playwright** | Roda o fluxo de agendamento no celular (Pixel 7) e no desktop e verifica rolagem horizontal em 320 e 390 px. |
 | Acessibilidade automatizada | **@axe-core/playwright** | Pega no CI as regressões de WCAG que o olho deixa passar; não substitui o teste com teclado e leitor de tela. |
-| Lint | **ESLint** (config do Next + `jsx-a11y` + `@stylexjs/eslint-plugin`) | O plugin oficial do StyleX só existe para ESLint, e o `jsx-a11y` bloqueia erros de acessibilidade no editor. |
-| Formatação | **Prettier** | Padrão do ecossistema; acaba com discussão de estilo no PR. |
-| CI | **GitHub Actions**: lint, tipos, testes, `check-contrast`, `validate-tokens`, build, Playwright | O repositório já está no GitHub, e cada PR prova que não quebrou contraste, tokens nem o fluxo. |
+| Lint e tipos | **ESLint** (`@nuxt/eslint`) e `nuxt typecheck` | Configuração oficial do Nuxt. |
+| Formatação | **Prettier** | Acaba com discussão de estilo no PR. |
+| CI | **GitHub Actions**, dentro de `frontend/` | Cada PR prova que não quebrou contraste, tokens nem o fluxo. Ver a seção 8. |
 
-**Hospedagem: Vercel.** Por enquanto só com dados mockados, para mostrar à Rachel o visual completo; o build é estático, então nada de servidor nem banco. Proteger os previews com a Deployment Protection da Vercel enquanto houver endereço real ou conteúdo provisório no ar.
+**Hospedagem: Cloudflare Pages**, a configurar na Etapa 4. É gratuita e permite uso comercial (a Vercel Hobby não permite); o DNS fica na Cloudflare. O build é estático (`npm run generate`, saída em `frontend/.output/public`), então não há servidor. Os cabeçalhos de segurança estão em `frontend/public/_headers`, que o Cloudflare Pages lê.
 
-Fora da stack, de propósito: commitlint e husky (a convenção de commit está escrita abaixo; ferramenta só se começar a escapar) e Storybook (o Astryx já tem o dele; a página `brand/demo.html` cobre a vitrine da marca).
+**Backend futuro: Supabase**, em `supabase/` (ainda não existe). O dono modela o banco. WhatsApp como integração (login ou lembrete) foi cancelado por enquanto; os links `wa.me` de contato continuam, porque são só links.
+
+Fora da stack, de propósito: commitlint e husky (a convenção de commit está escrita abaixo; ferramenta só se começar a escapar) e Storybook (a página `brand/demo.html` cobre a vitrine da marca).
 
 ---
 
@@ -344,7 +383,7 @@ Fora da stack, de propósito: commitlint e husky (a convenção de commit está 
 
 ### Desempenho
 
-Metas para as páginas públicas, num celular intermediário em 4G: LCP abaixo de 2,5 s, INP abaixo de 200 ms, CLS abaixo de 0,1; fontes abaixo de 150 KB no total (126 KB hoje). **JS inicial: a meta de 150 KB gzip não é atingível com o Astryx.** Medido na Etapa 3, a página de serviços (só lista) tem 340 KB, a inicial 357 KB e o agendamento 397 KB; React mais Next somam uns 150 KB, e o resto é a base do Astryx (camadas, popover, interação de toque). Nova meta: não passar de 400 KB e acompanhar a cada PR. Para reduzir, levar o caso ao Astryx (`npx astryx gap-report`), em vez de trocar de biblioteca. Imagens em AVIF ou WebP com `srcset`/`sizes`, dimensões declaradas, e `loading="lazy"` fora da primeira tela. Páginas públicas geradas como estáticas.
+Metas para as páginas públicas, num celular intermediário em 4G: LCP abaixo de 2,5 s, INP abaixo de 200 ms, CLS abaixo de 0,1; fontes abaixo de 150 KB no total (53 KB hoje). **JS inicial.** Na stack antiga (Next + Astryx) a meta de 150 KB gzip não era atingível: a página de serviços tinha 340 KB, a inicial 357 KB e o agendamento 397 KB. Esses números não valem mais, e o JS do site em Nuxt ainda não foi medido. Medir na Etapa 4 e voltar à meta de 150 KB. Imagens em AVIF ou WebP com `srcset`/`sizes`, dimensões declaradas, e `loading="lazy"` fora da primeira tela. Páginas públicas geradas como estáticas.
 
 ### SEO
 
@@ -358,7 +397,7 @@ Metas para as páginas públicas, num celular intermediário em 4G: LCP abaixo d
 - Formulário do agendamento: na etapa de site mockado, nada é enviado nem guardado.
 - Depoimento público mostra só o primeiro nome (RF-03).
 - Endereço da Rachel: por decisão sua, será publicado completo. O dado é dela, não de uma cliente; mesmo assim, o DESIGN.md recomenda bairro em público e endereço completo na confirmação. Ver PRODUCT.md, "Em aberto".
-- Cabeçalhos: CSP restrita a `'self'`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` negando câmera, microfone e geolocalização.
+- Cabeçalhos (em `frontend/public/_headers`): CSP restrita a `'self'` (com `'unsafe-inline'` em script e estilo), `Referrer-Policy: strict-origin-when-cross-origin`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security` e `Permissions-Policy` negando câmera, microfone, geolocalização e pagamento. Os testes e2e servem o site com esses mesmos cabeçalhos.
 
 ### Mobile primeiro
 
@@ -372,6 +411,8 @@ Metas para as páginas públicas, num celular intermediário em 4G: LCP abaixo d
 ## 8. Fluxo de trabalho
 
 - **`main` protegida**: sem push direto; merge só por PR com o CI verde. Configurar no GitHub (Settings → Branches → regra para `main`: exigir PR, exigir checks, bloquear force-push).
+- **CI** (`.github/workflows/ci.yml`, job `verificar`, roda dentro de `frontend/`): `npm ci`, `nuxt prepare`, auditoria de dependências (`npm audit`, falha em alta ou crítica), lint, tipos, testes unitários, contraste, tokens, e `npm run test:e2e`, que gera o site e roda os testes no navegador com axe.
+- **CD**: não existe ainda. O deploy automático no Cloudflare Pages (com preview por PR) entra na Etapa 4, junto com a proteção da `main`. O job de deploy na Vercel saiu do `ci.yml` na troca de stack.
 - **Uma branch por tarefa**: `feat/agendamento-horarios`, `fix/contraste-link`, `docs/design-system`.
 - **Conventional Commits em português, no imperativo**, com o ID do requisito quando houver:
   - `feat(agendar): mostra só horários em que o serviço cabe (RF-12)`
@@ -402,12 +443,15 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 
 ## 9. Pendências desta versão
 
-- Nome oficial do estúdio e logo (a da Etapa 2 é provisória).
+- Arquivo oficial da logo (a atual foi reconstruída da imagem do Instagram).
 - Fotos reais do portfólio e retrato da Rachel: até lá, espaços rotulados "Foto de exemplo".
-- Número de WhatsApp, Instagram, e-mail e endereço reais (hoje fictícios e rotulados).
-- Canal de avisos (e-mail ou WhatsApp): o site não promete lembrete enquanto isso não for decidido.
+- E-mail real (hoje fictício e rotulado). Endereço, telefone e Instagram já são os reais.
+- Canal de avisos: WhatsApp foi cancelado como integração; fica o e-mail, que precisa de SMTP próprio. O site não promete lembrete enquanto isso não existir.
 - Política de privacidade e termos: rascunhos, precisam de revisão profissional antes de dados reais.
-- CSP com nonce (hoje `'unsafe-inline'` em script, aceitável sem backend).
+- CSP sem `'unsafe-inline'` em script (hoje necessário porque o Nuxt gera um script inline de hidratação): trocar por hash quando houver backend.
+- Deploy no Cloudflare Pages e proteção da `main` (Etapa 4).
+- Capturas em `docs/capturas/` com a paleta antiga: refazer.
+- JS inicial do site em Nuxt ainda não medido.
 - Depoimentos: a seção existe nos requisitos (RF-03), mas não foi desenhada para não inventar avaliações.
 
 ---
@@ -416,11 +460,14 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 
 ### Tema e tokens no código
 
-- `src/theme/rachel.ts` estende o tema neutral do Astryx e lê a camada semântica e a de componente do `tokens.json`, sem copiar valores. `npm run theme` compila para `src/theme/built/`; o CI roda `npm run check:theme` e falha se o compilado estiver velho.
-- O neutral troca a tipografia em telas de toque abaixo de 1024 px (fonte Figtree, outra escala). O tema reaplica a nossa nessa mesma condição. Sem isso, o celular perderia Jost e Bodoni.
-- Regras de componente no tema, nunca na página: botão em pílula, botão secundário branco com borda rosé, item ativo do menu com texto rosé e traço inferior, e o selo "Exemplo" (Badge `warning`) em âmbar claro.
-- `tokens.css` continua sendo gerado para o `design-system/brand/demo.html`. O site não o importa: as variáveis chegam pelo tema, como pede o Astryx.
-- Textos internos do Astryx (obrigatório, opcional, etapas, calendário) em pt-BR, via `InternationalizationProvider`. Tema fixo no modo claro.
+- `frontend/app/assets/css/main.css` importa `design-system/tokens.css` e declara as variáveis que o shadcn-vue espera (`--primary`, `--border`, `--ring`…), cada uma apontando para um token semântico (`--primary: var(--button-primary-bg)`). O bloco `@theme inline` expõe cores, fontes, tamanhos de texto, raios e sombras dos tokens ao Tailwind, por cima dos temas `--color-*`, `--font-*`, `--text-*`, `--radius-*` e `--shadow-*` dele. Sem hex no `main.css`.
+- Os ajustes que o tema do Astryx fazia agora ficam nas variantes `cva` dos componentes em `app/components/ui/`: botão em pílula, botão principal dourado com borda, botão secundário branco com borda taupe, horário e dia marcados em dourado com borda escura de 2 px e negrito, e o selo "Exemplo" (variante `exemplo` do `Badge`) em âmbar claro. Variantes que o site não usa (`destructive`, `outline`, `link`, `xs`, `sm`…) foram apagadas e voltam com um novo `add` se precisarem.
+- O foco visível vem de uma regra global `:focus-visible` no `main.css`, lida dos tokens `--focus-outline-*`, e não dos anéis que cada componente do shadcn traz.
+- Dois valores moram no `main.css` fora do `tokens.json`: o breakpoint `--breakpoint-xs` (24rem, literal porque media query não aceita `var()`, usado nas 2 colunas de fotos em 390 px) e a conta do `--calendar-cell`. O utilitário `link` do `main.css` dá o sublinhado dos links.
+- `tokens.css` também alimenta o `design-system/brand/demo.html`.
+- Sem modo escuro: `@custom-variant dark` aponta para `.dark`, que não existe, então as classes `dark:` dos componentes não valem. Tema fixo no modo claro.
+- Textos escondidos dos componentes importados vão em pt-BR (por exemplo, o Stepper anuncia "Etapa 1 de 4"). O botão de cada etapa tem número e nome ("1 Serviço"); no celular o nome fica só para leitor de tela, para o nome acessível conter o texto visível.
+- Depois de todo `npx shadcn-vue@latest add`, confira se a CLI não recolocou o `@import` do Google Fonts no `main.css`.
 
 ### Páginas
 
@@ -431,21 +478,30 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 | Portfólio | Grade 4:5 de espaços "Foto de exemplo" com o símbolo da marca | Aviso "Fotos em tratamento" no topo. Sem filtros até existirem fotos. |
 | Agendar | Assistente em 4 etapas (Serviço, Dia e horário, Seus dados, Revisão), com resumo lateral no desktop | Detalhado abaixo. |
 | Sobre | Apresentação e perguntas frequentes | Todo o texto é exemplo e está rotulado; nenhuma afirmação de experiência ou curso. |
-| Contato | Endereço completo, canais e horários de atendimento | Horários derivados do mesmo expediente usado na agenda. WhatsApp "a definir"; nada de link para número ou perfil que pode ser de outra pessoa. |
+| Contato | Endereço completo, canais e horários de atendimento | Horários derivados do mesmo expediente usado na agenda. WhatsApp e telefone reais, com link (`wa.me` e `tel:`); Instagram (@rachelferreira.nails, informado pela Rachel) é link externo; só o e-mail segue como exemplo. |
 | Privacidade e Termos | Texto em largura de leitura, aviso "Rascunho" | Elementos do art. 9º da LGPD. |
 
 ### Agendamento
 
-- Só aparecem horários em que o serviço cabe inteiro na janela, com 15 min de intervalo entre atendimentos e 2 h de antecedência (RF-12; `src/features/agendamento/lib/agenda.ts`, com testes).
-- Parâmetros da URL (`servico`, `data`, `hora`) só valem se baterem com o que a própria agenda gera (`src/features/agendamento/lib/parametros.ts`, com testes). Dados pessoais nunca vão para a URL nem para o armazenamento do navegador (testado no e2e).
+- Só aparecem horários em que o serviço cabe inteiro na janela, com 15 min de intervalo entre atendimentos e 2 h de antecedência (RF-12; `frontend/app/features/agendamento/lib/agenda.ts`, com testes).
+- Parâmetros da URL (`servico`, `data`, `hora`) só valem se baterem com o que a própria agenda gera (`frontend/app/features/agendamento/lib/parametros.ts`, com testes). Dados pessoais nunca vão para a URL nem para o armazenamento do navegador (testado no e2e).
 - Base legal do agendamento: execução de contrato (LGPD, art. 7º, V). Por isso a caixa obrigatória diz "Li e aceito os termos de uso e estou ciente da política de privacidade", e não "aceito a política". Promoções: consentimento separado, opcional e desmarcado.
 - "Continuar" nunca fica desativado: sem escolha, aparece uma mensagem dizendo o que falta. Ao trocar de etapa, o foco vai para o título da etapa.
-- Calendário sem dias de outros meses: eles pareciam indisponíveis.
+- Calendário sem dias de outros meses: eles pareciam indisponíveis (ficam invisíveis). Ele abre no mês do primeiro dia com vaga: no fim do mês, abrir no mês atual deixava a cliente sem dia clicável.
+- Horários do dia e o seletor de serviço da página inicial são `Toggle` soltos dentro de um grupo rotulado, e não um grupo de rádio horizontal: o grupo de rádio não quebra de linha e espremia os horários ("09:0 / 0"), e o `ToggleGroup` de seleção única deixa desmarcar o horário. Pílula com borda taupe; o marcado fica dourado com borda de 2 px (dentro da caixa, com `ring-inset`, para o botão não mudar de largura) e negrito.
+- O calendário precisa de 7 × 44 px (308 px), e em 320 px só há 256 px dentro do cartão. A variável `--calendar-cell` do `main.css` encolhe o dia só quando falta espaço (`min(44px, (100vw − 68px) / 7)`); acima de uns 375 px ele continua com 44 px. O cartão do assistente usa padding de 16 px no celular e 24 px a partir de 768 px.
+- Os dados da cliente ficam só na memória da página. O Vue Router grava a posição de rolagem de cada caminho no `sessionStorage`; isso não é dado pessoal, e o e2e confere que nome, e-mail e celular não vão ao armazenamento nem à URL.
+- Páginas públicas são geradas estáticas. Os horários livres da home e do agendamento só são calculados no navegador (`useAgora`), com o relógio de quem visita: o HTML gerado no build ficaria congelado no dia do build. O e2e "sem JavaScript" garante isso.
+- O `body` tem `overflow-x: clip`, que **esconde** o excesso em vez de mostrá-lo. Por isso o teste de rolagem horizontal sozinho não basta: o e2e também mede a borda direita de cada elemento da página (320 e 390 px) e há testes só do passo de horários e do seletor de serviço da página inicial em 320 px.
 - Cupom de exemplo `BEMVINDA10` (10%) para mostrar o valor final antes de confirmar.
 
 ### Verificação
 
-- `npm test`: 19 testes de agenda, cupom, validação e parâmetros.
-- `npm run test:e2e`: as 8 páginas no celular e no desktop, com axe (WCAG 2.0, 2.1 e 2.2 A/AA) sem violações, sem rolagem horizontal em 320 e 390 px e sem requisição a terceiros; e o fluxo completo de agendamento.
-- `npm run check:contrast`: 50 pares, todos AA.
+Dentro de `frontend/`:
+
+- `npm test`: 24 testes (19 de agenda, cupom, validação e parâmetros, mais 5 do servidor dos e2e).
+- `npm run test:e2e`: gera o site e roda 15 testes no celular e no desktop. As 8 páginas passam pelo axe (WCAG 2.0, 2.1 e 2.2 A/AA) sem violações, sem rolagem horizontal em 320 e 390 px, sem requisição a terceiros e sem erro no console (pega hidratação quebrada e bloqueio da CSP). Os outros testes cobrem o 404, o fluxo completo de agendamento, o passo de horários e o seletor de serviço em 320 px, URL inválida e a home sem JavaScript.
+- `npm run check:contrast`: 56 pares, todos AA.
+
+Não rodei os comandos ao escrever esta versão; os números vêm dos arquivos de teste. Detalhe de cada teste em [frontend/tests/README.md](frontend/tests/README.md).
 

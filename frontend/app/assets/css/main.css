@@ -1,0 +1,216 @@
+/* Estilo global. Nenhum valor de cor, fonte, raio ou sombra nasce aqui: tudo aponta para
+   design-system/tokens.css, gerado de tokens.json (fonte única; npm run tokens). */
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '../../../../design-system/tokens.css';
+
+/* Sem modo escuro: as classes dark: dos componentes só valeriam dentro de .dark, que não existe. */
+@custom-variant dark (&:is(.dark *));
+
+/* Fontes auto-hospedadas (public/fonts). Os nomes batem com tokens.json. */
+@font-face {
+  font-family: 'Young Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/young-serif-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: Jost;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/jost-latin-wght-normal.woff2') format('woff2');
+}
+
+/* Variáveis que os componentes do shadcn-vue esperam, ligadas aos tokens semânticos. */
+:root {
+  --background: var(--color-background-body);
+  --foreground: var(--color-text-primary);
+  --card: var(--card-bg);
+  --card-foreground: var(--color-text-primary);
+  --popover: var(--color-background-popover);
+  --popover-foreground: var(--color-text-primary);
+  --primary: var(--button-primary-bg);
+  --primary-foreground: var(--button-primary-text);
+  --secondary: var(--button-secondary-bg);
+  --secondary-foreground: var(--button-secondary-text);
+  --muted: var(--color-background-muted);
+  --muted-foreground: var(--color-text-secondary);
+  --accent: var(--button-secondary-bg-hover);
+  --accent-foreground: var(--color-text-primary);
+  --destructive: var(--color-error);
+  --border: var(--color-border);
+  --input: var(--input-border);
+  --ring: var(--focus-outline-color);
+  --radius: var(--radius-element);
+  /* Dia do calendário: 44 px, mas encolhe para as 7 colunas caberem em 320 px
+     (largura da tela menos margem e padding do cartão). */
+  --calendar-cell: min(var(--size-element-md), calc((100vw - 68px) / 7));
+}
+
+@theme inline {
+  --font-sans: var(--font-family-body);
+  --font-display: var(--font-family-heading);
+  --font-heading: var(--font-family-heading);
+
+  --text-xs: var(--font-size-xs);
+  --text-sm: var(--font-size-sm);
+  --text-base: var(--font-size-base);
+  --text-lg: var(--font-size-lg);
+  --text-xl: var(--font-size-xl);
+  --text-2xl: var(--font-size-2xl);
+  --text-3xl: var(--font-size-3xl);
+  --text-4xl: var(--font-size-4xl);
+  --text-5xl: var(--font-size-5xl);
+  --text-display-1: var(--text-display-1-size);
+  --text-display-1--line-height: var(--text-display-1-leading);
+  --text-heading-1: var(--text-heading-1-size);
+  --text-heading-1--line-height: var(--text-heading-1-leading);
+  --text-heading-2: var(--text-heading-2-size);
+  --text-heading-2--line-height: var(--text-heading-2-leading);
+  --text-heading-3: var(--text-heading-3-size);
+  --text-heading-3--line-height: var(--text-heading-3-leading);
+  --text-heading-4: var(--text-heading-4-size);
+  --text-heading-4--line-height: var(--text-heading-4-leading);
+  --text-large: var(--text-large-size);
+  --text-large--line-height: var(--text-large-leading);
+  --text-supporting: var(--text-supporting-size);
+  --text-supporting--line-height: var(--text-supporting-leading);
+  --text-label: var(--text-label-size);
+  --text-label--line-height: var(--text-label-leading);
+
+  --radius-sm: var(--radius-inner);
+  --radius-md: var(--radius-element);
+  --radius-lg: var(--radius-element);
+  --radius-xl: var(--radius-container);
+  --radius-2xl: var(--radius-container);
+  --radius-3xl: var(--radius-page);
+  --radius-4xl: var(--radius-page);
+  --radius-pill: var(--button-radius);
+
+  --shadow-xs: var(--shadow-low);
+  --shadow-sm: var(--shadow-low);
+  --shadow-md: var(--shadow-med);
+  --shadow-lg: var(--shadow-high);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Cores da marca além das do shadcn (nomes em inglês, como as do shadcn). */
+  --color-surface: var(--color-background-surface);
+  --color-inverted: var(--color-background-inverted);
+  --color-on-dark: var(--color-on-dark);
+  --color-brand: var(--color-background-brand);
+  --color-accent-text: var(--color-text-accent);
+  --color-display-accent: var(--color-text-display-accent);
+  --color-indicator: var(--nav-indicator);
+  --color-nav: var(--nav-bg);
+  --color-nav-foreground: var(--nav-text);
+  --color-link: var(--link-text);
+  --color-link-hover: var(--link-text-hover);
+  --color-primary-border: var(--button-primary-border);
+  --color-primary-hover: var(--button-primary-bg-hover);
+  --color-primary-active: var(--button-primary-bg-active);
+  --color-secondary-border: var(--button-secondary-border);
+  --color-secondary-hover: var(--button-secondary-bg-hover);
+  --color-selected-border: var(--button-selected-border);
+  --color-disabled: var(--button-disabled-bg);
+  --color-disabled-foreground: var(--button-disabled-text);
+  --color-disabled-text: var(--color-text-disabled);
+  --color-input-error: var(--input-border-error);
+  --color-error-text: var(--input-error-text);
+  --color-sample: var(--sample-label-text);
+  --color-sample-bg: var(--sample-label-bg);
+  --color-sample-border: var(--sample-label-border);
+  --color-alert-success: var(--alert-success-text);
+  --color-alert-success-bg: var(--alert-success-bg);
+  --color-alert-success-border: var(--alert-success-border);
+  --color-alert-warning: var(--alert-warning-text);
+  --color-alert-warning-bg: var(--alert-warning-bg);
+  --color-alert-warning-border: var(--alert-warning-border);
+  --color-alert-info: var(--alert-info-text);
+  --color-alert-info-bg: var(--alert-info-bg);
+  --color-alert-info-border: var(--alert-info-border);
+
+  /* Media query não aceita var(): único valor literal deste arquivo. Duas colunas de cartão a partir de 384 px. */
+  --breakpoint-xs: 24rem;
+
+  --container-page: var(--layout-max-width);
+  --container-reading: var(--layout-reading-width);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    scroll-padding-top: calc(var(--nav-height) + 1rem);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background font-sans text-foreground;
+    font-size: var(--text-body-size);
+    line-height: var(--text-body-leading);
+    overflow-x: clip;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-family-heading);
+    font-weight: var(--font-weight-normal);
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: var(--text-heading-1-size);
+    line-height: var(--text-heading-1-leading);
+  }
+  h2 {
+    font-size: var(--text-heading-2-size);
+    line-height: var(--text-heading-2-leading);
+  }
+  h3 {
+    font-size: var(--text-heading-3-size);
+    line-height: var(--text-heading-3-leading);
+  }
+  p {
+    text-wrap: pretty;
+  }
+  /* Texto longo (e-mail, endereço) quebra em vez de empurrar a página para o lado. */
+  main {
+    overflow-wrap: break-word;
+  }
+  /* Foco visível do DESIGN.md: contorno escuro de 2 px afastado 3 px, igual em todo elemento. */
+  :focus-visible {
+    outline: var(--focus-outline-width) var(--focus-outline-style) var(--focus-outline-color);
+    outline-offset: var(--focus-outline-offset);
+  }
+}
+
+/* Link de texto do DESIGN.md (seção 4): sublinhado fino que engrossa no hover. A cor vem de text-link
+   ou é herdada (rodapé). */
+@utility link {
+  text-decoration-line: underline;
+  text-underline-offset: var(--link-underline-offset);
+  text-decoration-thickness: var(--link-underline-thickness);
+  &:hover {
+    text-decoration-thickness: var(--link-underline-thickness-hover);
+  }
+}
