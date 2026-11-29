@@ -387,3 +387,32 @@ test('resumo lateral entra com a mesma animação da etapa (só no desktop, onde
   await expect.poll(async () => (await entradas(page)).length).toBe(2);
   expect(new Set((await entradas(page)).map((e) => JSON.stringify(e))).size).toBe(1);
 });
+
+// O Reka só emite data-state=checked. Classes `data-checked:` (do shadcn para outra biblioteca) nunca casavam,
+// e o rádio e a caixa marcados ficavam brancos.
+test('rádio e caixa marcados mudam de cor', async ({page}) => {
+  const branco = 'rgb(255, 255, 255)';
+  await page.goto('/agendar');
+  const radio = page.getByRole('radio').first();
+  await expect(radio).toHaveCSS('background-color', branco);
+  await radio.check();
+  await expect(radio).not.toHaveCSS('background-color', branco);
+
+  await page.getByRole('button', {name: 'Continuar'}).click();
+  await page
+    .locator(
+      '[role=application] [role=button]:not([data-disabled]):not([data-unavailable]):not([data-outside-view])',
+    )
+    .first()
+    .click();
+  await page
+    .getByRole('group', {name: /Horários livres em/})
+    .getByRole('button')
+    .first()
+    .click();
+  await page.getByRole('button', {name: 'Continuar'}).click();
+  const caixa = page.getByRole('checkbox', {name: /Li e aceito/});
+  await expect(caixa).toHaveCSS('background-color', branco);
+  await caixa.check();
+  await expect(caixa).not.toHaveCSS('background-color', branco);
+});

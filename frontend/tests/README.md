@@ -1,6 +1,6 @@
 # Guia dos testes
 
-Registro do que cada teste garante. Há testes de unidade (testam uma função isolada) em `frontend/app/features/agendamento/lib/` (19), do `cn` em `frontend/app/lib/` (2) e do servidor dos e2e (5), mais os testes no navegador, no fim deste arquivo.
+Registro do que cada teste garante. Há testes de unidade (testam uma função isolada) em `frontend/app/features/agendamento/lib/` (23), do `cn` em `frontend/app/lib/` (2), do servidor dos e2e (5) e de regras do código-fonte em `frontend/tests/` (movimento e classes do Tailwind, 7), mais os testes no navegador, no fim deste arquivo.
 
 ## Como rodar
 
@@ -48,13 +48,17 @@ Formatação
 - Ignora hora que não está livre e deixa a hora vazia.
 - Quando serviço, dia e hora são válidos, pula direto para o passo dos dados da cliente.
 
-## validacao.test.ts (3 testes)
+## validacao.test.ts (7 testes)
 
 `validarDados` confere os dados da cliente.
 
 - Aceita dados completos, sem nenhum erro.
 - Para cada campo errado, devolve uma mensagem que diz como corrigir (nome, e-mail com exemplo, celular com DDD, aceite da política de privacidade).
 - Aceita celular com +55 e telefone fixo com DDD.
+- `primeiroNome` pega a primeira palavra do nome.
+- `primeiroNome` pula emoji e símbolos no começo.
+- `primeiroNome` devolve vazio quando não há letra.
+- `primeiroNome` limita nomes muito longos a 20 caracteres, com reticências.
 
 ## utils.test.ts (2 testes)
 
@@ -70,6 +74,14 @@ Lê o código-fonte de `frontend/app/` e barra o que as skills de animação tra
 - O verificador reconhece cada violação (`transition: all`, `ease-in`, `scale(0)` e animação em loop sem `motion-reduce:animate-none`) e aceita `ease-in-out`, `scale-97` e o loop com `motion-reduce`.
 - Nenhum arquivo de `app/` (páginas, componentes, `components/ui`, CSS) tem essas violações.
 - O `main.css` trata `prefers-reduced-motion`.
+
+## classes.test.ts (3 testes)
+
+Duas classes do Tailwind coladas (`min-w-0has-[>svg]`) viram uma classe que não existe, e o estilo some sem erro nenhum. Foi o que aconteceu no `Alert`.
+
+- O verificador reconhece classes coladas (variante logo depois de dígito ou `]`).
+- Aceita variantes bem separadas, inclusive `group-has-[...]` e `data-[...]`.
+- Nenhum arquivo de `app/` tem classe colada.
 
 ## Outras checagens
 
@@ -90,7 +102,7 @@ O comando gera o site (`npm run generate`) e o serve em `http://127.0.0.1:3100` 
 
 São 16 testes, 32 execuções (cada teste em celular e desktop), além dos 26 de unidade. Na última rodada registrada (revisão final, Tarefa 10), tudo passou.
 
-## site.spec.ts (16 testes)
+## site.spec.ts (24 testes)
 
 Para cada um dos 8 caminhos (`/`, `/servicos`, `/portfolio`, `/agendar`, `/sobre`, `/contato`, `/privacidade`, `/termos`), um teste confere:
 
@@ -101,7 +113,7 @@ Para cada um dos 8 caminhos (`/`, `/servicos`, `/portfolio`, `/agendar`, `/sobre
 - Nenhuma requisição vai a um endereço de terceiros.
 - Nenhum erro no console nem erro de página (pega hidratação quebrada e bloqueio da CSP).
 
-Os outros 8 testes:
+Os outros 9 testes:
 
 - Rota inexistente responde 404 com a página de erro e o layout.
 - Agendamento a partir de um horário da página inicial: o fluxo inteiro até "Pronto, Ana.", com erros de campo, cupom e resumo com o preço. Confere que nenhum dado digitado vai para `localStorage`, `sessionStorage` nem para a URL. O armazenamento não precisa estar vazio: o Vue Router grava posições de rolagem no `sessionStorage` (só caminhos de página).
@@ -111,8 +123,9 @@ Os outros 8 testes:
 - Seletor de serviço da página inicial em 320 px: os botões não quebram palavras, trocar o serviço atualiza o resumo e tocar no marcado não o desmarca.
 - Sem JavaScript, a página inicial não traz horários do dia em que o site foi gerado: o título "Horários livres" aparece, mas nenhum link "Agendar ... em ...". Garante que os horários só são calculados no navegador, com o relógio de quem visita.
 - Sem JavaScript, a página 404 chega com o conteúdo no HTML: status 404, o título "Página não encontrada" e o link "Ir para o início" dentro de `main`.
+- Confirmação com zoom de 200% e nome começando com emoji: em 320 px, com a letra em 200%, o fluxo chega a "Pronto, Ana." (o emoji do nome não entra no cumprimento) e não há rolagem horizontal.
 
-Movimento (7 testes, ver DESIGN.md › Movimento). O teste registra o `animationstart` de cada entrada, com a duração e as propriedades animadas:
+Movimento (6 testes, ver DESIGN.md › Movimento). O teste registra o `animationstart` de cada entrada, com a duração e as propriedades animadas:
 
 - Trocar de etapa anima só `opacity` e `transform`, em 250 ms, e nada anima ao abrir a página nem ao escolher dia e horário.
 - O botão tem transição sem `all` (inclui `scale`) e, pressionado, encolhe para 0,97. O mouse do Playwright não rola a página, então o teste traz o botão para a tela antes de pressioná-lo.
@@ -120,6 +133,10 @@ Movimento (7 testes, ver DESIGN.md › Movimento). O teste registra o `animation
 - Com movimento reduzido, pressionar o botão não o encolhe (`scale: 1`).
 - Menu do celular: a folha anima em 250 ms e desliza; com movimento reduzido, só faz fade. Este teste só roda no projeto `celular`, porque o botão "Menu" não existe no desktop.
 - O cartão Resumo entra com a mesma animação da etapa, uma vez, quando aparece (da etapa 1 para a 2 ele não anima de novo). Só roda no projeto `desktop`, a partir de 1024 px.
+
+Marcação (1 teste):
+
+- Rádio e caixa marcados mudam de cor. O Reka só emite `data-state=checked`; classes `data-checked:` nunca casavam e o controle marcado ficava branco.
 
 ## servidor.test.ts (5 testes)
 

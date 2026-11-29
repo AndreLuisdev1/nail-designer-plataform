@@ -308,6 +308,7 @@ Altura de 48 px (mínimo de 44 px), pílula, peso 500, rótulo com verbo ("Agend
 ### Campo de formulário
 
 - Rótulo visível sempre acima do campo (`--input-label`, 14 px, peso 500). Placeholder nunca substitui rótulo.
+- Rádio e caixa marcados: fundo gold-300 e borda gold-600, como o horário marcado (o Reka só emite `data-state=checked`; `data-checked:` não casa).
 - Altura de 48 px, raio de 12 px, borda taupe-600 (4,6:1), hover taupe-700, foco com borda taupe-800 + anel de foco.
 - Dica abaixo do rótulo (`--input-hint`) e ligada por `aria-describedby`.
 - Erro: borda red-600, mensagem red-700 abaixo do campo com ícone, `aria-invalid="true"` e foco no primeiro campo com erro ao enviar. A mensagem diz como corrigir.
@@ -516,8 +517,8 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 
 Dentro de `frontend/`:
 
-- `npm test`: 34 testes (agenda, cupom, validação, parâmetros, `cn`, servidor dos e2e e 4 de regras de movimento em `frontend/tests/movimento.test.ts`).
-- `npm run test:e2e`: gera o site e roda 23 testes no celular e no desktop (44 execuções, duas puladas: o menu só existe no celular e o resumo lateral só no desktop). As 8 páginas passam pelo axe (WCAG 2.0, 2.1 e 2.2 A/AA) sem violações, sem rolagem horizontal em 320 e 390 px, sem requisição a terceiros e sem erro no console (pega hidratação quebrada e bloqueio da CSP). Os outros testes cobrem o 404 (inclusive o conteúdo no HTML, sem JavaScript), o fluxo completo de agendamento, o passo de horários e o seletor de serviço em 320 px, URL inválida e a home sem JavaScript.
+- `npm test`: 37 testes (agenda, cupom, validação, parâmetros, `cn`, servidor dos e2e e, em `frontend/tests/`, 4 de regras de movimento e 3 de classes do Tailwind coladas).
+- `npm run test:e2e`: gera o site e roda 24 testes no celular e no desktop (48 execuções, duas puladas: o menu só existe no celular e o resumo lateral só no desktop). As 8 páginas passam pelo axe (WCAG 2.0, 2.1 e 2.2 A/AA) sem violações, sem rolagem horizontal em 320 e 390 px, sem requisição a terceiros e sem erro no console (pega hidratação quebrada e bloqueio da CSP). Os outros testes cobrem o 404 (inclusive o conteúdo no HTML, sem JavaScript), o fluxo completo de agendamento, o passo de horários e o seletor de serviço em 320 px, URL inválida e a home sem JavaScript.
 - `npm run check:contrast`: 56 pares, todos AA.
 
 Números conferidos rodando os comandos em 29/11/2026. Detalhe de cada teste em [frontend/tests/README.md](frontend/tests/README.md).

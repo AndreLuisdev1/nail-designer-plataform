@@ -16,4 +16,4 @@ A logo desta pasta foi **reconstruída** a partir da imagem do Instagram (150 px
 
 1. Substitua os SVGs **mantendo os mesmos nomes de arquivo**. O site e o demo apontam para esses nomes.
 2. Mantenha em cada SVG: `role="img"`, `<title>` e `<desc>`, nenhum `<script>`, nenhuma referência externa (fonte, imagem ou link), e o texto convertido em contorno.
-3. Se as cores mudarem, ajuste `design-system/tokens.json` e rode `npm run tokens`, `npm run theme` e `npm run check:contrast`.
+3. Se as cores mudarem, ajuste `design-system/tokens.json` e rode `npm run tokens` e `npm run check:contrast` (dentro de `frontend/`).
