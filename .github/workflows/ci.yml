@@ -40,7 +40,7 @@ jobs:
         env:
           CI: 'true'
 
-  # CD: só roda se "verificar" passar. PR gera um preview; push na main publica em produção.
+  # CD: só roda se "verificar" passar. PR gera um preview; push na main publica em produção (Cloudflare Workers).
   deploy:
     needs: verificar
     # PR vindo de fork não recebe os segredos: não tenta publicar.
@@ -68,9 +68,15 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npx nuxt prepare
       - run: npm run generate
-      - name: Publicar no Cloudflare Pages
+      # Configuração em frontend/wrangler.jsonc (Workers só com arquivos estáticos).
+      - name: Publicar no Cloudflare
         run: |
-          npx --yes wrangler@4.169.0 pages deploy .output/public \
-            --project-name=rachelferreira-nails --branch="$RAMO" --commit-dirty=true | tee deploy.log
+          if [ "$RAMO" = main ]; then
+            npx --yes wrangler@4.169.0 deploy | tee deploy.log
+          else
+            # Preview: sobe uma versão sem trocar a de produção; o alias vira parte da URL.
+            alias=$(printf '%s' "$RAMO" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g' | cut -c1-40)
+            npx --yes wrangler@4.169.0 versions upload --preview-alias "$alias" | tee deploy.log
+          fi
           echo "### Deploy ($RAMO)" >> "$GITHUB_STEP_SUMMARY"
-          grep -o 'https://[^ ]*pages.dev' deploy.log | tail -1 >> "$GITHUB_STEP_SUMMARY"
+          grep -o 'https://[^ ]*workers.dev' deploy.log | tail -1 >> "$GITHUB_STEP_SUMMARY"

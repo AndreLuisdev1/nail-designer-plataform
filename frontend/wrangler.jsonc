@@ -1,0 +1,14 @@
+// Cloudflare Workers só com arquivos estáticos (o Pages virou parte do Workers).
+// O site é o .output/public do `nuxt generate`; _headers e 404.html de lá valem como no Pages.
+{
+  "name": "rachelferreira-nails",
+  "compatibility_date": "2026-11-28",
+  "assets": {
+    "directory": ".output/public",
+    // Rota inexistente responde a 404.html mais próxima, com status 404.
+    "not_found_handling": "404-page",
+  },
+  "workers_dev": true,
+  // Cada PR ganha uma URL de preview (wrangler versions upload --preview-alias).
+  "preview_urls": true,
+}
