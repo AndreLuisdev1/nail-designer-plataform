@@ -158,3 +158,14 @@ Testes do banco Supabase local, em `supabase/tests/`. Rode dentro de `frontend/`
 - A extensão `btree_gist` está instalada.
 - Existem os tipos `status_agendamento` (com os 7 status, na ordem do ciclo), `origem_agendamento`, `origem_cliente` e `tipo_consentimento`.
 - `private.hoje()` devolve a data de São Paulo, qualquer que seja o fuso da sessão.
+
+### 020_cadastro_e_agenda.sql (46 testes)
+
+- As 9 tabelas do núcleo têm as colunas do dicionário de dados (sem as de cupom), RLS ligada e nenhuma política (nega tudo); `anon` e `authenticated` não leem nem inserem em `agendamentos`, e `service_role` lê.
+- `configuracoes` tem a linha única, com moderação prévia de feedback ligada e versão `rascunho-2026-11-28`, e não aceita `id = false`.
+- Agenda: `grupo_id`, `fim` e `fim_com_intervalo` saem do trigger; dois confirmados sobrepostos (grupos diferentes) dão `23P01`; encostar na folga de 15 min é permitido; o reagendamento pendente do mesmo grupo pode sobrepor o original; dois confirmados no mesmo grupo dão `23505`; pendente sem original e desconto maior que o preço são barrados.
+- Expediente: janelas sobrepostas no mesmo dia dão `23P01`; pausa de almoço (duas janelas) passa.
+- Celular com 9 dígitos ou com `+55` é barrado na tabela.
+- Cadastro (`ao_criar_usuario`): cria a ficha com origem `cadastro`; normaliza nome e celular; `aceite_termos` grava termos e privacidade com a versão vigente e `aceite_promocoes` grava só as promoções; metadados hostis (`admin`, `role`, nome curto, celular inválido) não derrubam o cadastro nem criam admin; login anônimo não gera ficha.
+- `ao_atualizar_email` copia o e-mail só depois de confirmado; apagar a conta anonimiza a ficha (`clientes_desvinculado`).
+- `historico_status` registra a criação e cada mudança de status, com o motivo de `app.motivo_status`; `atualizado_em` é carimbado a cada update.
