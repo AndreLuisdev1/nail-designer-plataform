@@ -1,5 +1,5 @@
 begin;
-select plan(46);
+select plan(49);
 
 -- ---------- Fixtures ----------
 insert into public.categorias_servico (nome) values ('Esmaltação');
@@ -148,10 +148,25 @@ select is((select email from public.clientes where user_id = (select id from usu
 
 -- apagar a conta anonimiza a ficha
 create temp table ficha_apagada as select id from public.clientes where user_id = (select id from usuarias where quem = 'maria');
+-- um futuro e um passado da Maria: apagar a conta cancela o futuro e não mexe no passado
+insert into public.agendamentos (id, cliente_id, servico_id, inicio, duracao_min, intervalo_min, status, origem,
+                                 preco_centavos, prazo_cancelamento_horas) values
+  ('a0000000-0000-0000-0000-0000000000f1', (select id from ficha_apagada), '5e000000-0000-0000-0000-000000000001',
+   '2030-02-04 12:00+00', 60, 15, 'confirmado', 'site', 12000, 48),
+  ('a0000000-0000-0000-0000-0000000000f2', (select id from ficha_apagada), '5e000000-0000-0000-0000-000000000001',
+   '2020-02-03 12:00+00', 60, 15, 'concluido', 'site', 12000, 48);
 delete from auth.users where id = (select id from usuarias where quem = 'maria');
 select is((select nome is null and email is null and celular is null and user_id is null and anonimizado_em is not null
   from public.clientes where id = (select id from ficha_apagada)), true,
   'apagar a conta anonimiza a ficha (FK set null)');
+select is((select status::text from public.agendamentos where id = 'a0000000-0000-0000-0000-0000000000f1'), 'cancelado',
+  'apagar a conta cancela o agendamento futuro da ficha');
+select is((select concat_ws('|', status_anterior, status_novo, motivo) from public.historico_status
+  where agendamento_id = 'a0000000-0000-0000-0000-0000000000f1' and status_anterior is not null),
+  'confirmado|cancelado|conta excluída', 'o cancelamento por conta apagada grava o motivo no histórico');
+select is((select concat_ws('|', status::text, (atualizado_em = criado_em)::text) from public.agendamentos
+  where id = 'a0000000-0000-0000-0000-0000000000f2'), 'concluido|true',
+  'o agendamento passado da conta apagada fica intacto');
 
 -- ---------- Histórico e atualizado_em ----------
 set local app.motivo_status = 'Cliente desistiu';
@@ -162,7 +177,8 @@ select is(
   'confirmado|cancelado|Cliente desistiu', 'mudar o status grava o histórico com o motivo de app.motivo_status');
 
 update public.servicos set nome = 'Gel renovado' where id = '5e000000-0000-0000-0000-000000000001';
-select is((select atualizado_em > '2000-01-01 00:00+00' from public.servicos where id = '5e000000-0000-0000-0000-000000000001'), true,
+-- o fixture grava atualizado_em = 2000-01-01; só o gatilho leva o valor para o now() da transação
+select is((select atualizado_em = now() from public.servicos where id = '5e000000-0000-0000-0000-000000000001'), true,
   'atualizado_em é carimbado a cada update');
 
 select * from finish();

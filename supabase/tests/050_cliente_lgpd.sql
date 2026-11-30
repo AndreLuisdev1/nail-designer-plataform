@@ -1,5 +1,5 @@
 begin;
-select plan(88);
+select plan(90);
 
 -- Nenhuma data é fixa: os agendamentos partem de now() e valem em qualquer dia e nos dois fusos.
 
@@ -320,7 +320,7 @@ select is(coalesce(nullif(current_setting('app.motivo_status', true), ''), 'vazi
 
 select testes.como(pg_temp.uid('ana@teste.local'));
 select is(private.meu_cliente_id(), null, 'o JWT ainda vivo da Ana já não encontra ficha');
--- conta banida: a checagem de banimento vem antes de tudo, então as quatro dão NAO_AUTENTICADA (e nenhuma recria ficha)
+-- conta banida: a checagem de banimento vem antes de tudo, então as quatro dão NAO_AUTENTICADA, e criar_agendamento também (e nenhuma recria ficha)
 select is(pg_temp.erro($q$select public.atualizar_meus_dados('Zeze Volta', '11987650001')$q$),
   'P0001|NAO_AUTENTICADA|Entre com o código enviado ao seu e-mail para continuar.', 'JWT antigo: atualizar_meus_dados dá NAO_AUTENTICADA');
 select is(pg_temp.erro($q$select public.aceitar_termos_vigentes()$q$),
@@ -330,7 +330,7 @@ select is(pg_temp.erro($q$select public.definir_consentimento_promocoes(true)$q$
 select is(pg_temp.erro($q$select public.exportar_meus_dados()$q$),
   'P0001|NAO_AUTENTICADA|Entre com o código enviado ao seu e-mail para continuar.', 'JWT antigo: exportar_meus_dados dá NAO_AUTENTICADA');
 select is(pg_temp.erro($q$select public.criar_agendamento('5e000000-0000-0000-0000-000000000001', current_date + 2, '10:00')$q$),
-  'P0001|DADOS_INCOMPLETOS|Informe nome e celular com DDD para agendar.', 'JWT antigo: criar_agendamento dá DADOS_INCOMPLETOS');
+  'P0001|NAO_AUTENTICADA|Entre com o código enviado ao seu e-mail para agendar.', 'JWT antigo: criar_agendamento dá NAO_AUTENTICADA (conta banida)');
 select testes.voltar();
 select is((select count(*) from public.clientes where user_id = current_setting('teste.ana')::uuid), 0::bigint,
   'nenhuma ficha nova com o user_id da conta anonimizada');
@@ -343,6 +343,15 @@ select is(public.anonimizar_conta(current_setting('teste.ana')::uuid), '{"caminh
 select is(public.anonimizar_conta(gen_random_uuid()), '{"caminhos_imagens": []}'::jsonb,
   'conta sem ficha devolve a mesma lista, sem erro');
 select testes.voltar();
+
+-- o Auth apaga o usuário depois da anonimização (Edge Function): nada é cancelado duas vezes
+select lives_ok($$delete from auth.users where id = current_setting('teste.ana')::uuid$$,
+  'apagar no Auth a conta já anonimizada não dá erro');
+select is(
+  (select count(*) || '|' || count(distinct agendamento_id) from public.historico_status
+   where agendamento_id in ('a0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000003')
+     and status_novo = 'cancelado'),
+  '3|3', 'anonimizar e depois apagar a conta deixa uma única linha de cancelamento por agendamento futuro');
 
 -- ---------- Privilégios ----------
 select testes.como_anon();

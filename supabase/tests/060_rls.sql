@@ -1,5 +1,5 @@
 begin;
-select plan(180);
+select plan(182);
 
 -- Nenhuma data é fixa: os agendamentos partem de now() e valem em qualquer dia e nos dois fusos.
 
@@ -383,6 +383,20 @@ select is(
         'admin_vincular_cliente', 'atualizar_meus_dados', 'criar_agendamento', 'definir_consentimento_promocoes', 'eh_admin',
         'exportar_meus_dados', 'horarios_disponiveis_impl', 'meu_cliente_id'],
   'authenticated executa só as funções de private que o site, a admin e as políticas usam');
+-- schema public: faixa_horario e faixa_horario_multirange (construtores do tipo de faixa, dono supabase_admin) saem
+-- executáveis por PUBLIC e o postgres não consegue revogá-los (o revoke é silencioso e não faz nada); por isso entram nos conjuntos
+select set_eq(
+  $q$select proname::text from pg_proc p where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'EXECUTE')
+     and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')$q$,
+  array['horarios_disponiveis', 'faixa_horario', 'faixa_horario_multirange'],
+  'anon executa em public só horarios_disponiveis e os construtores do tipo de faixa');
+select set_eq(
+  $q$select proname::text from pg_proc p where pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', oid, 'EXECUTE')
+     and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')$q$,
+  array['horarios_disponiveis', 'faixa_horario', 'faixa_horario_multirange',
+        'aceitar_termos_vigentes', 'atualizar_meus_dados', 'definir_consentimento_promocoes', 'exportar_meus_dados', 'criar_agendamento',
+        'admin_alterar_status', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento', 'admin_vincular_cliente'],
+  'authenticated executa em public só os envelopes do site e da admin, horarios_disponiveis e os construtores do tipo de faixa (anonimizar_conta fica de fora)');
 select is(
   (select array_agg(fn || '=' || has_function_privilege('anon', fn, 'EXECUTE')::int || has_function_privilege('authenticated', fn, 'EXECUTE')::int
                     || has_function_privilege('service_role', fn, 'EXECUTE')::int order by n)

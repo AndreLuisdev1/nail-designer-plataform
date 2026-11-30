@@ -1,5 +1,5 @@
 begin;
-select plan(34);
+select plan(36);
 
 -- Nenhuma data é fixa: tudo parte de testes.proxima_data (data local de São Paulo), então vale em qualquer dia e nos dois fusos.
 
@@ -17,6 +17,7 @@ select testes.criar_usuaria('incompleta@teste.local', 'Inc Teste', null);
 select testes.criar_usuaria('semficha@teste.local', 'Sem Ficha', '11987654323');
 select testes.criar_usuaria('naoconf@teste.local', 'Nao Conf', '11987654324', true, false);
 select testes.criar_usuaria('semaceite@teste.local', 'Sem Aceite', '11987654325', false);
+select testes.criar_usuaria('banida@teste.local', 'Banida Teste', '11987654327');
 delete from public.clientes where user_id = (select id from auth.users where email = 'semficha@teste.local');
 
 create function pg_temp.uid(p_email text) returns uuid language sql stable as $$
@@ -53,6 +54,17 @@ select is(pg_temp.erro('5e000000-0000-0000-0000-000000000001', testes.proxima_da
   'P0001|NAO_AUTENTICADA|Entre com o código enviado ao seu e-mail para agendar.',
   'NAO_AUTENTICADA: sessão anônima, mesmo com sub');
 select testes.voltar();
+
+-- conta banida no painel do Auth, ainda não anonimizada, com ficha completa e aceite: o JWT vivo não agenda
+update auth.users set banned_until = now() + interval '1 day' where email = 'banida@teste.local';
+select testes.como(pg_temp.uid('banida@teste.local'));
+select is(pg_temp.erro('5e000000-0000-0000-0000-000000000001', testes.proxima_data(2, 1), '10:00'),
+  'P0001|NAO_AUTENTICADA|Entre com o código enviado ao seu e-mail para agendar.',
+  'NAO_AUTENTICADA: conta banida (banned_until no futuro)');
+select testes.voltar();
+select is((select count(*) from public.agendamentos
+  where cliente_id = (select id from public.clientes where user_id = pg_temp.uid('banida@teste.local'))),
+  0::bigint, 'a conta banida não ganha agendamento');
 
 -- (2) ficha completa
 select testes.como(pg_temp.uid('incompleta@teste.local'));
