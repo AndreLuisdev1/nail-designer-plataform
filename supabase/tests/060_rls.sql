@@ -379,9 +379,10 @@ select is(
 select is(
   (select array_agg(proname::text order by proname) from pg_proc
    where pronamespace = 'private'::regnamespace and has_function_privilege('authenticated', oid, 'EXECUTE')),
-  array['aceitar_termos_vigentes', 'atualizar_meus_dados', 'criar_agendamento', 'definir_consentimento_promocoes', 'eh_admin',
+  array['aceitar_termos_vigentes', 'admin_alterar_status', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento',
+        'admin_vincular_cliente', 'atualizar_meus_dados', 'criar_agendamento', 'definir_consentimento_promocoes', 'eh_admin',
         'exportar_meus_dados', 'horarios_disponiveis_impl', 'meu_cliente_id'],
-  'authenticated executa só as funções de private que o site e as políticas usam');
+  'authenticated executa só as funções de private que o site, a admin e as políticas usam');
 select is(
   (select array_agg(fn || '=' || has_function_privilege('anon', fn, 'EXECUTE')::int || has_function_privilege('authenticated', fn, 'EXECUTE')::int
                     || has_function_privilege('service_role', fn, 'EXECUTE')::int order by n)
