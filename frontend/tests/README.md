@@ -232,3 +232,17 @@ Cobre `admin_criar_agendamento`, `admin_alterar_status`, `admin_atualizar_client
 - Privilégios: as 4 funções de `private` e os 4 envelopes só para `authenticated`; o validador interno `validar_ficha_manual` não é executável por ninguém; funções de `private` `SECURITY DEFINER` e envelopes `SECURITY INVOKER`, todos com `search_path` vazio.
 
 A suíte inteira do banco passa a ter 545 testes em 8 arquivos (`000` a `070`), todos nos dois fusos.
+
+### Concorrência (`supabase/tests/concorrencia/concorrencia.mjs`)
+
+O pgTAP roda numa sessão só, então a corrida entre duas sessões de verdade fica neste script Node: `npm run db:concorrencia`, dentro de `frontend/`. Precisa do banco local no ar (`npm run db:start`) e recusa qualquer outro destino (o host e a porta, `127.0.0.1:54322`, são fixos no código). Cria a própria massa (categoria, serviço de 60 min, expediente, contas de teste), apaga tudo no fim, mesmo quando um caso falha, e limpa sobras de uma execução que caiu. Sai com código 1 se algum caso falhar.
+
+Cada caso abre uma conexão por cliente. A sessão A chama `criar_agendamento` e segura a transação por 2 s; a B dispara 300 ms depois e tem de ficar bloqueada (o script confere que esperou pelo menos 1,2 s) até o commit de A. Cada caso usa um dia próprio, a duas semanas de hoje, e termina contando os `confirmado`.
+
+1. Mesmo horário, duas clientes: 1 confirmado; a segunda recebe `HORARIO_INDISPONIVEL` depois de esperar.
+2. Horários sobrepostos (10:00 e 10:30, serviço de 60 min): 1 confirmado e `HORARIO_INDISPONIVEL` para a segunda.
+3. Intervalo de 15 min depois do atendimento: 11:00 é recusado e 11:30 é aceito; a regra é conferida contra o que `horarios_disponiveis` lista, não suposta.
+4. `INSERT` direto, sem a RPC e sem o advisory lock: a segunda sessão espera a primeira e leva `23P01` da `EXCLUDE`; 1 confirmado. Prova que as duas barreiras (lock e constraint) valem cada uma sozinha.
+5. Mesma cliente pede dois horários livres diferentes em paralelo, com `max_agendamentos_futuros - 1` já marcados: um passa e o outro recebe `LIMITE_AGENDAMENTOS`; a cliente fecha com exatamente o limite.
+
+Para ver o teste falhar: apague a constraint (`alter table public.agendamentos drop constraint agendamentos_sem_sobreposicao`) no banco local e rode de novo; o caso 4 passa a dar 2 confirmados e os casos 1, 2, 3 e 5 seguem passando graças ao advisory lock. Depois `npm run db:reset`.

@@ -18,7 +18,8 @@
     "test:e2e": "playwright test",
     "db:start": "supabase --workdir .. start",
     "db:reset": "node scripts/db-test.mjs --reset",
-    "db:test": "node scripts/db-test.mjs"
+    "db:test": "node scripts/db-test.mjs",
+    "db:concorrencia": "node ../supabase/tests/concorrencia/concorrencia.mjs"
   },
   "dependencies": {
     "@internationalized/date": "^3.12.4",
