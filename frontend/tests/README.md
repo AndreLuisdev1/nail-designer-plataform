@@ -183,3 +183,14 @@ Cobre `public.horarios_disponiveis`, com a data de cada caso calculada a partir 
 - Horizonte: `ultimo_dia_aberto` conta dias corridos com hoje; `p_ate` além dele e `p_de` no passado são cortados; intervalo invertido ou todo fora do horizonte devolve 0 linhas.
 - A hora vem como `HH:MM` e `inicio` é o instante da hora local de São Paulo; a lista é idêntica com a sessão em UTC e em Pacific/Kiritimati.
 - Privilégios: `anon` e `authenticated` executam só o envelope público (que é `SECURITY INVOKER`); `slots_livres` e `ultimo_dia_aberto` não são executáveis por eles e ninguém tem `CREATE` em `private`; como `anon` e como `authenticated` a lista sai, mas a função interna e `agendamentos` dão "permissão negada"; o retorno é só `data`, `hora` e `inicio`.
+
+### 040_agendar.sql (34 testes)
+
+Cobre `public.criar_agendamento(servico, data, hora)`, sempre com datas calculadas a partir de hoje. Cada erro é `P0001`, com o código na `message` e a frase para a cliente no `detail`, e os dois são conferidos por inteiro.
+
+- Os passos valem na ordem: `NAO_AUTENTICADA` (JWT sem `sub` e sessão anônima), `DADOS_INCOMPLETOS` (sem celular e sem ficha), `EMAIL_NAO_CONFIRMADO`, `ACEITE_PENDENTE` (nunca aceitou, termos antigos, privacidade antiga), `SERVICO_INDISPONIVEL` (inativo e inexistente), `LIMITE_AGENDAMENTOS` (o `N` do detalhe vem de `max_agendamentos_futuros`; o limite vem antes do horário) e `HORARIO_INDISPONIVEL`.
+- `HORARIO_INDISPONIVEL` também cobre hora com segundos, fora da grade de 30 min, fora do expediente, data no passado e data além do horizonte; uma segunda pessoa não leva o horário já reservado nem um que o sobreponha; cancelar o agendamento libera o horário.
+- Sucesso: nasce `confirmado`, origem `site`, com preço, duração, intervalo e prazo de 48 h copiados; o instante é a hora local de São Paulo e `criado_por` é quem chamou. Mudar o preço do serviço depois não muda o agendamento feito.
+- `grupo_id` não muda em `UPDATE` (migração `0650`).
+- Privilégios: só `authenticated` executa `criar_agendamento` (envelope `SECURITY INVOKER` e função em `private`) e `meu_cliente_id`; `anon` recebe `42501`. `meu_cliente_id` devolve a ficha de quem chama.
+- Os helpers `testes.*` são executáveis por `anon` e `authenticated`, então `testes.voltar()` funciona com o papel trocado.

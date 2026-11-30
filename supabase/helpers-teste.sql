@@ -4,6 +4,8 @@ drop schema if exists testes cascade;
 create schema testes;
 -- os testes trocam de papel (authenticated, anon, service_role) e ainda precisam chamar os helpers
 grant usage on schema testes to anon, authenticated, service_role;
+-- idem para as funções: toda função criada daqui em diante no schema testes já nasce executável pelos três papéis
+alter default privileges in schema testes grant execute on functions to anon, authenticated, service_role;
 
 create function testes.criar_usuaria(
   p_email text,
