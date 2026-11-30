@@ -119,7 +119,10 @@ begin
        or (v_ag.status = 'concluido' and p_status in ('faltou', 'confirmado'))
        or (v_ag.status = 'faltou' and p_status in ('concluido', 'confirmado'))
        or (v_ag.status = 'cancelado' and p_status = 'confirmado'), false)
-     or (p_status in ('concluido', 'faltou') and now() < v_ag.inicio) then
+     or (p_status in ('concluido', 'faltou') and now() < v_ag.inicio)
+     -- conta excluída (RF-16): reativar traria de volta um horário sem dono; cancelar e fechar o atendimento continuam valendo
+     or (p_status = 'confirmado'
+         and exists (select 1 from public.clientes c where c.id = v_ag.cliente_id and c.anonimizado_em is not null)) then
     raise exception using errcode = 'P0001', message = 'TRANSICAO_INVALIDA', detail = 'Esse status não pode ser escolhido agora.';
   end if;
 

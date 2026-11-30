@@ -1,5 +1,5 @@
 begin;
-select plan(141);
+select plan(150);
 
 -- Nenhuma data é fixa: futuras saem de testes.proxima_data, passadas de pg_temp.passado (hoje em São Paulo menos N dias),
 -- então tudo vale em qualquer dia e nos dois fusos do banco.
@@ -30,6 +30,21 @@ select set_config('teste.bia_cli', (select id::text from public.clientes where u
 -- Zoe excluiu a conta: ficha anonimizada
 select private.anonimizar_conta(pg_temp.uid('zoe@teste.local'));
 select set_config('teste.zoe_cli', (select id::text from public.clientes where anonimizado_em is not null), true);
+
+-- Lia excluiu a conta (anonimizar_conta, como service_role): o futuro dela foi cancelado; o passado continua confirmado
+select testes.criar_usuaria('lia@teste.local', 'Lia Teste', '11987654324');
+insert into public.agendamentos (id, cliente_id, servico_id, inicio, duracao_min, intervalo_min, origem, preco_centavos, prazo_cancelamento_horas)
+select v.id, (select id from public.clientes where user_id = pg_temp.uid('lia@teste.local')), '5e000000-0000-0000-0000-000000000001',
+       v.inicio, 60, 15, 'site', 12000, 48
+from (values
+  ('11a00000-0000-0000-0000-000000000001'::uuid, (testes.proxima_data(1, 2) + time '09:00') at time zone 'America/Sao_Paulo'),
+  ('11a00000-0000-0000-0000-000000000002', ((now() at time zone 'America/Sao_Paulo')::date - 15 + time '09:00') at time zone 'America/Sao_Paulo'),
+  ('11a00000-0000-0000-0000-000000000003', ((now() at time zone 'America/Sao_Paulo')::date - 15 + time '11:00') at time zone 'America/Sao_Paulo')
+) v(id, inicio);
+select set_config('teste.lia', pg_temp.uid('lia@teste.local')::text, true);
+select testes.como_servico();
+select public.anonimizar_conta(current_setting('teste.lia')::uuid);
+select testes.voltar();
 
 -- bloqueio de um dia inteiro (a admin pode agendar nele)
 insert into public.bloqueios (inicio, fim, motivo)
@@ -290,6 +305,23 @@ select is(pg_temp.erro($q$select pg_temp.alt('aa000000-0000-0000-0000-0000000000
   'P0001|AGENDAMENTO_NAO_ENCONTRADO|Não encontramos esse agendamento.', 'agendamento que não existe');
 select is(pg_temp.erro($q$select public.admin_alterar_status(null, 'cancelado')$q$),
   'P0001|AGENDAMENTO_NAO_ENCONTRADO|Não encontramos esse agendamento.', 'id nulo');
+
+-- ficha anonimizada (conta excluída): nada volta a confirmado; cancelar e fechar o atendimento continuam valendo
+select is(pg_temp.hist('11a00000-0000-0000-0000-000000000001'), '->confirmado|~;confirmado>cancelado|conta excluída',
+  'anonimizar_conta cancelou o futuro da Lia com o motivo "conta excluída"');
+select is(pg_temp.erro($q$select pg_temp.alt('11a00000-0000-0000-0000-000000000001', 'confirmado')$q$), 'P0001|TRANSICAO_INVALIDA|Esse status não pode ser escolhido agora.',
+  'ficha anonimizada: cancelado para confirmado dá TRANSICAO_INVALIDA');
+select is((select status::text from public.agendamentos where id = '11a00000-0000-0000-0000-000000000001'), 'cancelado',
+  'ficha anonimizada: o agendamento continua cancelado');
+select is(pg_temp.hist('11a00000-0000-0000-0000-000000000001'), '->confirmado|~;confirmado>cancelado|conta excluída',
+  'ficha anonimizada: a recusa não deixa linha no histórico');
+select is(pg_temp.alt('11a00000-0000-0000-0000-000000000002', 'faltou'), 'faltou', 'ficha anonimizada: o passado ainda vira faltou');
+select is(pg_temp.alt('11a00000-0000-0000-0000-000000000002', 'concluido'), 'concluido', 'ficha anonimizada: e depois concluido');
+select is(pg_temp.erro($q$select pg_temp.alt('11a00000-0000-0000-0000-000000000002', 'confirmado')$q$), 'P0001|TRANSICAO_INVALIDA|Esse status não pode ser escolhido agora.',
+  'ficha anonimizada: concluido para confirmado dá TRANSICAO_INVALIDA');
+select is((select status::text from public.agendamentos where id = '11a00000-0000-0000-0000-000000000002'), 'concluido',
+  'ficha anonimizada: o agendamento continua concluido');
+select is(pg_temp.alt('11a00000-0000-0000-0000-000000000003', 'cancelado'), 'cancelado', 'ficha anonimizada: o passado ainda pode ser cancelado');
 
 -- cancelado volta a confirmado só se o horário continua livre
 select set_config('teste.ax', pg_temp.nova(pg_temp.passado(9), '09:00', p_cliente => current_setting('teste.ana_cli')::uuid)::text, true);
