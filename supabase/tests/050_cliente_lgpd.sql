@@ -334,8 +334,8 @@ select is(pg_temp.erro($q$select public.criar_agendamento('5e000000-0000-0000-00
 select testes.voltar();
 select is((select count(*) from public.clientes where user_id = current_setting('teste.ana')::uuid), 0::bigint,
   'nenhuma ficha nova com o user_id da conta anonimizada');
-select is((select banned_until = 'infinity' from auth.users where id = current_setting('teste.ana')::uuid), true,
-  'anonimizar_conta bane a conta no Auth');
+select is((select banned_until > now() + interval '50 years' and banned_until < 'infinity'::timestamptz from auth.users where id = current_setting('teste.ana')::uuid), true,
+  'anonimizar_conta bane a conta no Auth, com data futura finita');
 
 select testes.como_servico();
 select is(public.anonimizar_conta(current_setting('teste.ana')::uuid), '{"caminhos_imagens": []}'::jsonb,

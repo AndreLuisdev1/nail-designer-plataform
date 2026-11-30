@@ -127,7 +127,10 @@ begin
     where id = v_cliente;
   end if;
   -- bane a conta: o JWT ainda vivo não recria ficha nem dados enquanto o Auth não apaga o usuário
-  update auth.users set banned_until = 'infinity' where id = p_user_id;
+  -- data finita de propósito: o GoTrue falha ao ler 'infinity' (500 em GET e DELETE do usuário)
+  if p_user_id is not null then
+    update auth.users set banned_until = now() + interval '100 years' where id = p_user_id;
+  end if;
   return jsonb_build_object('caminhos_imagens', '[]'::jsonb);
 end $$;
 
