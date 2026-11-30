@@ -17,7 +17,8 @@
     "check:tokens": "node scripts/check-tokens.mjs",
     "test:e2e": "playwright test",
     "db:start": "supabase --workdir .. start",
-    "db:reset": "node scripts/db-test.mjs --reset",
+    "db:reset": "node scripts/db-test.mjs --reset --seed",
+    "db:reset:vazio": "node scripts/db-test.mjs --reset",
     "db:test": "node scripts/db-test.mjs",
     "db:concorrencia": "node ../supabase/tests/concorrencia/concorrencia.mjs"
   },

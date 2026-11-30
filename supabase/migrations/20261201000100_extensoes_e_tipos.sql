@@ -1,4 +1,5 @@
--- sem USAGE para anon/authenticated: o que a API expuser fica em public
+-- USAGE em private: só anon e authenticated (para atravessar até horarios_disponiveis_impl) e service_role (anonimizar_conta); nunca CREATE.
+-- Quem tem USAGE só executa as funções que receberam EXECUTE explícito, uma a uma; o resto de private segue fechado.
 create schema if not exists private;
 
 -- Nada nasce aberto: objetos novos de public e private não herdam privilégio para anon e authenticated

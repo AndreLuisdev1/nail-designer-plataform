@@ -150,11 +150,23 @@ Testam o servidor dos e2e (`tests/e2e/servidor.mjs`).
 
 ## Banco (pgTAP)
 
-Testes do banco Supabase local, em `supabase/tests/`. Rode dentro de `frontend/`: `npm run db:test -- ../supabase/tests/<arquivo>.sql`. O comando recria o banco, aplica as migrações e roda o arquivo duas vezes, com o fuso do banco em UTC e em `Pacific/Kiritimati`.
+Testes do banco Supabase local: 8 arquivos pgTAP em `supabase/tests/` (545 testes) e um script de concorrência. Precisam do Docker Desktop e do banco no ar (`npm run db:start`). Rode dentro de `frontend/`:
+
+- `npm run db:test`: recria o banco, aplica as migrações e roda os 8 arquivos duas vezes, com o fuso do banco em UTC e em `Pacific/Kiritimati`. Para rodar só um arquivo: `npm run db:test -- ../supabase/tests/<arquivo>.sql`.
+- `npm run db:concorrencia`: a corrida entre sessões (seção no fim).
+- `npm run db:reset`: recria o banco com os dados de exemplo de `supabase/seed.sql` (6 serviços, 3 categorias, 9 janelas de expediente), para desenvolver o site. `npm run db:reset:vazio`: recria sem o seed.
+
+O `db:test` sempre recria o banco **sem** o seed: cada arquivo cria o próprio catálogo e expediente, e o seed colidiria com eles (por exemplo, janelas de expediente que se sobrepõem). Por isso o `db:concorrencia` também exige o expediente vazio: rode `npm run db:reset:vazio` ou `npm run db:test` antes. O schema `testes` (`supabase/helpers-teste.sql`) é reaplicado depois de cada reset e só existe no banco local.
+
+No CI, o job `banco` (`.github/workflows/ci.yml`) sobe só o Postgres e o Auth e roda os dois comandos; não é verificação obrigatória da `main`.
+
+### 000_ambiente.sql (2 testes)
+
+- O pgTAP roda no Supabase local e o schema dos helpers (`testes`) existe.
 
 ### 010_estrutura.sql (9 testes)
 
-- O schema `private` existe e `anon` não tem `CREATE` nele (o `USAGE` vem na migração de horários).
+- O schema `private` existe e `anon` não tem `CREATE` nele (o `USAGE` vem na migração de horários, para `anon` e `authenticated`, e na do cliente, para `service_role`).
 - A extensão `btree_gist` está instalada.
 - Existem os tipos `status_agendamento` (com os 7 status, na ordem do ciclo), `origem_agendamento`, `origem_cliente` e `tipo_consentimento`.
 - `private.hoje()` devolve a data de São Paulo, qualquer que seja o fuso da sessão.
@@ -231,11 +243,11 @@ Cobre `admin_criar_agendamento`, `admin_alterar_status`, `admin_atualizar_client
 - Fichas: `admin_atualizar_cliente_manual` limpa campos com `NULL`, recusa ficha com conta (`FICHA_COM_CONTA`), inexistente ou anonimizada e dados inválidos sem mexer na ficha. `admin_vincular_cliente` move os 2 agendamentos para a conta e a ficha manual some, sem tocar no histórico nem em outra ficha; manual com manual, conta com conta, ordem trocada, a mesma ficha e destino anonimizado dão `FICHA_INVALIDA`, id inexistente ou nulo dá `CLIENTE_NAO_ENCONTRADO`, e nada é movido nas recusas.
 - Privilégios: as 4 funções de `private` e os 4 envelopes só para `authenticated`; o validador interno `validar_ficha_manual` não é executável por ninguém; funções de `private` `SECURITY DEFINER` e envelopes `SECURITY INVOKER`, todos com `search_path` vazio.
 
-A suíte inteira do banco passa a ter 545 testes em 8 arquivos (`000` a `070`), todos nos dois fusos.
+Somando: 2 + 9 + 46 + 36 + 34 + 88 + 180 + 150 = 545 testes em 8 arquivos (`000` a `070`), todos nos dois fusos.
 
 ### Concorrência (`supabase/tests/concorrencia/concorrencia.mjs`)
 
-O pgTAP roda numa sessão só, então a corrida entre duas sessões de verdade fica neste script Node: `npm run db:concorrencia`, dentro de `frontend/`. Precisa do banco local no ar (`npm run db:start`) e recusa qualquer outro destino (o host e a porta, `127.0.0.1:54322`, são fixos no código). Cria a própria massa (categoria, serviço de 60 min, expediente, contas de teste), apaga tudo no fim, mesmo quando um caso falha, e limpa sobras de uma execução que caiu. Sai com código 1 se algum caso falhar.
+O pgTAP roda numa sessão só, então a corrida entre duas sessões de verdade fica neste script Node: `npm run db:concorrencia`, dentro de `frontend/`. Precisa do banco local no ar (`npm run db:start`), sem seed e sem expediente (aborta com a mensagem "rode `npm run db:reset:vazio`" se houver), e recusa qualquer outro destino (o host e a porta, `127.0.0.1:54322`, são fixos no código). Cria a própria massa (categoria, serviço de 60 min, expediente, contas de teste), apaga tudo no fim, mesmo quando um caso falha, e limpa sobras de uma execução que caiu. Sai com código 1 se algum caso falhar.
 
 Cada caso abre uma conexão por cliente. A sessão A chama `criar_agendamento` e segura a transação por 2 s; a B dispara 300 ms depois e tem de ficar bloqueada (o script confere que esperou pelo menos 1,2 s) até o commit de A. Cada caso usa um dia próprio, a duas semanas de hoje, e termina contando os `confirmado`.
 
@@ -245,4 +257,4 @@ Cada caso abre uma conexão por cliente. A sessão A chama `criar_agendamento` e
 4. `INSERT` direto, sem a RPC e sem o advisory lock: a segunda sessão espera a primeira e leva `23P01` da `EXCLUDE`; 1 confirmado. Prova que as duas barreiras (lock e constraint) valem cada uma sozinha.
 5. Mesma cliente pede dois horários livres diferentes em paralelo, com `max_agendamentos_futuros - 1` já marcados: um passa e o outro recebe `LIMITE_AGENDAMENTOS`; a cliente fecha com exatamente o limite.
 
-Para ver o teste falhar: apague a constraint (`alter table public.agendamentos drop constraint agendamentos_sem_sobreposicao`) no banco local e rode de novo; o caso 4 passa a dar 2 confirmados e os casos 1, 2, 3 e 5 seguem passando graças ao advisory lock. Depois `npm run db:reset`.
+Para ver o teste falhar: apague a constraint (`alter table public.agendamentos drop constraint agendamentos_sem_sobreposicao`) no banco local e rode de novo; o caso 4 passa a dar 2 confirmados e os casos 1, 2, 3 e 5 seguem passando graças ao advisory lock. Depois `npm run db:reset:vazio`.

@@ -148,7 +148,7 @@ async function main() {
     await limpar() // sobras de uma execução que caiu no meio
     const { rows: sobra } = await adm.query('select count(*)::int as n from public.expediente')
     if (sobra[0].n > 0) {
-      throw new Error('O banco local já tem expediente que não é deste script; rode `npm run db:reset` e tente de novo.')
+      throw new Error('O banco local já tem expediente que não é deste script; rode `npm run db:reset:vazio` e tente de novo.')
     }
 
     const { rows: cat } = await adm.query('insert into public.categorias_servico (nome) values ($1) returning id', [MARCA_CATEGORIA])
