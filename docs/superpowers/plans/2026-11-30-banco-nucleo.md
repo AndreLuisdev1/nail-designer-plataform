@@ -49,7 +49,7 @@ Fora deste plano, por serem outros subsistemas: o front da cliente (login por c�
 ### Task 1: Ambiente local, esqueleto e primeiro teste
 
 **Files:**
-- Create: `supabase/config.toml` (pelo `supabase init`, depois editado), `supabase/helpers-teste.sql`, `supabase/tests/010_estrutura.sql`
+- Create: `supabase/config.toml` (pelo `supabase init`, depois editado), `supabase/helpers-teste.sql`, `supabase/tests/000_ambiente.sql`
 - Create: `frontend/scripts/db-test.mjs`
 - Modify: `frontend/package.json` (scripts `db:start`, `db:reset`, `db:test`; devDependencies `supabase` e `pg`)
 
@@ -57,13 +57,13 @@ Fora deste plano, por serem outros subsistemas: o front da cliente (login por c�
 
 **Interfaces:**
 - Produces: `npm run db:start`, `npm run db:reset` (recria o banco com migrações e `seed.sql` e reaplica `helpers-teste.sql`) e `npm run db:test [-- <arquivo.sql>]` (faz `db:reset`, depois roda `supabase test db` com `alter database postgres set timezone` em `UTC` e em `Pacific/Kiritimati`, e devolve o código de saída diferente de zero se qualquer uma falhar).
-- Produces, em `supabase/helpers-teste.sql` (schema `testes`, só local): `testes.criar_usuaria(p_email text, p_nome text, p_celular text) returns uuid` (insere em `auth.users` com e-mail confirmado e metadados de cadastro); `testes.como(p_uid uuid, p_aal text default 'aal1') returns void` (faz `set local role authenticated` e grava `request.jwt.claims` com `sub` e `aal`); `testes.como_anon() returns void`; `testes.como_servico() returns void` (`service_role`); `testes.voltar() returns void` (`reset role`); `testes.proxima_data(p_dia_semana int, p_semanas int default 1) returns date` (data local de São Paulo, daquele dia da semana, a pelo menos `p_semanas` semanas de hoje); `testes.promover_admin(p_uid uuid) returns void`.
+- Produces, em `supabase/helpers-teste.sql` (schema `testes`, só local): `testes.criar_usuaria(p_email text, p_nome text, p_celular text, p_aceita_termos boolean default true, p_confirmada boolean default true, p_metadados jsonb default null) returns uuid` (insere em `auth.users`; `p_confirmada` controla `email_confirmed_at`; os metadados de cadastro são `{nome, celular, aceite_termos}` e `p_metadados`, se informado, os substitui por inteiro); `testes.como(p_uid uuid, p_aal text default 'aal1') returns void` (faz `set local role authenticated` e grava `request.jwt.claims` com `sub` e `aal`); `testes.como_anon() returns void`; `testes.como_servico() returns void` (`service_role`); `testes.voltar() returns void` (`reset role`); `testes.proxima_data(p_dia_semana int, p_semanas int default 1) returns date` (data local de São Paulo, daquele dia da semana, a pelo menos `p_semanas` semanas de hoje); `testes.promover_admin(p_uid uuid) returns void`.
 
-- [ ] **Step 1: Escrever o teste.** `supabase/tests/010_estrutura.sql` com `plan(3)`: `has_schema('private')`, `has_extension('btree_gist')`, `schema_privilege_is('private', 'anon', 'CREATE', false)`. Ainda não há migração, então os três falham.
+- [ ] **Step 1: Escrever o teste.** `supabase/tests/000_ambiente.sql` com `plan(2)`: `pass('o pgTAP roda no Supabase local')` e `has_schema('testes')` (o schema dos helpers; antes de existir o `helpers-teste.sql`, o segundo falha).
 - [ ] **Step 2: Subir o ambiente.** `npx supabase init` na raiz (cria `supabase/`), instalar `supabase` e `pg` como devDependencies de `frontend/`, escrever os scripts. Rodar `npm run db:start` e confirmar que `npx supabase --workdir .. status` mostra a API e o banco no ar.
-- [ ] **Step 3: Rodar o teste e ver falhar.** Run: `npm run db:test -- ../supabase/tests/010_estrutura.sql`. Expected: 3 testes falhando nas duas execuções de fuso, código de saída 1.
-- [ ] **Step 4: Ajustar `supabase/config.toml`.** `[api] schemas = ["public"]`; `[auth] enable_signup = true`, `enable_anonymous_sign_ins = false`; `[auth.email] enable_confirmations = true`, `otp_length = 6`, `otp_expiry = 600`; `[auth.mfa.totp] enroll_enabled = true`, `verify_enabled = true`; `[realtime] enabled = false`. Escrever o `helpers-teste.sql` (assinaturas acima) e o `db-test.mjs`.
-- [ ] **Step 5: Commit.** `chore(banco): inicia o Supabase local e a rotina de testes`. Os 3 testes ainda falham: isso é esperado e passa na tarefa 2.
+- [ ] **Step 3: Rodar o teste e ver falhar.** Run: `npm run db:test -- ../supabase/tests/010_estrutura.sql`. Expected: `has_schema('testes')` falhando (os helpers ainda não existem) e código de saída 1.
+- [ ] **Step 4: Ajustar `supabase/config.toml`.** `[api] schemas = ["public"]`; `[auth] enable_signup = true`, `enable_anonymous_sign_ins = false`; `[auth.email] enable_confirmations = true`, `otp_length = 6`, `otp_expiry = 600`; `[auth.mfa.totp] enroll_enabled = true`, `verify_enabled = true`; `[realtime] enabled = false`. Escrever o `helpers-teste.sql` (assinaturas acima) e o `db-test.mjs`. Rodar `npm run db:test` de novo. Expected: 2 testes passando nas duas execuções de fuso.
+- [ ] **Step 5: Commit.** `chore(banco): inicia o Supabase local e a rotina de testes`. Os testes passam.
 
 ---
 
@@ -71,12 +71,12 @@ Fora deste plano, por serem outros subsistemas: o front da cliente (login por c�
 
 **Files:**
 - Create: `supabase/migrations/20261201000100_extensoes_e_tipos.sql`
-- Test: `supabase/tests/010_estrutura.sql` (acrescentar)
+- Test: `supabase/tests/010_estrutura.sql` (criar)
 
 **Interfaces:**
 - Produces: extensão `btree_gist`; schema `private` (sem `USAGE` para `anon`/`authenticated` por padrão; as tarefas seguintes concedem o que precisarem); enums `status_agendamento` (`confirmado`, `reagendamento_pendente`, `concluido`, `faltou`, `cancelado`, `reagendado`, `recusado`), `origem_agendamento` (`site`, `manual`), `origem_cliente` (`cadastro`, `manual`), `tipo_consentimento` (`termos_uso`, `politica_privacidade`, `promocoes_email`); tipo range `faixa_horario` sobre `time`; `private.fuso() returns text` (`'America/Sao_Paulo'`), `private.hoje() returns date` (hoje no fuso), `private.chave_agenda() returns bigint` (constante usada pelo advisory lock).
 
-- [ ] **Step 1: Teste.** Em `010_estrutura.sql`, `plan(9)`: os 3 anteriores mais `has_type` dos 4 enums, `enum_has_labels('status_agendamento', array[...7 valores na ordem acima])` e `is(private.hoje(), (now() at time zone 'America/Sao_Paulo')::date)`.
+- [ ] **Step 1: Teste.** `010_estrutura.sql`, `plan(9)`: `has_schema('private')`, `has_extension('btree_gist')`, `schema_privilege_is('private', 'anon', 'CREATE', false)`, `has_type` dos 4 enums, `enum_has_labels('status_agendamento', array[...7 valores na ordem acima])` e `is(private.hoje(), (now() at time zone 'America/Sao_Paulo')::date)`.
 - [ ] **Step 2: Rodar e ver falhar.** `npm run db:test -- ../supabase/tests/010_estrutura.sql`. Expected: falha.
 - [ ] **Step 3: Escrever a migração** com `alter default privileges ... revoke all on tables, sequences, functions from anon, authenticated` (como `postgres`) e as definições acima.
 - [ ] **Step 4: Rodar.** Expected: 9 testes passando nas duas execuções de fuso.
@@ -92,7 +92,7 @@ Fora deste plano, por serem outros subsistemas: o front da cliente (login por c�
 
 **Interfaces:**
 - Consumes: tipos e funções da tarefa 2.
-- Produces: as tabelas do escopo, **exatamente** como o Apêndice A do spec (colunas, tipos, padrões, `check`s, FKs e comentários), exceto as colunas de cupom em `agendamentos`; `configuracoes` com a linha única já inserida na própria migração (com `max_tentativas_cupom_hora` e `moderacao_previa_feedback = true`, esta última por decisão de 30/11, e sem efeito até as fatias de cupom e feedback). A `EXCLUDE agendamentos_sem_sobreposicao`, os únicos parciais (um `confirmado` e um `reagendamento_pendente` por `grupo_id`) e os índices da seção 19. Triggers: `agendamentos_derivados` (BEFORE: `grupo_id` padrão = `id`; `fim = inicio + duracao_min`; `fim_com_intervalo = fim + intervalo_min`), `agendamentos_historico` (AFTER: linha em `historico_status`, motivo vindo de `app.motivo_status`), `*_atualizado_em`, `ao_criar_usuario` e `ao_atualizar_email` em `auth.users`, `clientes_desvinculado`.
+- Produces: as tabelas do escopo, **exatamente** como o Apêndice A do spec (colunas, tipos, padrões, `check`s, FKs e comentários), exceto as colunas de cupom em `agendamentos`; `alter table ... enable row level security` em todas elas, **sem política nenhuma** (nega tudo; as políticas vêm na tarefa 7, e assim nunca existe tabela de `public` sem RLS); `configuracoes` com a linha única já inserida na própria migração (com `max_tentativas_cupom_hora` e `moderacao_previa_feedback = true`, esta última por decisão de 30/11, e sem efeito até as fatias de cupom e feedback). A `EXCLUDE agendamentos_sem_sobreposicao`, os únicos parciais (um `confirmado` e um `reagendamento_pendente` por `grupo_id`) e os índices da seção 19. Triggers: `agendamentos_derivados` (BEFORE: `grupo_id` padrão = `id`; `fim = inicio + duracao_min`; `fim_com_intervalo = fim + intervalo_min`), `agendamentos_historico` (AFTER: linha em `historico_status`, motivo vindo de `app.motivo_status`), `*_atualizado_em`, `ao_criar_usuario` e `ao_atualizar_email` em `auth.users`, `clientes_desvinculado`.
 - `ao_criar_usuario` lê `raw_user_meta_data` saneado: só as chaves `nome` e `celular`; `nome` cortado em 80 caracteres e descartado se tiver menos de 2; `celular` normalizado e descartado se não casar com a regra; ignora login anônimo; **nunca** levanta exceção. Os aceites (`aceite_termos`, `aceite_promocoes`) gravam em `consentimentos` com a versão vigente. O papel e a flag de admin nunca vêm dos metadados.
 
 - [ ] **Step 1: Teste.** `020_cadastro_e_agenda.sql`, com `plan(n)` igual ao número de asserções abaixo:
@@ -100,7 +100,7 @@ Fora deste plano, por serem outros subsistemas: o front da cliente (login por c�
   - `throws_ok` de dois `confirmado` no mesmo grupo (`23505`).
   - `throws_ok` de duas janelas de expediente sobrepostas no mesmo dia (`23P01`); `lives_ok` de pausa de almoço (duas janelas).
   - `throws_ok` de celular com 9 dígitos e de celular com `+55`; `throws_ok` de `valor_final` maior que `preco` (desconto > preço).
-  - Cadastro: criar usuária com `testes.criar_usuaria` gera 1 linha em `clientes` com `origem = 'cadastro'`; criar com metadados `{"nome":"A","celular":"123","admin":true,"role":"service_role","aceite_termos":true}` não levanta erro, deixa `nome`/`celular` nulos e não cria linha em `private.admins` (Review Focus 2); `aceite_termos` grava 2 linhas em `consentimentos` (`termos_uso` e `politica_privacidade`, com `versao_documento = 'rascunho-2026-11-28'`).
+  - Cadastro: criar usuária com `testes.criar_usuaria` gera 1 linha em `clientes` com `origem = 'cadastro'`; criar (com `p_metadados`) com `{"nome":"A","celular":"123","admin":true,"role":"service_role","aceite_termos":true}` não levanta erro, deixa `nome`/`celular` nulos e não cria linha em `private.admins` (Review Focus 2); `aceite_termos` grava 2 linhas em `consentimentos` (`termos_uso` e `politica_privacidade`, com `versao_documento = 'rascunho-2026-11-28'`).
   - `historico_status` ganha uma linha ao mudar o status.
 - [ ] **Step 2: Rodar e ver falhar.** `npm run db:test -- ../supabase/tests/020_cadastro_e_agenda.sql`. Expected: falha (tabelas não existem).
 - [ ] **Step 3: Escrever as três migrações.** `timestamptz + interval` é `STABLE`, por isso `fim` e `fim_com_intervalo` são preenchidos por trigger e não por coluna gerada; `valor_final_centavos` é coluna gerada. O primeiro nome (`private.primeiro_nome(text)`, só para a fatia de feedback) fica de fora.
@@ -152,7 +152,7 @@ Fora deste plano, por serem outros subsistemas: o front da cliente (login por c�
 | `LIMITE_AGENDAMENTOS` | Você já tem `N` horários marcados. Fale com a Rachel para marcar mais. (`N` = `max_agendamentos_futuros`) |
 | `HORARIO_INDISPONIVEL` | Esse horário acabou de ser reservado. Escolha outro abaixo. |
 
-- [ ] **Step 1: Teste.** `040_agendar.sql`, com `plan(n)` igual ao número de asserções: um `throws_ok` por linha da tabela (com `message` e `detail` exatos); hora com segundos e hora fora da grade de 30 min dão `HORARIO_INDISPONIVEL`; data fora do horizonte também; sucesso devolve `status = 'confirmado'`, `preco_centavos` igual ao do serviço e `prazo_cancelamento_horas = 48`; mudar o preço do serviço depois não muda o agendamento já feito; `anon` chamando a função recebe `42501`.
+- [ ] **Step 1: Teste.** `040_agendar.sql`, com `plan(n)` igual ao número de asserções: um `throws_ok` por linha da tabela (com `message` e `detail` exatos); hora com segundos e hora fora da grade de 30 min dão `HORARIO_INDISPONIVEL`; data fora do horizonte também; sucesso devolve `status = 'confirmado'`, `preco_centavos` igual ao do serviço e `prazo_cancelamento_horas = 48`; mudar o preço do serviço depois não muda o agendamento já feito; `anon` chamando a função recebe `42501`. `NAO_AUTENTICADA` é testado como `authenticated` com `request.jwt.claims = '{"role":"authenticated"}'` (sem `sub`), montado no próprio teste.
 - [ ] **Step 2: Rodar e ver falhar.** `npm run db:test -- ../supabase/tests/040_agendar.sql`. Expected: falha.
 - [ ] **Step 3: Implementar** `meu_cliente_id`, `criar_agendamento` em `private` e o envelope em `public`.
 - [ ] **Step 4: Rodar.** Expected: passam nas duas execuções.
