@@ -150,7 +150,7 @@ Testam o servidor dos e2e (`tests/e2e/servidor.mjs`).
 
 ## Banco (pgTAP)
 
-Testes do banco Supabase local: 8 arquivos pgTAP em `supabase/tests/` (545 testes) e um script de concorrência. Precisam do Docker Desktop e do banco no ar (`npm run db:start`). Rode dentro de `frontend/`:
+Testes do banco Supabase local: 8 arquivos pgTAP em `supabase/tests/` (554 testes) e um script de concorrência. Precisam do Docker Desktop e do banco no ar (`npm run db:start`). Rode dentro de `frontend/`:
 
 - `npm run db:test`: recria o banco, aplica as migrações e roda os 8 arquivos duas vezes, com o fuso do banco em UTC e em `Pacific/Kiritimati`. Para rodar só um arquivo: `npm run db:test -- ../supabase/tests/<arquivo>.sql`.
 - `npm run db:concorrencia`: a corrida entre sessões (seção no fim).
@@ -171,7 +171,7 @@ No CI, o job `banco` (`.github/workflows/ci.yml`) sobe só o Postgres e o Auth e
 - Existem os tipos `status_agendamento` (com os 7 status, na ordem do ciclo), `origem_agendamento`, `origem_cliente` e `tipo_consentimento`.
 - `private.hoje()` devolve a data de São Paulo, qualquer que seja o fuso da sessão.
 
-### 020_cadastro_e_agenda.sql (46 testes)
+### 020_cadastro_e_agenda.sql (49 testes)
 
 - As 9 tabelas do núcleo têm as colunas do dicionário de dados (sem as de cupom), RLS ligada e nenhuma política valendo para `PUBLIC`; `anon` não lê nem insere em `agendamentos`, `authenticated` não insere nem altera, e `service_role` lê.
 - `configuracoes` tem a linha única, com moderação prévia de feedback ligada e versão `rascunho-2026-11-28`, e não aceita `id = false`.
@@ -179,8 +179,8 @@ No CI, o job `banco` (`.github/workflows/ci.yml`) sobe só o Postgres e o Auth e
 - Expediente: janelas sobrepostas no mesmo dia dão `23P01`; pausa de almoço (duas janelas) passa.
 - Celular com 9 dígitos ou com `+55` é barrado na tabela.
 - Cadastro (`ao_criar_usuario`): cria a ficha com origem `cadastro`; normaliza nome e celular; `aceite_termos` grava termos e privacidade com a versão vigente e `aceite_promocoes` grava só as promoções; metadados hostis (`admin`, `role`, nome curto, celular inválido) não derrubam o cadastro nem criam admin; login anônimo não gera ficha.
-- `ao_atualizar_email` copia o e-mail só depois de confirmado; apagar a conta anonimiza a ficha (`clientes_desvinculado`).
-- `historico_status` registra a criação e cada mudança de status, com o motivo de `app.motivo_status`; `atualizado_em` é carimbado a cada update.
+- `ao_atualizar_email` copia o e-mail só depois de confirmado; apagar a conta no Auth anonimiza a ficha e cancela os agendamentos futuros dela com o motivo "conta excluída" no histórico, sem tocar nos passados (`clientes_desvinculado`).
+- `historico_status` registra a criação e cada mudança de status, com o motivo de `app.motivo_status`; `atualizado_em` é carimbado a cada update (o teste parte de um valor antigo e confere `= now()`).
 
 ### 030_horarios.sql (36 testes)
 
@@ -196,18 +196,18 @@ Cobre `public.horarios_disponiveis`, com a data de cada caso calculada a partir 
 - A hora vem como `HH:MM` e `inicio` é o instante da hora local de São Paulo; a lista é idêntica com a sessão em UTC e em Pacific/Kiritimati.
 - Privilégios: `anon` e `authenticated` executam só o envelope público (que é `SECURITY INVOKER`); `slots_livres` e `ultimo_dia_aberto` não são executáveis por eles e ninguém tem `CREATE` em `private`; como `anon` e como `authenticated` a lista sai, mas a função interna dá "permissão negada", `anon` não lê `agendamentos` e `authenticated` sem ficha lê 0 linhas; o retorno é só `data`, `hora` e `inicio`.
 
-### 040_agendar.sql (34 testes)
+### 040_agendar.sql (36 testes)
 
 Cobre `public.criar_agendamento(servico, data, hora)`, sempre com datas calculadas a partir de hoje. Cada erro é `P0001`, com o código na `message` e a frase para a cliente no `detail`, e os dois são conferidos por inteiro.
 
-- Os passos valem na ordem: `NAO_AUTENTICADA` (JWT sem `sub` e sessão anônima), `DADOS_INCOMPLETOS` (sem celular e sem ficha), `EMAIL_NAO_CONFIRMADO`, `ACEITE_PENDENTE` (nunca aceitou, termos antigos, privacidade antiga), `SERVICO_INDISPONIVEL` (inativo e inexistente), `LIMITE_AGENDAMENTOS` (o `N` do detalhe vem de `max_agendamentos_futuros`; o limite vem antes do horário) e `HORARIO_INDISPONIVEL`.
+- Os passos valem na ordem: `NAO_AUTENTICADA` (JWT sem `sub`, sessão anônima e conta banida no Auth com ficha e aceite completos: nenhum agendamento nasce), `DADOS_INCOMPLETOS` (sem celular e sem ficha), `EMAIL_NAO_CONFIRMADO`, `ACEITE_PENDENTE` (nunca aceitou, termos antigos, privacidade antiga), `SERVICO_INDISPONIVEL` (inativo e inexistente), `LIMITE_AGENDAMENTOS` (o `N` do detalhe vem de `max_agendamentos_futuros`; o limite vem antes do horário) e `HORARIO_INDISPONIVEL`.
 - `HORARIO_INDISPONIVEL` também cobre hora com segundos, fora da grade de 30 min, fora do expediente, data no passado e data além do horizonte; uma segunda pessoa não leva o horário já reservado nem um que o sobreponha; cancelar o agendamento libera o horário.
 - Sucesso: nasce `confirmado`, origem `site`, com preço, duração, intervalo e prazo de 48 h copiados; o instante é a hora local de São Paulo e `criado_por` é quem chamou. Mudar o preço do serviço depois não muda o agendamento feito.
 - `grupo_id` não muda em `UPDATE` (migração `0650`).
 - Privilégios: só `authenticated` executa `criar_agendamento` (envelope `SECURITY INVOKER` e função em `private`) e `meu_cliente_id`; `anon` recebe `42501`. `meu_cliente_id` devolve a ficha de quem chama.
 - Os helpers `testes.*` são executáveis por `anon` e `authenticated`, então `testes.voltar()` funciona com o papel trocado.
 
-### 050_cliente_lgpd.sql (88 testes)
+### 050_cliente_lgpd.sql (90 testes)
 
 Cobre `aceitar_termos_vigentes`, `definir_consentimento_promocoes`, `atualizar_meus_dados`, `exportar_meus_dados` e `anonimizar_conta`. Erros de negócio são `P0001`, com `message` e `detail` conferidos por inteiro.
 
@@ -216,10 +216,10 @@ Cobre `aceitar_termos_vigentes`, `definir_consentimento_promocoes`, `atualizar_m
 - `atualizar_meus_dados`: apara o nome, tira máscara e `+55` do celular, aceita fixo e nome de 80 letras, não mexe no e-mail e não altera a ficha de outra cliente; `NOME_INVALIDO` (1 letra, vazio, nulo, 81 letras) e `CELULAR_INVALIDO` (curto, sem DDD, DDD com 0, nulo) deixam a ficha como estava. Conta sem ficha ganha a ficha (origem `cadastro`, e-mail só se confirmado) sem duplicar; `+55` só é cortado com 12 ou 13 dígitos (DDD 55 com 11 dígitos fica como está).
 - `aceitar_termos_vigentes`: idempotente, grava só o documento cuja versão vigente ainda não foi aceita (versão nova dos termos gera um aceite novo, a política não se repete); só `atualizar_meus_dados` cria a ficha que falta: `aceitar_termos_vigentes`, `definir_consentimento_promocoes` e `exportar_meus_dados` respondem `DADOS_INCOMPLETOS` e não criam nada.
 - `exportar_meus_dados`: as 4 chaves, as chaves de cada bloco, agendamentos em ordem de início com serviço e valores, consentimentos em ordem; nada de outra cliente aparece.
-- `anonimizar_conta`: só `service_role` (via envelope, com `USAGE` em `private`); `authenticated` e `anon` recebem `42501` nas duas funções. Zera nome, e-mail, celular e `user_id`, cancela os futuros `confirmado` e `reagendamento_pendente` com o motivo "conta excluída" no histórico, mantém os passados e os consentimentos, não toca em outra cliente, e o `meu_cliente_id()` de um JWT ainda válido passa a devolver `NULL`. Bane a conta no Auth (`banned_until` daqui a 100 anos: finito, porque o GoTrue falha com `infinity`): com o JWT antigo, as quatro funções da cliente dão `NAO_AUTENTICADA`, `criar_agendamento` dá `DADOS_INCOMPLETOS` e nenhuma ficha nova nasce com o `user_id`. Chamar de novo ou com uma conta sem ficha não dá erro.
+- `anonimizar_conta`: só `service_role` (via envelope, com `USAGE` em `private`); `authenticated` e `anon` recebem `42501` nas duas funções. Zera nome, e-mail, celular e `user_id`, cancela os futuros `confirmado` e `reagendamento_pendente` com o motivo "conta excluída" no histórico, mantém os passados e os consentimentos, não toca em outra cliente, e o `meu_cliente_id()` de um JWT ainda válido passa a devolver `NULL`. Bane a conta no Auth (`banned_until` daqui a 100 anos: finito, porque o GoTrue falha com `infinity`): com o JWT antigo, as quatro funções da cliente dão `NAO_AUTENTICADA`, `criar_agendamento` também dá `NAO_AUTENTICADA` e nenhuma ficha nova nasce com o `user_id`. Chamar de novo ou com uma conta sem ficha não dá erro; apagar depois a conta no Auth não dá erro nem cancela nada duas vezes (uma linha de cancelamento por agendamento futuro).
 - Privilégios: matriz anon/authenticated/service_role das 11 funções; envelopes `SECURITY INVOKER`; funções de `private` `SECURITY DEFINER` com `search_path` vazio.
 
-### 060_rls.sql (180 testes)
+### 060_rls.sql (182 testes)
 
 Cobre a seção 7 do spec: grants, políticas, `private.admins`, `private.eh_admin()` e as views. Cada célula da matriz (papel × tabela × operação) é um teste: o comando roda como o papel e é desfeito em seguida, e o teste confere `ok <linhas>` ou o erro exato (`42501` "permission denied" onde não há grant, `42501` "new row violates row-level security policy" onde a política barra a linha nova).
 
@@ -228,7 +228,7 @@ Cobre a seção 7 do spec: grants, políticas, `private.admins`, `private.eh_adm
 - Duas clientes com um agendamento cada: cada uma vê 1 linha em `agendamentos`, `meus_agendamentos`, `agenda_admin`, `clientes`, `consentimentos` e `resumo_clientes`, sempre a dela. `meus_agendamentos` traz o nome do serviço mesmo inativo e `prazo_limite = início - prazo de cancelamento`.
 - Admin (`aal2` + linha em `private.admins`): CRUD em categorias, serviços, expediente e bloqueios; `UPDATE` em `configuracoes` só nas colunas de regra (`id` e `atualizado_em` dão `42501`); lê todas as fichas, consentimentos, agendamentos e o histórico; escrita direta em `clientes`, `consentimentos`, `agendamentos` e `historico_status` dá `42501`. `agenda_admin` entrega nome, celular e e-mail; `resumo_clientes` inclui a ficha manual.
 - Admin com `aal1`, admin removida de `private.admins` (o mesmo JWT `aal2` perde o acesso na hora) e JWT com `admin: true` e `role: service_role` em `user_metadata`/`app_metadata` veem exatamente o que uma cliente vê.
-- Grants lidos do catálogo: o conjunto exato de pares (relação, privilégio) de `anon` e de `authenticated` em todas as tabelas, views e sequências de `public` e `private` é o da matriz, então uma relação nova, um privilégio novo ou uma sequência aberta derruba o teste; `UPDATE` por coluna em `configuracoes`; em `private`, `anon` executa só `horarios_disponiveis_impl` e `authenticated` só as 12 funções que o site, a admin e as políticas usam; `criar_agendamento` e `eh_admin` só para `authenticated` (`service_role` não executa o envelope).
+- Grants lidos do catálogo: o conjunto exato de pares (relação, privilégio) de `anon` e de `authenticated` em todas as tabelas, views e sequências de `public` e `private` é o da matriz, então uma relação nova, um privilégio novo ou uma sequência aberta derruba o teste; `UPDATE` por coluna em `configuracoes`; em `private`, `anon` executa só `horarios_disponiveis_impl` e `authenticated` só as 12 funções que o site, a admin e as políticas usam; `criar_agendamento` e `eh_admin` só para `authenticated` (`service_role` não executa o envelope); em `public`, o conjunto exato de funções executáveis por `anon` (`horarios_disponiveis` e os construtores `faixa_horario*`) e por `authenticated` (mais os 5 envelopes da cliente e os 4 da admin; `anonimizar_conta` fica de fora). Os construtores têm dono `supabase_admin` e saem abertos a `PUBLIC`: o `postgres` não consegue revogá-los, por isso entram nos conjuntos.
 - Estrutura: `eh_admin` é `SECURITY DEFINER`, `STABLE`, com `search_path` vazio; `private.admins` tem RLS sem política; a lista de políticas é exatamente a da seção 7, cada uma com papel explícito e funções embrulhadas em `(select ...)`; as 3 views são `security_invoker` e têm as colunas combinadas.
 - Ordem dos aceites: um aceite de termos mais novo com versão antiga passa a valer e `criar_agendamento` responde `ACEITE_PENDENTE`.
 
@@ -243,7 +243,7 @@ Cobre `admin_criar_agendamento`, `admin_alterar_status`, `admin_atualizar_client
 - Fichas: `admin_atualizar_cliente_manual` limpa campos com `NULL`, recusa ficha com conta (`FICHA_COM_CONTA`), inexistente ou anonimizada e dados inválidos sem mexer na ficha. `admin_vincular_cliente` move os 2 agendamentos para a conta e a ficha manual some, sem tocar no histórico nem em outra ficha; manual com manual, conta com conta, ordem trocada, a mesma ficha e destino anonimizado dão `FICHA_INVALIDA`, id inexistente ou nulo dá `CLIENTE_NAO_ENCONTRADO`, e nada é movido nas recusas.
 - Privilégios: as 4 funções de `private` e os 4 envelopes só para `authenticated`; o validador interno `validar_ficha_manual` não é executável por ninguém; funções de `private` `SECURITY DEFINER` e envelopes `SECURITY INVOKER`, todos com `search_path` vazio.
 
-Somando: 2 + 9 + 46 + 36 + 34 + 88 + 180 + 150 = 545 testes em 8 arquivos (`000` a `070`), todos nos dois fusos.
+Somando: 2 + 9 + 49 + 36 + 36 + 90 + 182 + 150 = 554 testes em 8 arquivos (`000` a `070`), todos nos dois fusos.
 
 ### Concorrência (`supabase/tests/concorrencia/concorrencia.mjs`)
 

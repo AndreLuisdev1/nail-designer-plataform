@@ -492,7 +492,9 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 - Próximas fatias do banco: cancelamento e reagendamento, cupons, feedback e portfólio (com Storage), dashboard.
 - Front da cliente (código por e-mail, agendar, meus agendamentos, exclusão de conta) e painel da Rachel, ligados ao banco. Ao ligar, o front manda `null` (não texto vazio) nos campos opcionais de `admin_criar_agendamento` quando passa um id de cliente; senão a função responde `CLIENTE_AMBIGUO`.
 - Edge Function `excluir-conta`: chama `anonimizar_conta` e depois `auth.admin.deleteUser`. A função bane o usuário com `banned_until` finito (agora + 100 anos) porque o GoTrue quebra com `infinity` (erro 500 ao carregar e ao apagar o usuário).
-- Confirmar o gatilho de cadastro `ao_criar_usuario` com um cadastro real no GoTrue, no e2e do plano do front: ele dispara como `supabase_auth_admin` e os testes do banco não cobrem esse caminho.
+- Gatilho de cadastro `ao_criar_usuario`: confirmado pela API admin do GoTrue (rodou como `supabase_auth_admin`, com `"admin": true` hostil e celular `+55`: ficha com `origem=cadastro`, celular normalizado, e-mail copiado, 2 consentimentos, 0 admins); falta o cadastro por código de e-mail no e2e do front, que precisa do mailpit no ar (sem ele o `/signup` local dá 500).
+- Painel: apagar a ficha de uma cliente manual (sem conta) pelo painel: hoje não há caminho (LGPD art. 18), só o SQL Editor.
+- Reagendamento: `anonimizar_conta` e o gatilho de desvínculo cancelam pedidos `reagendamento_pendente`; a spec (5.1) diz `recusado`: alinhar quando o reagendamento existir.
 - Conferir no primeiro PR que o job `banco` do CI funciona (nunca rodou fora do GitHub); só depois discutir torná-lo obrigatório na `main`.
 - Depoimentos: a seção existe nos requisitos (RF-03), mas não foi desenhada para não inventar avaliações.
 
