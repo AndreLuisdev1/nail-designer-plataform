@@ -26,14 +26,15 @@ Páginas acessíveis a partir de qualquer tela.
 ## Cliente
 
 **RF-10 — Cadastro**
-Cria conta com nome, e-mail, celular e senha.
+Cria conta com nome, e-mail e celular, na etapa de dados do agendamento. Não há senha: o e-mail é confirmado por um código.
 - Aceite: aceite da política de privacidade e dos termos é obrigatório e registrado com data/hora.
 - Aceite: consentimento para receber promoções é opcional, separado e desmarcado por padrão.
 
-**RF-11 — Login e reset de senha**
-Login com e-mail e senha; reset de senha por link enviado ao e-mail cadastrado.
-- Aceite: o link de reset expira e só pode ser usado uma vez.
-- Aceite: a mensagem de "e-mail enviado" é a mesma exista ou não a conta (não revela quem é cliente).
+**RF-11 — Login por código**
+A cliente entra com o e-mail cadastrado: o site envia um código por e-mail e ela o digita. Sem senha e sem reset de senha. A Rachel (admin) entra com senha e segundo fator (RNF-01).
+- Aceite: o código expira e só pode ser usado uma vez.
+- Aceite: a mensagem de "código enviado" é a mesma exista ou não a conta (não revela quem é cliente).
+- Aceite: a sessão da cliente fica só na memória do navegador; ao recarregar a página, o código é pedido de novo.
 
 **RF-12 — Agendar**
 A cliente escolhe o serviço, depois um horário livre, e confirma.
@@ -56,6 +57,7 @@ Após um atendimento com status "concluído", a cliente pode enviar um feedback:
 - Aceite: um feedback por atendimento.
 - Aceite: imagens só em JPG/PNG/WebP, com tamanho máximo definido; metadados (EXIF/GPS) removidos no upload.
 - Aceite: a cliente autoriza explicitamente a publicação do feedback e das imagens antes de enviar.
+- Aceite: o feedback só aparece no site depois que a Rachel aprova (RF-28).
 
 **RF-16 — Meus dados**
 A cliente edita nome, e-mail e celular, altera o consentimento de promoções, baixa seus dados e exclui a conta (LGPD, art. 18).
@@ -93,7 +95,7 @@ Define o prazo mínimo (em horas) para a cliente solicitar cancelamento ou reage
 Lista clientes com nome, e-mail, celular e histórico de agendamentos.
 
 **RF-28 — Moderação de feedbacks**
-Oculta ou remove feedbacks publicados.
+Aprova antes da publicação, oculta ou remove feedbacks.
 
 **RF-29 — Portfólio**
 Adiciona e remove imagens do portfólio.
@@ -127,7 +129,7 @@ Métricas por período selecionável:
 
 **RNF-07** — Limite de tentativas em login, cadastro e reset de senha.
 
-**RNF-08** — Senhas armazenadas apenas com hash forte (ex.: Argon2 ou bcrypt).
+**RNF-08** — Senhas (só a da Rachel) armazenadas apenas com hash forte (ex.: Argon2 ou bcrypt).
 
 **RNF-09** — HTTPS em todo o site; logs sem dados pessoais.
 
@@ -146,8 +148,7 @@ Métricas por período selecionável:
 # Em aberto
 
 - **Notificações:** canal para avisar a cliente (confirmação, resultado de cancelamento, lembrete) e a Rachel (novo agendamento, pedido pendente). WhatsApp tem custo e burocracia; e-mail é a alternativa.
-- **Moderação de feedback:** publicação imediata com possibilidade de ocultar (atual) ou aprovação prévia da Rachel?
-- **Retenção de dados:** por quanto tempo manter contas inativas antes de apagar/anonimizar.
+- **Retenção de dados:** decidido em 30/11/2026: 24 meses sem agendar, aviso por e-mail e anonimização.
 - **Desempenho:** metas a definir.
-- **Backup do banco:** estratégia a definir.
+- **Backup do banco:** adiado por decisão do dono (30/11/2026); resolver antes de guardar dados reais de clientes.
 - **Hospedagem/stack:** será registrada no CLAUDE.md.
