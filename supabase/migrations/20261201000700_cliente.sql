@@ -1,28 +1,37 @@
 -- Dados e consentimento da cliente (RF-10, RF-16, RNF-05, LGPD). O site só chama os envelopes de public;
 -- consentimentos, clientes e agendamentos continuam sem escrita direta.
 
--- Ficha de quem está logado; exige sessão não anônima. Cria a ficha se faltar: o cadastro automático engole falhas
--- e, sem ficha, criar_agendamento responderia DADOS_INCOMPLETOS para sempre. E-mail só se estiver confirmado.
-create function private.ficha_da_sessao() returns public.clientes
+-- Ficha de quem está logado. Exige sessão não anônima de uma conta que existe e não está banida (anonimizar_conta bane
+-- a conta, para o JWT ainda vivo não recriar dados). Só quem pede p_criar (atualizar_meus_dados) cria a ficha que falta:
+-- o cadastro automático engole falhas e, sem ficha, criar_agendamento responderia DADOS_INCOMPLETOS para sempre.
+-- E-mail só se estiver confirmado. Os demais chamadores, sem ficha, recebem DADOS_INCOMPLETOS (texto igual ao de criar_agendamento).
+create function private.ficha_da_sessao(p_criar boolean default false) returns public.clientes
 language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_uid uuid := (select auth.uid());
+  v_ativa boolean;
   v_ficha public.clientes;
 begin
   if v_uid is not null and coalesce((select auth.jwt()) ->> 'is_anonymous', 'false') <> 'true' then
-    select * into v_ficha from public.clientes where user_id = v_uid;
-    if not found then
-      insert into public.clientes (user_id, origem, email)
-      select u.id, 'cadastro',
-             case when u.email_confirmed_at is not null and char_length(u.email) <= 254 and position('@' in u.email) > 1 then u.email end
-      from auth.users u where u.id = v_uid
-      on conflict (user_id) do nothing;
-      select * into v_ficha from public.clientes where user_id = v_uid;
-    end if;
+    select u.banned_until is null or u.banned_until <= now() into v_ativa from auth.users u where u.id = v_uid;
   end if;
-  if v_ficha.id is null then
+  if not coalesce(v_ativa, false) then
     raise exception using errcode = 'P0001', message = 'NAO_AUTENTICADA',
       detail = 'Entre com o código enviado ao seu e-mail para continuar.';
+  end if;
+
+  select * into v_ficha from public.clientes where user_id = v_uid;
+  if not found and p_criar then
+    insert into public.clientes (user_id, origem, email)
+    select u.id, 'cadastro',
+           case when u.email_confirmed_at is not null and char_length(u.email) <= 254 and position('@' in u.email) > 1 then u.email end
+    from auth.users u where u.id = v_uid
+    on conflict (user_id) do nothing;
+    select * into v_ficha from public.clientes where user_id = v_uid;
+  end if;
+  if v_ficha.id is null then
+    raise exception using errcode = 'P0001', message = 'DADOS_INCOMPLETOS',
+      detail = 'Informe nome e celular com DDD para agendar.';
   end if;
   return v_ficha;
 end $$;
@@ -60,7 +69,7 @@ end $$;
 create function private.atualizar_meus_dados(p_nome text, p_celular text) returns public.clientes
 language plpgsql volatile security definer set search_path = '' as $$
 declare
-  v_ficha public.clientes := private.ficha_da_sessao();
+  v_ficha public.clientes := private.ficha_da_sessao(true);
   v_nome text := btrim(p_nome);
   v_celular text := regexp_replace(coalesce(p_celular, ''), '[^0-9]', '', 'g');
 begin
@@ -117,6 +126,8 @@ begin
     update public.clientes set nome = null, email = null, celular = null, user_id = null, anonimizado_em = now()
     where id = v_cliente;
   end if;
+  -- bane a conta: o JWT ainda vivo não recria ficha nem dados enquanto o Auth não apaga o usuário
+  update auth.users set banned_until = 'infinity' where id = p_user_id;
   return jsonb_build_object('caminhos_imagens', '[]'::jsonb);
 end $$;
 
@@ -133,7 +144,7 @@ create function public.anonimizar_conta(p_user_id uuid) returns jsonb
 language sql security invoker set search_path = '' as $$ select private.anonimizar_conta(p_user_id) $$;
 
 -- nada de PUBLIC, anon nem service_role onde não precisa (o Supabase concede EXECUTE a eles por default privileges)
-revoke execute on function private.ficha_da_sessao() from public, anon, authenticated, service_role;
+revoke execute on function private.ficha_da_sessao(boolean) from public, anon, authenticated, service_role;
 revoke execute on function private.aceitar_termos_vigentes() from public, anon, service_role;
 revoke execute on function private.definir_consentimento_promocoes(boolean) from public, anon, service_role;
 revoke execute on function private.atualizar_meus_dados(text, text) from public, anon, service_role;

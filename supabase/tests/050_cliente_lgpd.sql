@@ -1,5 +1,5 @@
 begin;
-select plan(77);
+select plan(88);
 
 -- Nenhuma data é fixa: os agendamentos partem de now() e valem em qualquer dia e nos dois fusos.
 
@@ -138,6 +138,10 @@ select is((select char_length(c.nome) from public.atualizar_meus_dados(repeat('a
   80, 'aceita nome de 80 letras');
 select is((select c.celular from public.atualizar_meus_dados('Ana Maria', '55 11 3123-4567') c),
   '1131234567', 'aceita fixo (10 dígitos) com +55');
+select is((select c.celular from public.atualizar_meus_dados('Ana Souza', '55 99999-9999') c),
+  '55999999999', 'DDD 55 com 11 dígitos não é confundido com +55: nada é cortado');
+select is((select c.celular from public.atualizar_meus_dados('Ana Souza', '+55 55 99999-9999') c),
+  '55999999999', '+55 com DDD 55 (13 dígitos): corta só o +55');
 select is(
   (select concat_ws('|', c.nome, c.celular, c.email) from public.atualizar_meus_dados('  Ana Maria  ', '+55 (11) 91234-5678') c),
   'Ana Maria|11912345678|ana@teste.local', 'apara o nome, tira o +55 e a máscara do celular e não mexe no e-mail');
@@ -202,13 +206,17 @@ select is(
   1::bigint, 'e a política, que não mudou de versão, não é repetida');
 update public.configuracoes set versao_termos = versao_privacidade;
 
+-- só atualizar_meus_dados cria a ficha que falta: as outras três funções da cliente respondem DADOS_INCOMPLETOS
 select testes.como(pg_temp.uid('semficha2@teste.local'));
-select is((select public.aceitar_termos_vigentes()), true, 'conta sem ficha também aceita');
+select is(pg_temp.erro($q$select public.aceitar_termos_vigentes()$q$),
+  'P0001|DADOS_INCOMPLETOS|Informe nome e celular com DDD para agendar.', 'aceitar_termos_vigentes: conta sem ficha dá DADOS_INCOMPLETOS');
+select is(pg_temp.erro($q$select public.definir_consentimento_promocoes(true)$q$),
+  'P0001|DADOS_INCOMPLETOS|Informe nome e celular com DDD para agendar.', 'definir_consentimento_promocoes: conta sem ficha dá DADOS_INCOMPLETOS');
+select is(pg_temp.erro($q$select public.exportar_meus_dados()$q$),
+  'P0001|DADOS_INCOMPLETOS|Informe nome e celular com DDD para agendar.', 'exportar_meus_dados: conta sem ficha (e não banida) dá DADOS_INCOMPLETOS');
 select testes.voltar();
-select is(
-  (select concat_ws('|', (c.nome is null)::text, (c.celular is null)::text, (select count(*) from public.consentimentos x where x.cliente_id = c.id))
-   from public.clientes c where c.user_id = pg_temp.uid('semficha2@teste.local')),
-  'true|true|2', 'a ficha criada pelo aceite vem sem nome nem celular e com os 2 aceites');
+select is((select count(*) from public.clientes where user_id = pg_temp.uid('semficha2@teste.local')), 0::bigint,
+  'nenhuma dessas três funções criou ficha');
 
 -- ---------- exportar_meus_dados ----------
 select testes.como(pg_temp.uid('ana@teste.local'));
@@ -312,7 +320,22 @@ select is(coalesce(nullif(current_setting('app.motivo_status', true), ''), 'vazi
 
 select testes.como(pg_temp.uid('ana@teste.local'));
 select is(private.meu_cliente_id(), null, 'o JWT ainda vivo da Ana já não encontra ficha');
+-- conta banida: a checagem de banimento vem antes de tudo, então as quatro dão NAO_AUTENTICADA (e nenhuma recria ficha)
+select is(pg_temp.erro($q$select public.atualizar_meus_dados('Zeze Volta', '11987650001')$q$),
+  'P0001|NAO_AUTENTICADA|Entre com o código enviado ao seu e-mail para continuar.', 'JWT antigo: atualizar_meus_dados dá NAO_AUTENTICADA');
+select is(pg_temp.erro($q$select public.aceitar_termos_vigentes()$q$),
+  'P0001|NAO_AUTENTICADA|Entre com o código enviado ao seu e-mail para continuar.', 'JWT antigo: aceitar_termos_vigentes dá NAO_AUTENTICADA');
+select is(pg_temp.erro($q$select public.definir_consentimento_promocoes(true)$q$),
+  'P0001|NAO_AUTENTICADA|Entre com o código enviado ao seu e-mail para continuar.', 'JWT antigo: definir_consentimento_promocoes dá NAO_AUTENTICADA');
+select is(pg_temp.erro($q$select public.exportar_meus_dados()$q$),
+  'P0001|NAO_AUTENTICADA|Entre com o código enviado ao seu e-mail para continuar.', 'JWT antigo: exportar_meus_dados dá NAO_AUTENTICADA');
+select is(pg_temp.erro($q$select public.criar_agendamento('5e000000-0000-0000-0000-000000000001', current_date + 2, '10:00')$q$),
+  'P0001|DADOS_INCOMPLETOS|Informe nome e celular com DDD para agendar.', 'JWT antigo: criar_agendamento dá DADOS_INCOMPLETOS');
 select testes.voltar();
+select is((select count(*) from public.clientes where user_id = current_setting('teste.ana')::uuid), 0::bigint,
+  'nenhuma ficha nova com o user_id da conta anonimizada');
+select is((select banned_until = 'infinity' from auth.users where id = current_setting('teste.ana')::uuid), true,
+  'anonimizar_conta bane a conta no Auth');
 
 select testes.como_servico();
 select is(public.anonimizar_conta(current_setting('teste.ana')::uuid), '{"caminhos_imagens": []}'::jsonb,
@@ -342,11 +365,11 @@ select is(
      'public.aceitar_termos_vigentes()', 'public.definir_consentimento_promocoes(boolean)', 'public.atualizar_meus_dados(text,text)',
      'public.exportar_meus_dados()', 'public.anonimizar_conta(uuid)',
      'private.aceitar_termos_vigentes()', 'private.definir_consentimento_promocoes(boolean)', 'private.atualizar_meus_dados(text,text)',
-     'private.exportar_meus_dados()', 'private.anonimizar_conta(uuid)', 'private.ficha_da_sessao()']) with ordinality t(fn, n)),
+     'private.exportar_meus_dados()', 'private.anonimizar_conta(uuid)', 'private.ficha_da_sessao(boolean)']) with ordinality t(fn, n)),
   array['public.aceitar_termos_vigentes()=010', 'public.definir_consentimento_promocoes(boolean)=010', 'public.atualizar_meus_dados(text,text)=010',
         'public.exportar_meus_dados()=010', 'public.anonimizar_conta(uuid)=001',
         'private.aceitar_termos_vigentes()=010', 'private.definir_consentimento_promocoes(boolean)=010', 'private.atualizar_meus_dados(text,text)=010',
-        'private.exportar_meus_dados()=010', 'private.anonimizar_conta(uuid)=001', 'private.ficha_da_sessao()=000'],
+        'private.exportar_meus_dados()=010', 'private.anonimizar_conta(uuid)=001', 'private.ficha_da_sessao(boolean)=000'],
   'matriz anon/authenticated/service_role: as 4 do site só authenticated, anonimizar_conta só service_role, o auxiliar ninguém');
 
 select is(
