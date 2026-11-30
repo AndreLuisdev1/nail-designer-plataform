@@ -377,7 +377,7 @@ Em 26/11/2026 a stack era Next.js + React + Astryx. Em 28/11/2026 o dono trocou 
 
 **Hospedagem: Cloudflare Workers com arquivos estáticos**, no ar desde a Etapa 4 (29/11/2026). É gratuita e permite uso comercial (a Vercel Hobby não permite). O Cloudflare juntou o Pages ao Workers, então o site usa o Workers só para servir arquivos, sem código de servidor. O build é estático (`npm run generate`, saída em `frontend/.output/public`). A configuração está em `frontend/wrangler.jsonc` (worker `rachelferreira-nails`). Os cabeçalhos de segurança estão em `frontend/public/_headers` e a página de erro em `404.html`; o Workers os usa como o Pages usava. Endereço de produção: https://rachelferreira-nails.rachel-ferreira-nails.workers.dev.
 
-**Backend futuro: Supabase**, em `supabase/` (ainda não existe; o banco foi modelado em documento à parte e nada dele está implementado). WhatsApp como integração (login ou lembrete) foi cancelado por enquanto; os links `wa.me` de contato continuam, porque são só links. Decisões de 30/11/2026:
+**Backend: Supabase**, em `supabase/`. O banco está modelado em [docs/product/MODELAGEM-BANCO.md](docs/product/MODELAGEM-BANCO.md); as migrações ficam em `supabase/migrations` e os testes em `supabase/tests` (ver `frontend/tests/README.md`). O site ainda não fala com ele. WhatsApp como integração (login ou lembrete) foi cancelado por enquanto; os links `wa.me` de contato continuam, porque são só links. Decisões de 30/11/2026:
 
 - Postgres com RLS, e RPCs para tudo que muda agenda, dados pessoais ou consentimento. Projeto na região de São Paulo.
 - **Login da cliente por código enviado por e-mail, sem senha**, pedido dentro da etapa "Seus dados" do agendamento, sem tela de cadastro separada. E-mail confirmado, login anônimo desligado. A Rachel entra com senha forte e TOTP.
@@ -386,6 +386,17 @@ Em 26/11/2026 a stack era Next.js + React + Astryx. Em 28/11/2026 o dono trocou 
 - Backup fica para depois, e precisa estar resolvido antes de haver dado real de cliente.
 - Construção por fatias: primeiro o núcleo (serviços, expediente, bloqueios, configuração, clientes, consentimentos, agendamentos, RLS e painel básico); depois cancelamento e reagendamento, cupons, feedback com portfólio, e por último o dashboard.
 - Quando o Supabase entrar, sai o código que perder a função: `horariosLivres`, `proximosDias` e `aplicarCupom` em `lib/agenda.ts`, `data/agenda-exemplo.ts`, os dados de exemplo de serviços e portfólio, os selos "Exemplo" e os testes dessas funções. As funções de formatação e os testes delas ficam.
+
+**Banco: primeira fatia (núcleo).** Tem serviços e categorias, expediente, bloqueios, clientes, consentimentos e agendamentos, com RLS, as RPCs de agendar (`horarios_disponiveis`, `criar_agendamento`), as da cliente (dados, consentimento, exportação e anonimização da conta) e as de administração (criar agendamento, mudar status, ficha manual, vincular ficha). **Ainda não existe:** cancelamento e reagendamento, cupons, feedback e portfólio, Storage, Edge Functions, dashboard, o front da cliente e o painel da Rachel.
+
+Como rodar (dentro de `frontend/`; precisa do Docker Desktop, e no Windows a pasta `bin` do Docker pode precisar estar no PATH):
+
+- `npm run db:start`: sobe o Supabase local.
+- `npm run db:reset`: recria o banco com os dados de exemplo (`supabase/seed.sql`); `npm run db:reset:vazio`: recria sem eles.
+- `npm run db:test`: recria o banco vazio e roda os testes pgTAP (545) em dois fusos.
+- `npm run db:concorrencia`: corrida real entre duas sessões (exige banco vazio).
+
+`supabase/helpers-teste.sql` (schema `testes`) e `supabase/seed.sql` são só do ambiente local e nunca vão para uma migração. Cuidado: não gere migração com `supabase db diff` contra o banco local sem `--schema public`, porque o schema `testes` entraria junto.
 
 Fora da stack, de propósito: commitlint e husky (a convenção de commit está escrita abaixo; ferramenta só se começar a escapar) e Storybook (a página `brand/demo.html` cobre a vitrine da marca).
 
@@ -478,7 +489,13 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 - CSP sem `'unsafe-inline'` em script (hoje necessário porque o Nuxt gera um script inline de hidratação): trocar por hash quando houver backend.
 - Renovar o token do Cloudflare até 29/11/2027 (seção 8).
 - JS inicial do site em Nuxt ainda não medido.
-- Escrever as migrações do núcleo do Supabase a partir da modelagem do banco, que ainda não está no repositório.
+- Próximas fatias do banco: cancelamento e reagendamento, cupons, feedback e portfólio (com Storage), dashboard.
+- Front da cliente (código por e-mail, agendar, meus agendamentos, exclusão de conta) e painel da Rachel, ligados ao banco. Ao ligar, o front manda `null` (não texto vazio) nos campos opcionais de `admin_criar_agendamento` quando passa um id de cliente; senão a função responde `CLIENTE_AMBIGUO`.
+- Edge Function `excluir-conta`: chama `anonimizar_conta` e depois `auth.admin.deleteUser`. A função bane o usuário com `banned_until` finito (agora + 100 anos) porque o GoTrue quebra com `infinity` (erro 500 ao carregar e ao apagar o usuário).
+- Gatilho de cadastro `ao_criar_usuario`: confirmado pela API admin do GoTrue (rodou como `supabase_auth_admin`, com `"admin": true` hostil e celular `+55`: ficha com `origem=cadastro`, celular normalizado, e-mail copiado, 2 consentimentos, 0 admins); falta o cadastro por código de e-mail no e2e do front, que precisa do mailpit no ar (sem ele o `/signup` local dá 500).
+- Painel: apagar a ficha de uma cliente manual (sem conta) pelo painel: hoje não há caminho (LGPD art. 18), só o SQL Editor.
+- Reagendamento: `anonimizar_conta` e o gatilho de desvínculo cancelam pedidos `reagendamento_pendente`; a spec (5.1) diz `recusado`: alinhar quando o reagendamento existir.
+- Conferir no primeiro PR que o job `banco` do CI funciona (nunca rodou fora do GitHub); só depois discutir torná-lo obrigatório na `main`.
 - Depoimentos: a seção existe nos requisitos (RF-03), mas não foi desenhada para não inventar avaliações.
 
 ---

@@ -80,3 +80,27 @@ jobs:
           fi
           echo "### Deploy ($RAMO)" >> "$GITHUB_STEP_SUMMARY"
           grep -o 'https://[^ ]*workers.dev' deploy.log | tail -1 >> "$GITHUB_STEP_SUMMARY"
+
+  # Banco local (Supabase em Docker): migrações, pgTAP em dois fusos e corrida real entre sessões.
+  # NÃO é verificação obrigatória da main. Não foi executado fora do CI: até a primeira rodada num PR,
+  # confira o que pode falhar: tempo de baixar as imagens, espera de saúde do container do Auth e portas.
+  banco:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # O CLI do Supabase vem como binário de pacote opcional (sem postinstall): --ignore-scripts não o quebra.
+      - run: npm ci --ignore-scripts
+      # Só o Postgres e o Auth sobem (o Auth cria o auth.users das migrações); o resto não é usado pelos testes.
+      - name: Subir o Supabase local
+        run: npm run db:start -- -x storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - run: npm run db:test
+      - run: npm run db:concorrencia

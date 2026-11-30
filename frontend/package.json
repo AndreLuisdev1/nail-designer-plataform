@@ -15,7 +15,12 @@
     "tokens": "node ../.claude/skills/design-system/scripts/generate-tokens.cjs --config ../design-system/tokens.json -o ../design-system/tokens.css",
     "check:contrast": "node ../design-system/scripts/check-contrast.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:start": "supabase --workdir .. start",
+    "db:reset": "node scripts/db-test.mjs --reset --seed",
+    "db:reset:vazio": "node scripts/db-test.mjs --reset",
+    "db:test": "node scripts/db-test.mjs",
+    "db:concorrencia": "node ../supabase/tests/concorrencia/concorrencia.mjs"
   },
   "dependencies": {
     "@internationalized/date": "^3.12.4",
@@ -35,8 +40,10 @@
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.11",
     "eslint": "^10.16.0",
+    "pg": "^8.23.1",
     "prettier": "^3.10.1",
     "shadcn-nuxt": "^2.9.0",
+    "supabase": "^3.4.0",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.4.0",
     "typescript": "^6.0.3",
