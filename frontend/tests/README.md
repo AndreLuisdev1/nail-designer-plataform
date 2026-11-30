@@ -154,7 +154,7 @@ Testes do banco Supabase local, em `supabase/tests/`. Rode dentro de `frontend/`
 
 ### 010_estrutura.sql (9 testes)
 
-- O schema `private` existe e `anon` não tem `CREATE` nem `USAGE` nele.
+- O schema `private` existe e `anon` não tem `CREATE` nele (o `USAGE` vem na migração de horários).
 - A extensão `btree_gist` está instalada.
 - Existem os tipos `status_agendamento` (com os 7 status, na ordem do ciclo), `origem_agendamento`, `origem_cliente` e `tipo_consentimento`.
 - `private.hoje()` devolve a data de São Paulo, qualquer que seja o fuso da sessão.
@@ -169,3 +169,17 @@ Testes do banco Supabase local, em `supabase/tests/`. Rode dentro de `frontend/`
 - Cadastro (`ao_criar_usuario`): cria a ficha com origem `cadastro`; normaliza nome e celular; `aceite_termos` grava termos e privacidade com a versão vigente e `aceite_promocoes` grava só as promoções; metadados hostis (`admin`, `role`, nome curto, celular inválido) não derrubam o cadastro nem criam admin; login anônimo não gera ficha.
 - `ao_atualizar_email` copia o e-mail só depois de confirmado; apagar a conta anonimiza a ficha (`clientes_desvinculado`).
 - `historico_status` registra a criação e cada mudança de status, com o motivo de `app.motivo_status`; `atualizado_em` é carimbado a cada update.
+
+### 030_horarios.sql (36 testes)
+
+Cobre `public.horarios_disponiveis`, com a data de cada caso calculada a partir de hoje (nada de data fixa). Portado de `horariosLivres` e `proximosDias` do `agenda.test.ts`, com duas diferenças de propósito: a antecedência mínima é um instante (agora + antecedência), valendo também de um dia para o outro, e o horizonte é de dias corridos contando hoje.
+
+- Só oferece horário em que o serviço cabe inteiro na janela; respeita reservas e o intervalo de 15 min dos dois lados; ignora reservas de outros dias; dia sem expediente fica vazio.
+- Antecedência: corte no mesmo dia e corte que passa para o dia seguinte (o dia anterior fica sem horário).
+- Lista os próximos dias com horário a partir de uma data (terça, quarta, sábado).
+- Bloqueio tira só a faixa tocada; bloqueio de dia inteiro esvazia o dia; bloqueio já terminado ou que começa depois do horizonte não muda nada; bloqueio que atravessa a meia-noite do último dia ainda tira os horários desse dia.
+- Cancelado, faltou, recusado e reagendado não ocupam a agenda; concluído e reagendamento pendente ocupam.
+- Serviço inativo ou inexistente devolve 0 linhas.
+- Horizonte: `ultimo_dia_aberto` conta dias corridos com hoje; `p_ate` além dele e `p_de` no passado são cortados; intervalo invertido ou todo fora do horizonte devolve 0 linhas.
+- A hora vem como `HH:MM` e `inicio` é o instante da hora local de São Paulo; a lista é idêntica com a sessão em UTC e em Pacific/Kiritimati.
+- Privilégios: `anon` e `authenticated` executam só o envelope público (que é `SECURITY INVOKER`); `slots_livres` e `ultimo_dia_aberto` não são executáveis por eles e ninguém tem `CREATE` em `private`; como `anon` e como `authenticated` a lista sai, mas a função interna e `agendamentos` dão "permissão negada"; o retorno é só `data`, `hora` e `inicio`.

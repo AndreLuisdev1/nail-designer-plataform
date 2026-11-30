@@ -3,7 +3,8 @@ select plan(9);
 
 select has_schema('private', 'o schema private existe');
 select has_extension('btree_gist', 'a extensão btree_gist está instalada');
-select is(has_schema_privilege('anon', 'private', 'CREATE,USAGE'), false, 'anon não tem CREATE nem USAGE em private');
+-- USAGE foi concedido na migração de horários (o envelope público atravessa private); CREATE nunca
+select is(has_schema_privilege('anon', 'private', 'CREATE'), false, 'anon não tem CREATE em private');
 
 select has_type('status_agendamento', 'existe o tipo status_agendamento');
 select has_type('origem_agendamento', 'existe o tipo origem_agendamento');
