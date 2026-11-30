@@ -161,7 +161,7 @@ Testes do banco Supabase local, em `supabase/tests/`. Rode dentro de `frontend/`
 
 ### 020_cadastro_e_agenda.sql (46 testes)
 
-- As 9 tabelas do núcleo têm as colunas do dicionário de dados (sem as de cupom), RLS ligada e nenhuma política (nega tudo); `anon` e `authenticated` não leem nem inserem em `agendamentos`, e `service_role` lê.
+- As 9 tabelas do núcleo têm as colunas do dicionário de dados (sem as de cupom), RLS ligada e nenhuma política valendo para `PUBLIC`; `anon` não lê nem insere em `agendamentos`, `authenticated` não insere nem altera, e `service_role` lê.
 - `configuracoes` tem a linha única, com moderação prévia de feedback ligada e versão `rascunho-2026-11-28`, e não aceita `id = false`.
 - Agenda: `grupo_id`, `fim` e `fim_com_intervalo` saem do trigger; dois confirmados sobrepostos (grupos diferentes) dão `23P01`; encostar na folga de 15 min é permitido; o reagendamento pendente do mesmo grupo pode sobrepor o original; dois confirmados no mesmo grupo dão `23505`; pendente sem original e desconto maior que o preço são barrados.
 - Expediente: janelas sobrepostas no mesmo dia dão `23P01`; pausa de almoço (duas janelas) passa.
@@ -182,7 +182,7 @@ Cobre `public.horarios_disponiveis`, com a data de cada caso calculada a partir 
 - Serviço inativo ou inexistente devolve 0 linhas.
 - Horizonte: `ultimo_dia_aberto` conta dias corridos com hoje; `p_ate` além dele e `p_de` no passado são cortados; intervalo invertido ou todo fora do horizonte devolve 0 linhas.
 - A hora vem como `HH:MM` e `inicio` é o instante da hora local de São Paulo; a lista é idêntica com a sessão em UTC e em Pacific/Kiritimati.
-- Privilégios: `anon` e `authenticated` executam só o envelope público (que é `SECURITY INVOKER`); `slots_livres` e `ultimo_dia_aberto` não são executáveis por eles e ninguém tem `CREATE` em `private`; como `anon` e como `authenticated` a lista sai, mas a função interna e `agendamentos` dão "permissão negada"; o retorno é só `data`, `hora` e `inicio`.
+- Privilégios: `anon` e `authenticated` executam só o envelope público (que é `SECURITY INVOKER`); `slots_livres` e `ultimo_dia_aberto` não são executáveis por eles e ninguém tem `CREATE` em `private`; como `anon` e como `authenticated` a lista sai, mas a função interna dá "permissão negada", `anon` não lê `agendamentos` e `authenticated` sem ficha lê 0 linhas; o retorno é só `data`, `hora` e `inicio`.
 
 ### 040_agendar.sql (34 testes)
 
@@ -206,3 +206,16 @@ Cobre `aceitar_termos_vigentes`, `definir_consentimento_promocoes`, `atualizar_m
 - `exportar_meus_dados`: as 4 chaves, as chaves de cada bloco, agendamentos em ordem de início com serviço e valores, consentimentos em ordem; nada de outra cliente aparece.
 - `anonimizar_conta`: só `service_role` (via envelope, com `USAGE` em `private`); `authenticated` e `anon` recebem `42501` nas duas funções. Zera nome, e-mail, celular e `user_id`, cancela os futuros `confirmado` e `reagendamento_pendente` com o motivo "conta excluída" no histórico, mantém os passados e os consentimentos, não toca em outra cliente, e o `meu_cliente_id()` de um JWT ainda válido passa a devolver `NULL`. Bane a conta no Auth (`banned_until` daqui a 100 anos: finito, porque o GoTrue falha com `infinity`): com o JWT antigo, as quatro funções da cliente dão `NAO_AUTENTICADA`, `criar_agendamento` dá `DADOS_INCOMPLETOS` e nenhuma ficha nova nasce com o `user_id`. Chamar de novo ou com uma conta sem ficha não dá erro.
 - Privilégios: matriz anon/authenticated/service_role das 11 funções; envelopes `SECURITY INVOKER`; funções de `private` `SECURITY DEFINER` com `search_path` vazio.
+
+### 060_rls.sql (181 testes)
+
+Cobre a seção 7 do spec: grants, políticas, `private.admins`, `private.eh_admin()` e as views. Cada célula da matriz (papel × tabela × operação) é um teste: o comando roda como o papel e é desfeito em seguida, e o teste confere `ok <linhas>` ou o erro exato (`42501` "permission denied" onde não há grant, `42501` "new row violates row-level security policy" onde a política barra a linha nova).
+
+- `anon`: só `SELECT` em `configuracoes`, `categorias_servico`, `servicos` (só os ativos) e `expediente`; qualquer outra operação, as outras 5 tabelas e as 3 views dão `42501`.
+- Cliente: lê as 4 tabelas públicas, vê os serviços ativos e os inativos do próprio histórico (não os inativos alheios), lê só a própria ficha, os próprios consentimentos e agendamentos; `bloqueios` e `historico_status` dão 0 linhas; escrever em `categorias_servico`, `servicos`, `expediente` e `bloqueios` afeta 0 linhas ou é barrado pela política; `INSERT`, `UPDATE` e `DELETE` em `clientes`, `consentimentos`, `agendamentos` e `historico_status` dão `42501`; `update configuracoes` não muda nada.
+- Duas clientes com um agendamento cada: cada uma vê 1 linha em `agendamentos`, `meus_agendamentos`, `agenda_admin`, `clientes`, `consentimentos` e `resumo_clientes`, sempre a dela. `meus_agendamentos` traz o nome do serviço mesmo inativo e `prazo_limite = início - prazo de cancelamento`.
+- Admin (`aal2` + linha em `private.admins`): CRUD em categorias, serviços, expediente e bloqueios; `UPDATE` em `configuracoes` só nas colunas de regra (`id` e `atualizado_em` dão `42501`); lê todas as fichas, consentimentos, agendamentos e o histórico; escrita direta em `clientes`, `consentimentos`, `agendamentos` e `historico_status` dá `42501`. `agenda_admin` entrega nome, celular e e-mail; `resumo_clientes` inclui a ficha manual.
+- Admin com `aal1`, admin removida de `private.admins` (o mesmo JWT `aal2` perde o acesso na hora) e JWT com `admin: true` e `role: service_role` em `user_metadata`/`app_metadata` veem exatamente o que uma cliente vê.
+- Grants por relação para `anon` e `authenticated` (as 9 tabelas, `private.admins` e as views) e por coluna em `configuracoes`; em `private`, `anon` executa só `horarios_disponiveis_impl` e `authenticated` só as 8 funções que o site e as políticas usam; nenhuma relação de `private` é acessível; `criar_agendamento` e `eh_admin` só para `authenticated` (`service_role` não executa o envelope).
+- Estrutura: `eh_admin` é `SECURITY DEFINER`, `STABLE`, com `search_path` vazio; `private.admins` tem RLS sem política; a lista de políticas é exatamente a da seção 7, cada uma com papel explícito e funções embrulhadas em `(select ...)`; as 3 views são `security_invoker` e têm as colunas combinadas.
+- Ordem dos aceites: um aceite de termos mais novo com versão antiga passa a valer e `criar_agendamento` responde `ACEITE_PENDENTE`.

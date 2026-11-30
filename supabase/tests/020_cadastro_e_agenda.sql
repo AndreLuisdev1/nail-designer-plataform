@@ -46,7 +46,8 @@ select is(
   array['agendamentos', 'bloqueios', 'categorias_servico', 'clientes', 'configuracoes', 'consentimentos', 'expediente',
         'historico_status', 'servicos'],
   'RLS ligada nas 9 tabelas de public');
-select is((select count(*) from pg_policies where schemaname = 'public'), 0::bigint, 'nenhuma política ainda: nega tudo');
+select is((select count(*) from pg_policies where schemaname = 'public' and 'public' = any(roles)), 0::bigint,
+  'nenhuma política vale para PUBLIC: cada uma nomeia anon ou authenticated (a matriz completa está em 060)');
 select is(
   (select concat_ws('|', moderacao_previa_feedback::text, versao_termos, versao_privacidade, intervalo_min, passo_min) from public.configuracoes),
   'true|rascunho-2026-11-28|rascunho-2026-11-28|15|30',
@@ -56,7 +57,7 @@ select throws_ok($$insert into public.configuracoes (id) values (false)$$, '2351
 -- ---------- Privilégios padrão ----------
 select is(has_table_privilege('anon', 'public.agendamentos', 'SELECT'), false, 'anon não lê agendamentos');
 select is(has_table_privilege('anon', 'public.agendamentos', 'INSERT'), false, 'anon não insere em agendamentos');
-select is(has_table_privilege('authenticated', 'public.agendamentos', 'SELECT'), false, 'authenticated não lê agendamentos sem grant');
+select is(has_table_privilege('authenticated', 'public.agendamentos', 'UPDATE'), false, 'authenticated não altera agendamentos');
 select is(has_table_privilege('authenticated', 'public.agendamentos', 'INSERT'), false, 'authenticated não insere em agendamentos sem grant');
 select is(has_table_privilege('service_role', 'public.agendamentos', 'SELECT'), true, 'service_role lê agendamentos');
 
@@ -125,15 +126,7 @@ select lives_ok($$insert into usuarias select 'hostil', testes.criar_usuaria('ho
 select is((select count(*) from public.clientes where user_id = (select id from usuarias where quem = 'hostil')
   and nome is null and celular is null and origem = 'cadastro'), 1::bigint,
   'nome curto e celular inválido viram nulos, a ficha existe');
-create temp table admins_apos_cadastro (n bigint);
-do $$ begin
-  if to_regclass('private.admins') is null then
-    insert into admins_apos_cadastro values (0); -- a tabela nasce na tarefa 7
-  else
-    execute 'insert into admins_apos_cadastro select count(*) from private.admins';
-  end if;
-end $$;
-select is((select n from admins_apos_cadastro), 0::bigint, 'metadados nunca criam admin');
+select is((select count(*) from private.admins), 0::bigint, 'metadados nunca criam admin');
 
 insert into usuarias select 'longo', testes.criar_usuaria('longo@exemplo.test', repeat('a', 100), '5511987654321');
 select is((select char_length(nome) || '|' || celular from public.clientes where user_id = (select id from usuarias where quem = 'longo')),

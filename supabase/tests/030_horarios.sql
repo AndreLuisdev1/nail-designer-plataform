@@ -212,12 +212,13 @@ do $$ begin
   insert into r_auth select 'horarios', (count(*) > 0)::text from public.horarios_disponiveis('5e000000-0000-0000-0000-000000000003');
   begin perform count(*) from private.slots_livres('5e000000-0000-0000-0000-000000000003', null, null); insert into r_auth values ('slots_livres', 'executou');
   exception when insufficient_privilege then insert into r_auth values ('slots_livres', 'negado'); end;
-  begin perform count(*) from public.agendamentos; insert into r_auth values ('agendamentos', 'leu');
+  begin insert into r_auth select 'agendamentos', count(*) || ' linhas' from public.agendamentos;
   exception when insufficient_privilege then insert into r_auth values ('agendamentos', 'negado'); end;
 end $$;
 reset role; -- testes.voltar() não é executável por anon, que é quem está ativo aqui
 select is((select array_agg(quem || ':' || resultado order by quem) from r_auth),
-  array['agendamentos:negado', 'horarios:true', 'slots_livres:negado'], 'authenticated lista horários, mas não chama a função interna nem lê agendamentos');
+  array['agendamentos:0 linhas', 'horarios:true', 'slots_livres:negado'],
+  'authenticated lista horários, mas não chama a função interna e a RLS não lhe mostra os agendamentos alheios');
 
 select * from finish();
 rollback;
