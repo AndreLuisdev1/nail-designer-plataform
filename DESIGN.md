@@ -349,7 +349,7 @@ Todo dado mockado (horário de exemplo, serviço de exemplo, foto de exemplo, de
 
 1. **Nunca emoji como ícone.** Ícones são SVG do conjunto **Lucide** (licença ISC), com traço de 1,75 px, e `aria-hidden="true"` quando acompanham texto. Ícone sozinho só em botão com rótulo acessível. Os ícones vêm de `@lucide/vue`; o do WhatsApp é um SVG próprio.
 2. **Nunca dado fictício sem rótulo.** Ver o selo "Exemplo". Proibido inventar depoimento, nota, número de clientes, prêmio ou "mais de X atendimentos".
-3. **Nenhuma fonte ou script de terceiros em tempo de execução sem necessidade.** Fontes auto-hospedadas; sem Google Fonts, sem CDN, sem embed de Instagram, sem iframe de mapa, sem pixel, sem analytics. Mapa e WhatsApp são links. Qualquer exceção futura entra neste arquivo com o motivo e só carrega depois do consentimento.
+3. **Nenhuma fonte ou script de terceiros em tempo de execução sem necessidade.** Fontes auto-hospedadas; sem Google Fonts, sem CDN, sem embed de Instagram, sem iframe de mapa, sem pixel, sem analytics. Mapa e WhatsApp são links. Qualquer exceção futura entra neste arquivo com o motivo e só carrega depois do consentimento. Exceção prevista com o backend: requisições ao projeto Supabase (API e imagens públicas do portfólio), com o endereço liberado em `connect-src` e `img-src` no `_headers` e na lista de domínios permitidos do e2e. Nenhum outro terceiro.
 4. Sem valores soltos (hex, px) quando existir token. `npm run check:tokens` (que chama o `validate-tokens.cjs` da skill design-system) roda no CI. Ele olha `pages`, `layouts`, `components` inteira (inclusive `components/ui`), `features`, `data`, `composables`, `app.vue` e `error.vue`.
 5. Tailwind estiliza tudo, mas só com utilitários ligados a tokens, sem valor arbitrário (`[...]`) no código do site. O código gerado em `components/ui` é isento; o que mudarmos nele usa tokens (CLAUDE.md).
 6. Sem outra biblioteca de componentes além do shadcn-vue.
@@ -377,7 +377,15 @@ Em 26/11/2026 a stack era Next.js + React + Astryx. Em 28/11/2026 o dono trocou 
 
 **Hospedagem: Cloudflare Workers com arquivos estáticos**, no ar desde a Etapa 4 (29/11/2026). É gratuita e permite uso comercial (a Vercel Hobby não permite). O Cloudflare juntou o Pages ao Workers, então o site usa o Workers só para servir arquivos, sem código de servidor. O build é estático (`npm run generate`, saída em `frontend/.output/public`). A configuração está em `frontend/wrangler.jsonc` (worker `rachelferreira-nails`). Os cabeçalhos de segurança estão em `frontend/public/_headers` e a página de erro em `404.html`; o Workers os usa como o Pages usava. Endereço de produção: https://rachelferreira-nails.rachel-ferreira-nails.workers.dev.
 
-**Backend futuro: Supabase**, em `supabase/` (ainda não existe). O dono modela o banco. WhatsApp como integração (login ou lembrete) foi cancelado por enquanto; os links `wa.me` de contato continuam, porque são só links.
+**Backend futuro: Supabase**, em `supabase/` (ainda não existe; o banco foi modelado em documento à parte e nada dele está implementado). WhatsApp como integração (login ou lembrete) foi cancelado por enquanto; os links `wa.me` de contato continuam, porque são só links. Decisões de 30/11/2026:
+
+- Postgres com RLS, e RPCs para tudo que muda agenda, dados pessoais ou consentimento. Projeto na região de São Paulo.
+- **Login da cliente por código enviado por e-mail, sem senha**, pedido dentro da etapa "Seus dados" do agendamento, sem tela de cadastro separada. E-mail confirmado, login anônimo desligado. A Rachel entra com senha forte e TOTP.
+- **Sessão só na memória do navegador** (`persistSession: false` no supabase-js). Ao recarregar a página, a cliente pede o código de novo.
+- **Feedback só vai ao ar depois da aprovação da Rachel.** O comentário é texto livre e pode trazer celular ou nome.
+- Backup fica para depois, e precisa estar resolvido antes de haver dado real de cliente.
+- Construção por fatias: primeiro o núcleo (serviços, expediente, bloqueios, configuração, clientes, consentimentos, agendamentos, RLS e painel básico); depois cancelamento e reagendamento, cupons, feedback com portfólio, e por último o dashboard.
+- Quando o Supabase entrar, sai o código que perder a função: `horariosLivres`, `proximosDias` e `aplicarCupom` em `lib/agenda.ts`, `data/agenda-exemplo.ts`, os dados de exemplo de serviços e portfólio, os selos "Exemplo" e os testes dessas funções. As funções de formatação e os testes delas ficam.
 
 Fora da stack, de propósito: commitlint e husky (a convenção de commit está escrita abaixo; ferramenta só se começar a escapar) e Storybook (a página `brand/demo.html` cobre a vitrine da marca).
 
@@ -408,7 +416,7 @@ Metas para as páginas públicas, num celular intermediário em 4G: LCP abaixo d
 ### Privacidade (LGPD, Lei 13.709/2018)
 
 - Coleta mínima (art. 6º, III): só nome, e-mail e celular. Celular nunca em página pública, URL, log ou analytics (RNF-03).
-- Nada pessoal em `localStorage`, `sessionStorage` ou IndexedDB; só o cookie de sessão `HttpOnly`, `Secure`, `SameSite=Lax` (RNF-04).
+- Nada pessoal em `localStorage`, `sessionStorage` ou IndexedDB (RNF-04). Com o Supabase, a sessão da cliente fica só na memória (`persistSession: false`), porque o token carrega o e-mail. O site é estático e não emite cookie próprio de sessão.
 - Sem cookie de terceiros, logo sem banner de cookies. Se isso mudar, consentimento antes de carregar.
 - Formulário do agendamento: na etapa de site mockado, nada é enviado nem guardado.
 - Depoimento público mostra só o primeiro nome (RF-03).
@@ -470,6 +478,7 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 - CSP sem `'unsafe-inline'` em script (hoje necessário porque o Nuxt gera um script inline de hidratação): trocar por hash quando houver backend.
 - Renovar o token do Cloudflare até 29/11/2027 (seção 8).
 - JS inicial do site em Nuxt ainda não medido.
+- Escrever as migrações do núcleo do Supabase a partir da modelagem do banco, que ainda não está no repositório.
 - Depoimentos: a seção existe nos requisitos (RF-03), mas não foi desenhada para não inventar avaliações.
 
 ---
