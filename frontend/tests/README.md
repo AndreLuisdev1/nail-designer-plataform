@@ -147,3 +147,14 @@ Testam o servidor dos e2e (`tests/e2e/servidor.mjs`).
 - Responde 404 com o `404.html` (e os cabeçalhos) para rota inexistente.
 - Não entrega arquivo fora da pasta (`/../`, `%2e%2e` e `..%5c`).
 - Lê só o bloco `/*` do `_headers` e traz os 5 cabeçalhos esperados.
+
+## Banco (pgTAP)
+
+Testes do banco Supabase local, em `supabase/tests/`. Rode dentro de `frontend/`: `npm run db:test -- ../supabase/tests/<arquivo>.sql`. O comando recria o banco, aplica as migrações e roda o arquivo duas vezes, com o fuso do banco em UTC e em `Pacific/Kiritimati`.
+
+### 010_estrutura.sql (9 testes)
+
+- O schema `private` existe e `anon` não tem `CREATE` nem `USAGE` nele.
+- A extensão `btree_gist` está instalada.
+- Existem os tipos `status_agendamento` (com os 7 status, na ordem do ciclo), `origem_agendamento`, `origem_cliente` e `tipo_consentimento`.
+- `private.hoje()` devolve a data de São Paulo, qualquer que seja o fuso da sessão.
