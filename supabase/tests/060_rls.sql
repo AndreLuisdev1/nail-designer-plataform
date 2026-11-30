@@ -1,5 +1,5 @@
 begin;
-select plan(181);
+select plan(180);
 
 -- Nenhuma data é fixa: os agendamentos partem de now() e valem em qualquer dia e nos dois fusos.
 
@@ -58,12 +58,18 @@ exception when others then
 end $$;
 grant execute on function pg_temp.tentar(text) to public;
 
--- Privilégios de um papel numa relação, inclusive os por coluna
-create function pg_temp.privilegios(p_papel text, p_rel text) returns text language sql stable as $$
-  select coalesce(string_agg(p, ',' order by o), '-')
-  from unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) with ordinality t(p, o)
-  where case when p in ('SELECT', 'INSERT', 'UPDATE', 'REFERENCES') then has_any_column_privilege(p_papel, p_rel, p)
-             else has_table_privilege(p_papel, p_rel, p) end
+-- Todo par 'schema.relação:PRIVILÉGIO' que um papel tem em public e private, lido do catálogo (tabelas, views,
+-- materializadas, estrangeiras, particionadas e sequências; inclusive privilégio por coluna). Relação nova entra sozinha.
+create function pg_temp.pares(p_papel text) returns setof text language sql stable as $$
+  select c.relnamespace::regnamespace::text || '.' || c.relname || ':' || p
+  from pg_class c
+  cross join lateral unnest(case when c.relkind = 'S' then array['USAGE', 'SELECT', 'UPDATE']
+                                 else array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER'] end) p
+  where c.relnamespace in ('public'::regnamespace, 'private'::regnamespace)
+    and c.relkind in ('r', 'v', 'm', 'S', 'f', 'p')
+    and case when c.relkind = 'S' then has_sequence_privilege(p_papel, c.oid, p)
+             when p in ('SELECT', 'INSERT', 'UPDATE', 'REFERENCES') then has_any_column_privilege(p_papel, c.oid, p)
+             else has_table_privilege(p_papel, c.oid, p) end
 $$;
 
 -- ---------- Matriz da seção 7: uma linha por célula ----------
@@ -344,26 +350,19 @@ select is((select count(*) from private.admins), 0::bigint, 'nenhuma linha em pr
 
 -- ---------- Grants ----------
 select is(has_table_privilege('anon', 'public.agendamentos', 'select'), false, 'anon não tem SELECT em agendamentos');
-select is(
-  (select array_agg(r || '=' || pg_temp.privilegios('anon', r) order by o) from unnest(array[
-     'public.configuracoes', 'public.categorias_servico', 'public.servicos', 'public.expediente', 'public.bloqueios', 'public.clientes',
-     'public.consentimentos', 'public.agendamentos', 'public.historico_status', 'private.admins',
-     'public.meus_agendamentos', 'public.agenda_admin', 'public.resumo_clientes']) with ordinality t(r, o)),
-  array['public.configuracoes=SELECT', 'public.categorias_servico=SELECT', 'public.servicos=SELECT', 'public.expediente=SELECT',
-        'public.bloqueios=-', 'public.clientes=-', 'public.consentimentos=-', 'public.agendamentos=-', 'public.historico_status=-',
-        'private.admins=-', 'public.meus_agendamentos=-', 'public.agenda_admin=-', 'public.resumo_clientes=-'],
-  'anon: só SELECT nas 4 tabelas públicas, nada nas outras, em private.admins nem nas views');
-select is(
-  (select array_agg(r || '=' || pg_temp.privilegios('authenticated', r) order by o) from unnest(array[
-     'public.configuracoes', 'public.categorias_servico', 'public.servicos', 'public.expediente', 'public.bloqueios', 'public.clientes',
-     'public.consentimentos', 'public.agendamentos', 'public.historico_status', 'private.admins',
-     'public.meus_agendamentos', 'public.agenda_admin', 'public.resumo_clientes']) with ordinality t(r, o)),
-  array['public.configuracoes=SELECT,UPDATE', 'public.categorias_servico=SELECT,INSERT,UPDATE,DELETE',
-        'public.servicos=SELECT,INSERT,UPDATE,DELETE', 'public.expediente=SELECT,INSERT,UPDATE,DELETE',
-        'public.bloqueios=SELECT,INSERT,UPDATE,DELETE', 'public.clientes=SELECT', 'public.consentimentos=SELECT',
-        'public.agendamentos=SELECT', 'public.historico_status=SELECT', 'private.admins=-',
-        'public.meus_agendamentos=SELECT', 'public.agenda_admin=SELECT', 'public.resumo_clientes=SELECT'],
-  'authenticated: escrita só nas tabelas de cadastro (a política exige admin), leitura nas sensíveis (a política filtra)');
+-- conjunto exato: relação nova, privilégio novo ou sequência aberta aparece como "Extra records" na falha
+select set_eq($q$select * from pg_temp.pares('anon')$q$,
+  array['public.configuracoes:SELECT', 'public.categorias_servico:SELECT', 'public.servicos:SELECT', 'public.expediente:SELECT'],
+  'anon: em todo public e private (tabelas, views, sequências), só SELECT nas 4 tabelas públicas');
+select set_eq($q$select * from pg_temp.pares('authenticated')$q$,
+  array['public.configuracoes:SELECT', 'public.configuracoes:UPDATE',
+        'public.categorias_servico:SELECT', 'public.categorias_servico:INSERT', 'public.categorias_servico:UPDATE', 'public.categorias_servico:DELETE',
+        'public.servicos:SELECT', 'public.servicos:INSERT', 'public.servicos:UPDATE', 'public.servicos:DELETE',
+        'public.expediente:SELECT', 'public.expediente:INSERT', 'public.expediente:UPDATE', 'public.expediente:DELETE',
+        'public.bloqueios:SELECT', 'public.bloqueios:INSERT', 'public.bloqueios:UPDATE', 'public.bloqueios:DELETE',
+        'public.clientes:SELECT', 'public.consentimentos:SELECT', 'public.agendamentos:SELECT', 'public.historico_status:SELECT',
+        'public.meus_agendamentos:SELECT', 'public.agenda_admin:SELECT', 'public.resumo_clientes:SELECT'],
+  'authenticated: em todo public e private, só a matriz (escrita de cadastro, que a política restringe à admin; leitura que a política filtra; nenhuma sequência)');
 select is(
   (select array_agg(attname::text order by attnum) from pg_attribute
    where attrelid = 'public.configuracoes'::regclass and attnum > 0 and not attisdropped
@@ -383,10 +382,6 @@ select is(
   array['aceitar_termos_vigentes', 'atualizar_meus_dados', 'criar_agendamento', 'definir_consentimento_promocoes', 'eh_admin',
         'exportar_meus_dados', 'horarios_disponiveis_impl', 'meu_cliente_id'],
   'authenticated executa só as funções de private que o site e as políticas usam');
-select is(
-  (select count(*) from pg_class c cross join unnest(array['anon', 'authenticated']) r
-   where c.relnamespace = 'private'::regnamespace and pg_temp.privilegios(r, c.oid::regclass::text) <> '-'),
-  0::bigint, 'nenhuma relação de private é acessível por anon ou authenticated');
 select is(
   (select array_agg(fn || '=' || has_function_privilege('anon', fn, 'EXECUTE')::int || has_function_privilege('authenticated', fn, 'EXECUTE')::int
                     || has_function_privilege('service_role', fn, 'EXECUTE')::int order by n)
