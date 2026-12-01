@@ -1,0 +1,79 @@
+import {describe, expect, it} from 'vitest';
+import {formatarInicio, mapearAgendamento, rotuloStatus, separar, type MeuAgendamento} from './agendamentos';
+
+const ag = (id: string, inicio: string): MeuAgendamento => ({
+  id,
+  servico: 'Gel',
+  inicio,
+  fim: inicio,
+  status: 'confirmado',
+  valorFinal: 15000,
+});
+
+describe('formatarInicio', () => {
+  it('mostra dia da semana, data e hora em São Paulo', () => {
+    expect(formatarInicio('2026-12-02T17:30:00Z')).toBe('qua, 02/12 às 14:30');
+  });
+  it('vira o dia no fuso de São Paulo', () => {
+    expect(formatarInicio('2026-12-02T02:30:00Z')).toBe('ter, 01/12 às 23:30');
+  });
+});
+
+describe('separar', () => {
+  const lista = [
+    ag('b', '2026-12-10T15:00:00Z'),
+    ag('velho', '2026-11-01T15:00:00Z'),
+    ag('a', '2026-12-05T15:00:00Z'),
+    ag('recente', '2026-11-20T15:00:00Z'),
+  ];
+  it('futuros do mais próximo ao mais distante, passados do mais recente ao mais antigo', () => {
+    const {futuros, passados} = separar(lista, '2026-12-01T12:00:00Z');
+    expect(futuros.map((x) => x.id)).toEqual(['a', 'b']);
+    expect(passados.map((x) => x.id)).toEqual(['recente', 'velho']);
+  });
+  it('o instante exato conta como futuro', () => {
+    const {futuros, passados} = separar([ag('x', '2026-12-01T12:00:00Z')], '2026-12-01T12:00:00Z');
+    expect(futuros).toHaveLength(1);
+    expect(passados).toHaveLength(0);
+  });
+  it('lista vazia', () => {
+    expect(separar([], '2026-12-01T12:00:00Z')).toEqual({futuros: [], passados: []});
+  });
+});
+
+describe('rotuloStatus', () => {
+  it.each([
+    ['confirmado', 'Confirmado'],
+    ['reagendamento_pendente', 'Aguardando a Rachel'],
+    ['concluido', 'Concluído'],
+    ['faltou', 'Faltou'],
+    ['cancelado', 'Cancelado'],
+    ['reagendado', 'Reagendado'],
+    ['recusado', 'Pedido recusado'],
+    ['inventado', 'inventado'],
+  ])('%s -> %s', (status, rotulo) => {
+    expect(rotuloStatus(status)).toBe(rotulo);
+  });
+});
+
+describe('mapearAgendamento', () => {
+  it('converte os nomes do banco', () => {
+    expect(
+      mapearAgendamento({
+        id: '1',
+        servico_nome: 'Alongamento em gel',
+        inicio: '2026-12-02T17:30:00Z',
+        fim: '2026-12-02T19:00:00Z',
+        status: 'confirmado',
+        valor_final_centavos: 15000,
+      }),
+    ).toEqual({
+      id: '1',
+      servico: 'Alongamento em gel',
+      inicio: '2026-12-02T17:30:00Z',
+      fim: '2026-12-02T19:00:00Z',
+      status: 'confirmado',
+      valorFinal: 15000,
+    });
+  });
+});

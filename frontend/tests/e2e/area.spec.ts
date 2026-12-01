@@ -1,0 +1,176 @@
+import {expect, test, type Page} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import {
+  cadastrarNaEtapa,
+  criarContaApi,
+  emailNovo,
+  irParaOsDados,
+  livres,
+  meusAgendamentos,
+  reservarApi,
+  SENHA,
+} from './ajudantes';
+
+const ROTA = '**/rest/v1/meus_agendamentos*';
+
+async function entrar(page: Page, email: string) {
+  await page.getByRole('tab', {name: 'Já tenho conta'}).click();
+  await page.getByRole('textbox', {name: /^E-mail/}).fill(email);
+  await page.getByLabel(/^Senha/).fill(SENHA);
+  await page.getByRole('button', {name: 'Entrar e continuar'}).click();
+}
+
+/** Conta nova pela API, com um horário livre do serviço (escolhido na hora: o banco local acumula reservas). */
+async function contaComAgendamento(slug = 'gel') {
+  const conta = await criarContaApi();
+  const [h] = await livres(slug);
+  const r = await reservarApi(conta.token, slug, h!);
+  expect(r.status).toBe(200);
+  return {...conta, servico: (await meusAgendamentos(conta.token))[0]!.servico_nome};
+}
+
+test('sem sessão pede e-mail e senha; entrar mostra o agendamento em "Próximos"', async ({page}) => {
+  const conta = await contaComAgendamento();
+  await page.goto('/meus-agendamentos');
+  await expect(page.getByRole('heading', {level: 1, name: 'Meus agendamentos'})).toBeVisible();
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex');
+  await expect(page.getByRole('tab', {name: 'Já tenho conta'})).toBeVisible();
+
+  await entrar(page, conta.email);
+  const proximos = page.getByRole('region', {name: 'Próximos'});
+  await expect(proximos.getByRole('listitem')).toHaveCount(1);
+  await expect(proximos.getByText(conta.servico)).toBeVisible();
+  await expect(proximos.getByText('Situação: Confirmado')).toBeVisible();
+  await expect(page.getByRole('region', {name: 'Histórico'})).toHaveCount(0);
+  await expect(page.getByText(`Você entrou como ${conta.email}`)).toBeVisible();
+});
+
+test('conta sem agendamento vê o texto de lista vazia com link para agendar', async ({page}) => {
+  const {email} = await criarContaApi();
+  await page.goto('/meus-agendamentos');
+  await entrar(page, email);
+  await expect(page.getByText('Você não tem horários marcados.')).toBeVisible();
+  await expect(page.getByRole('link', {name: 'Agendar um horário'})).toHaveAttribute('href', '/agendar');
+  await expect(page.getByRole('region', {name: 'Próximos'}).getByRole('listitem')).toHaveCount(0);
+});
+
+test('uma conta não vê o agendamento de outra, nem no mesmo computador depois de "Sair"', async ({page}) => {
+  const a = await contaComAgendamento();
+  const b = await criarContaApi();
+
+  await page.goto('/meus-agendamentos');
+  await entrar(page, a.email);
+  await expect(page.getByText('Situação: Confirmado')).toBeVisible();
+
+  await page.getByRole('button', {name: 'Sair'}).click();
+  await expect(page.getByRole('tab', {name: 'Primeira vez'})).toBeVisible();
+  await expect(page.getByText('Situação:')).toHaveCount(0);
+  await expect(page.getByText(a.email)).toHaveCount(0);
+  await expect(page.getByRole('textbox', {name: /^E-mail/})).toHaveValue('');
+  await expect(page.getByLabel(/^Senha/)).toHaveValue('');
+
+  await entrar(page, b.email);
+  await expect(page.getByText('Você não tem horários marcados.')).toBeVisible();
+  await expect(page.getByText('Situação:')).toHaveCount(0);
+});
+
+test('indo de /agendar pelo menu, sem recarregar, a sessão continua; recarregar pede a senha', async ({
+  page,
+}) => {
+  const email = emailNovo();
+  await irParaOsDados(page);
+  await cadastrarNaEtapa(page, {email});
+
+  await page.evaluate(() => ((window as unknown as {marca: boolean}).marca = true));
+  const menu = page.getByRole('button', {name: 'Menu'});
+  if (await menu.isVisible()) await menu.click(); // no celular a navegação fica no menu
+  await page.getByRole('link', {name: 'Meus agendamentos'}).click();
+
+  await expect(page.getByRole('heading', {level: 1, name: 'Meus agendamentos'})).toBeVisible();
+  await expect(page.getByText(`Você entrou como ${email}`)).toBeVisible();
+  await expect(page.getByLabel(/^Senha/)).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as {marca?: boolean}).marca)).toBe(true);
+
+  await page.reload();
+  await expect(page.getByRole('tab', {name: 'Já tenho conta'})).toBeVisible();
+  await expect(page.getByText('Você entrou como')).toHaveCount(0);
+});
+
+test('sessão expirada ao carregar a lista volta ao formulário com a mensagem', async ({page}) => {
+  const {email} = await criarContaApi();
+  await page.goto('/meus-agendamentos');
+  await page.route(ROTA, (r) =>
+    r.fulfill({
+      status: 401,
+      contentType: 'application/json',
+      body: JSON.stringify({code: 'PGRST303', details: null, hint: null, message: 'JWT expired'}),
+    }),
+  );
+  await entrar(page, email);
+
+  await expect(page.getByRole('alert').filter({hasText: 'Sua sessão expirou. Entre de novo.'})).toBeVisible();
+  await expect(page.getByRole('tab', {name: 'Já tenho conta'})).toBeVisible();
+  await expect(page.locator('[data-slot=skeleton]')).toHaveCount(0);
+  await expect(page.getByText('Você entrou como')).toHaveCount(0);
+
+  await page.unroute(ROTA);
+  await entrar(page, email);
+  await expect(page.getByText(`Você entrou como ${email}`)).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('falha ao carregar a lista mostra o erro e "Tentar de novo" recarrega', async ({page}) => {
+  const conta = await contaComAgendamento();
+  await page.goto('/meus-agendamentos');
+  await page.route(ROTA, (r) => r.abort());
+  await entrar(page, conta.email);
+  // O cliente do Supabase repete leituras que falham na rede (1 s, 2 s, 4 s) antes de desistir.
+  await expect(
+    page.getByRole('alert').filter({hasText: 'Não foi possível carregar seus agendamentos'}),
+  ).toBeVisible({timeout: 15_000});
+
+  await page.unroute(ROTA);
+  await page.getByRole('button', {name: 'Tentar de novo'}).click();
+  await expect(page.getByText('Situação: Confirmado')).toBeVisible();
+});
+
+test('a página é acessível sem sessão e com a lista', async ({page}) => {
+  const conta = await contaComAgendamento();
+  const analisar = async () =>
+    (
+      await new AxeBuilder({page})
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations.map((v) => `${v.id}: ${v.nodes.length}`);
+
+  await page.goto('/meus-agendamentos');
+  await expect(page.getByRole('tab', {name: 'Já tenho conta'})).toBeVisible();
+  expect(await analisar()).toEqual([]);
+
+  await entrar(page, conta.email);
+  await expect(page.getByText('Situação: Confirmado')).toBeVisible();
+  expect(await analisar()).toEqual([]);
+});
+
+test('na navegação larga o link novo cabe numa linha, marca a página atual e não gera rolagem', async ({
+  page,
+}) => {
+  await page.setViewportSize({width: 1024, height: 800}); // o menor tamanho com a navegação aberta
+  await page.goto('/meus-agendamentos');
+  const links = page
+    .getByRole('navigation', {name: 'Navegação principal'})
+    .getByRole('listitem')
+    .getByRole('link');
+  await expect(links.last()).toHaveAttribute('aria-current', 'page');
+  const linhas = await links.evaluateAll((els) =>
+    els.map((el) => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      return new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size;
+    }),
+  );
+  expect(linhas).toEqual([1, 1, 1, 1, 1]);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+  ).toBe(0);
+});

@@ -31,6 +31,9 @@ describe('traduzirErro', () => {
       'Muitas tentativas. Espere um pouco e tente de novo.',
     ],
     [banco('NAO_AUTENTICADA'), 'NAO_AUTENTICADA', 'Sua sessão expirou. Entre de novo.'],
+    // PostgREST: JWT vencido (301) ou fora do padrão (303) na leitura de views e tabelas
+    [{code: 'PGRST301', message: 'JWT expired'}, 'NAO_AUTENTICADA', 'Sua sessão expirou. Entre de novo.'],
+    [{code: 'PGRST303', message: 'JWT expired'}, 'NAO_AUTENTICADA', 'Sua sessão expirou. Entre de novo.'],
     [
       banco('DADOS_INCOMPLETOS'),
       'DADOS_INCOMPLETOS',

@@ -17,6 +17,9 @@ const MENSAGENS: Record<string, string> = {
   CELULAR_INVALIDO: 'Digite o celular com DDD, por exemplo 11 91234-5678.',
 };
 
+// PostgREST recusa o token vencido (301) ou fora do padrão (303) antes de chegar às funções do banco.
+const PGRST_SESSAO: Record<string, string> = {PGRST301: 'NAO_AUTENTICADA', PGRST303: 'NAO_AUTENTICADA'};
+
 type Bruto = {code?: unknown; message?: unknown; details?: unknown; status?: unknown};
 
 /** Erro do Auth (`code`), de função do banco (`message` = código P0001) ou de rede, em mensagem para a cliente. */
@@ -25,8 +28,13 @@ export function traduzirErro(e: unknown): {codigo: string; mensagem: string} {
   const msg = typeof b.message === 'string' ? b.message : '';
   if (e instanceof TypeError || msg.includes('Failed to fetch')) return {codigo: 'REDE', mensagem: REDE};
   // Auth manda o código em `code`; as funções do banco mandam em `message` (`code` ali é só P0001)
-  const codigo = [b.code, msg].find((c): c is string => typeof c === 'string' && c in MENSAGENS);
-  if (codigo) return {codigo, mensagem: MENSAGENS[codigo]!};
+  const codigo = [b.code, msg].find(
+    (c): c is string => typeof c === 'string' && (c in MENSAGENS || c in PGRST_SESSAO),
+  );
+  if (codigo) {
+    const canonico = PGRST_SESSAO[codigo] ?? codigo;
+    return {codigo: canonico, mensagem: MENSAGENS[canonico]!};
+  }
   if (b.status === 429) return {codigo: 'over_request_rate_limit', mensagem: LIMITE};
   const detalhe = typeof b.details === 'string' && b.details ? b.details : 'Algo deu errado. Tente de novo.';
   return {codigo: msg || 'DESCONHECIDO', mensagem: detalhe};

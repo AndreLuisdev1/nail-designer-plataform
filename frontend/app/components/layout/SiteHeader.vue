@@ -9,6 +9,7 @@ const paginas = [
   {href: '/portfolio', label: 'Portfólio'},
   {href: '/sobre', label: 'Sobre'},
   {href: '/contato', label: 'Contato'},
+  {href: '/meus-agendamentos', label: 'Meus agendamentos'},
 ];
 const doMenu = [{href: '/', label: 'Início'}, ...paginas, {href: '/agendar', label: 'Agendar horário'}];
 

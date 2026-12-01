@@ -2,7 +2,17 @@ import {expect, test} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {cadastrarNaEtapa, emailNovo, SENHA} from './ajudantes';
 
-const paginas = ['/', '/servicos', '/portfolio', '/agendar', '/sobre', '/contato', '/privacidade', '/termos'];
+const paginas = [
+  '/',
+  '/servicos',
+  '/portfolio',
+  '/agendar',
+  '/sobre',
+  '/contato',
+  '/meus-agendamentos',
+  '/privacidade',
+  '/termos',
+];
 
 for (const caminho of paginas) {
   test(`${caminho}: acessível, sem rolagem horizontal e sem terceiros`, async ({page}) => {
