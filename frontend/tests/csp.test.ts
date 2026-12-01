@@ -24,6 +24,12 @@ describe('aplicarCsp', () => {
     expect(() => aplicarCsp(h, 'javascript:alert(1)')).toThrow();
   });
 
+  it('recusa host com caractere que injeta diretiva, coringa ou substituição', () => {
+    for (const url of ['https://a.com;object-src', 'https://a$&.com', 'https://*.supabase.co', 'https://a,b.com']) {
+      expect(() => aplicarCsp(h, url), url).toThrow();
+    }
+  });
+
   it('só a origem entra', () => {
     expect(connect(aplicarCsp(h, 'https://abc.supabase.co/rest/v1?x=1'))).toBe("'self' https://abc.supabase.co");
   });

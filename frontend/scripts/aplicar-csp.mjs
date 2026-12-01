@@ -13,9 +13,13 @@ export function aplicarCsp(texto, urlSupabase) {
     if (url.protocol !== 'https:' && !local) {
       throw new Error(`NUXT_PUBLIC_SUPABASE_URL deve ser https (ou http local): ${urlSupabase}`);
     }
+    // ; , * $ são legais em hostname mas viram diretiva, coringa ou substituição no CSP
+    if (!/^[a-z0-9.-]+$/i.test(url.hostname)) {
+      throw new Error(`NUXT_PUBLIC_SUPABASE_URL com host inválido: ${urlSupabase}`);
+    }
     origem = ` ${url.origin}`;
   }
-  return texto.replaceAll(MARCADOR, origem);
+  return texto.replaceAll(MARCADOR, () => origem); // função: string de troca interpretaria $&
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
