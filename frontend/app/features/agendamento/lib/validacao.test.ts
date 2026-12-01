@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {primeiroNome, validarDados} from './validacao';
+import {normalizarEmail, primeiroNome, validarDados, validarEntrada, validarSenha} from './validacao';
 
 const ok = {nome: 'Ana Souza', email: 'ana@exemplo.com', celular: '(11) 91234-5678', aceite: true};
 
@@ -17,6 +17,32 @@ describe('validarDados', () => {
   it('aceita celular com +55 e fixo com DDD', () => {
     expect(validarDados({...ok, celular: '+55 11 91234-5678'}).celular).toBeUndefined();
     expect(validarDados({...ok, celular: '11 3123-4567'}).celular).toBeUndefined();
+  });
+});
+
+describe('validarSenha', () => {
+  it('exige de 8 a 72 caracteres', () => {
+    expect(validarSenha('a'.repeat(7))).toBe('A senha precisa ter de 8 a 72 caracteres.');
+    expect(validarSenha('a'.repeat(73))).toBe('A senha precisa ter de 8 a 72 caracteres.');
+    expect(validarSenha('a'.repeat(8))).toBeUndefined();
+    expect(validarSenha('a'.repeat(72))).toBeUndefined();
+  });
+});
+
+describe('normalizarEmail', () => {
+  it('tira espaços e põe em minúsculas', () => {
+    expect(normalizarEmail('  Ana@Exemplo.COM ')).toBe('ana@exemplo.com');
+  });
+});
+
+describe('validarEntrada', () => {
+  it('aceita e-mail válido e senha preenchida', () => {
+    expect(validarEntrada({email: 'ana@exemplo.com', senha: 'x'})).toEqual({});
+  });
+  it('recusa e-mail inválido e senha vazia', () => {
+    const e = validarEntrada({email: 'ana@exemplo', senha: ''});
+    expect(e.email).toMatch(/por exemplo ana@exemplo.com/);
+    expect(e.senha).toBe('Digite sua senha.');
   });
 });
 

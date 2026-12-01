@@ -1,0 +1,32 @@
+const REDE = 'Sem conexão com o servidor. Verifique a internet e tente de novo.';
+const LIMITE = 'Muitas tentativas. Espere um pouco e tente de novo.';
+
+const MENSAGENS: Record<string, string> = {
+  invalid_credentials: 'E-mail ou senha incorretos.',
+  user_already_exists: 'Este e-mail já tem conta. Entre na aba “Já tenho conta”.',
+  weak_password: 'A senha precisa ter de 8 a 72 caracteres.',
+  over_request_rate_limit: LIMITE,
+  NAO_AUTENTICADA: 'Sua sessão expirou. Entre de novo.',
+  DADOS_INCOMPLETOS: 'Faltam seu nome ou celular. Complete em “Meus dados”.',
+  ACEITE_PENDENTE: 'Aceite os termos de uso e a política de privacidade para continuar.',
+  SERVICO_INDISPONIVEL: 'Esse serviço não está disponível. Escolha outro.',
+  LIMITE_AGENDAMENTOS: 'Você já tem o máximo de horários futuros. Fale com a Rachel para marcar mais.',
+  HORARIO_INDISPONIVEL: 'Esse horário acabou de ser ocupado. Escolha outro.',
+  NOME_INVALIDO: 'Digite seu nome, com pelo menos 2 letras.',
+  CELULAR_INVALIDO: 'Digite o celular com DDD, por exemplo 11 91234-5678.',
+};
+
+type Bruto = {code?: unknown; message?: unknown; details?: unknown; status?: unknown};
+
+/** Erro do Auth (`code`), de função do banco (`message` = código P0001) ou de rede, em mensagem para a cliente. */
+export function traduzirErro(e: unknown): {codigo: string; mensagem: string} {
+  const b: Bruto = typeof e === 'object' && e !== null ? e : {};
+  const msg = typeof b.message === 'string' ? b.message : '';
+  if (e instanceof TypeError || msg.includes('Failed to fetch')) return {codigo: 'REDE', mensagem: REDE};
+  // Auth manda o código em `code`; as funções do banco mandam em `message` (`code` ali é só P0001)
+  const codigo = [b.code, msg].find((c): c is string => typeof c === 'string' && c in MENSAGENS);
+  if (codigo) return {codigo, mensagem: MENSAGENS[codigo]!};
+  if (b.status === 429) return {codigo: 'over_request_rate_limit', mensagem: LIMITE};
+  const detalhe = typeof b.details === 'string' && b.details ? b.details : 'Algo deu errado. Tente de novo.';
+  return {codigo: msg || 'DESCONHECIDO', mensagem: detalhe};
+}

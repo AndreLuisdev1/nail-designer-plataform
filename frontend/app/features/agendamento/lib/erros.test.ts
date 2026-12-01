@@ -1,0 +1,89 @@
+import {describe, expect, it} from 'vitest';
+import {traduzirErro} from './erros';
+
+const banco = (message: string, details = '') => ({code: 'P0001', message, details});
+
+describe('traduzirErro', () => {
+  it.each([
+    [
+      {code: 'invalid_credentials', status: 400, message: 'x'},
+      'invalid_credentials',
+      'E-mail ou senha incorretos.',
+    ],
+    [
+      {code: 'user_already_exists', status: 422, message: 'x'},
+      'user_already_exists',
+      'Este e-mail já tem conta. Entre na aba “Já tenho conta”.',
+    ],
+    [
+      {code: 'weak_password', status: 422, message: 'x'},
+      'weak_password',
+      'A senha precisa ter de 8 a 72 caracteres.',
+    ],
+    [
+      {code: 'over_request_rate_limit', status: 429, message: 'x'},
+      'over_request_rate_limit',
+      'Muitas tentativas. Espere um pouco e tente de novo.',
+    ],
+    [
+      {status: 429, message: 'x'},
+      'over_request_rate_limit',
+      'Muitas tentativas. Espere um pouco e tente de novo.',
+    ],
+    [banco('NAO_AUTENTICADA'), 'NAO_AUTENTICADA', 'Sua sessão expirou. Entre de novo.'],
+    [
+      banco('DADOS_INCOMPLETOS'),
+      'DADOS_INCOMPLETOS',
+      'Faltam seu nome ou celular. Complete em “Meus dados”.',
+    ],
+    [
+      banco('ACEITE_PENDENTE'),
+      'ACEITE_PENDENTE',
+      'Aceite os termos de uso e a política de privacidade para continuar.',
+    ],
+    [
+      banco('SERVICO_INDISPONIVEL'),
+      'SERVICO_INDISPONIVEL',
+      'Esse serviço não está disponível. Escolha outro.',
+    ],
+    [
+      banco('LIMITE_AGENDAMENTOS'),
+      'LIMITE_AGENDAMENTOS',
+      'Você já tem o máximo de horários futuros. Fale com a Rachel para marcar mais.',
+    ],
+    [
+      banco('HORARIO_INDISPONIVEL'),
+      'HORARIO_INDISPONIVEL',
+      'Esse horário acabou de ser ocupado. Escolha outro.',
+    ],
+    [banco('NOME_INVALIDO'), 'NOME_INVALIDO', 'Digite seu nome, com pelo menos 2 letras.'],
+    [banco('CELULAR_INVALIDO'), 'CELULAR_INVALIDO', 'Digite o celular com DDD, por exemplo 11 91234-5678.'],
+    [
+      new TypeError('Failed to fetch'),
+      'REDE',
+      'Sem conexão com o servidor. Verifique a internet e tente de novo.',
+    ],
+    [
+      {message: 'TypeError: Failed to fetch', code: '', details: ''},
+      'REDE',
+      'Sem conexão com o servidor. Verifique a internet e tente de novo.',
+    ],
+  ])('traduz %j', (erro, codigo, mensagem) => {
+    expect(traduzirErro(erro)).toEqual({codigo, mensagem});
+  });
+
+  it('desconhecido usa details do banco quando há', () => {
+    expect(traduzirErro(banco('OUTRA', 'Detalhe do banco.'))).toEqual({
+      codigo: 'OUTRA',
+      mensagem: 'Detalhe do banco.',
+    });
+  });
+
+  it('desconhecido sem details usa a mensagem genérica', () => {
+    const generico = 'Algo deu errado. Tente de novo.';
+    expect(traduzirErro(banco('OUTRA')).mensagem).toBe(generico);
+    expect(traduzirErro(new Error('boom')).mensagem).toBe(generico);
+    expect(traduzirErro(undefined).mensagem).toBe(generico);
+    expect(traduzirErro(null).mensagem).toBe(generico);
+  });
+});
