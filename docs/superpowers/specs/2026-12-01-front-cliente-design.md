@@ -25,7 +25,7 @@ O motivo de ser senha e não código por e-mail: o site não passa a depender de
 - **Cupom.** O banco de cupons é uma fatia futura. O campo de cupom sai do fluxo junto com `aplicarCupom` e volta com essa fatia.
 - **Cancelar e reagendar** (RF-14, RF-25). Dependem de fatia própria no banco. A lista de agendamentos mostra o status e nada mais.
 - **Feedback e portfólio dinâmico** (RF-02, RF-03, RF-15). Portfólio e fotos continuam estáticos, com os selos de exemplo que já têm.
-- **Troca de e-mail** pela cliente. O e-mail vem do Auth e a mudança exige confirmação por código; fica para depois. Nome e celular são editáveis.
+- **Troca de e-mail** pela cliente. O e-mail vem do Auth, e o banco sincroniza a ficha com ele; sem confirmação por e-mail, mudá-lo livremente piora o risco de e-mail não verificado; fica para depois. Nome e celular são editáveis.
 - **Recuperação de senha e qualquer e-mail enviado pelo site** (confirmação, aviso de agendamento). Sem SMTP nada disso existe; "Esqueci minha senha" orienta a falar com a Rachel.
 - **Painel da Rachel.**
 - **Anti-abuso além dos limites do Supabase** (captcha). Registrado como risco.
@@ -58,8 +58,8 @@ O motivo de ser senha e não código por e-mail: o site não passa a depender de
 ## Decisões
 
 ### Cliente Supabase
-- Dependência nova: `@supabase/supabase-js`. Justificativa: cuida do Auth por código (`signInWithOtp`, `verifyOtp`), das chamadas às funções e das consultas; reescrever isso à mão seria mais código e mais risco.
-- Um único cliente, criado uma vez, com `persistSession: false` e `detectSessionInUrl: false`. A sessão fica na memória do módulo: sobrevive à navegação dentro do site (ir de `/agendar` para `/meus-agendamentos` sem pedir o código de novo), não sobrevive a recarregar a página.
+- Dependência nova: `@supabase/supabase-js`. Justificativa: cuida do Auth por e-mail e senha (`signUp`, `signInWithPassword`), das chamadas às funções e das consultas; reescrever isso à mão seria mais código e mais risco.
+- Um único cliente, criado uma vez, com `persistSession: false` e `detectSessionInUrl: false`. A sessão fica na memória do módulo: sobrevive à navegação dentro do site (ir de `/agendar` para `/meus-agendamentos` sem pedir a senha de novo), não sobrevive a recarregar a página.
 - URL e chave pública entram por `runtimeConfig.public` (variáveis `NUXT_PUBLIC_SUPABASE_URL` e `NUXT_PUBLIC_SUPABASE_ANON_KEY`). Um `.env.example` traz os valores do ambiente local; no deploy, entram como variáveis do repositório (não são segredos).
 - Origem do Supabase liberada em `connect-src` da CSP.
 
