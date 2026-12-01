@@ -51,7 +51,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 1: Auth local sem confirmação de e-mail e prova do cadastro por senha
+### Task 1: Auth local sem confirmação de e-mail e prova do cadastro por senha
 
 **Arquivos:**
 - Modificar: `supabase/config.jsonc` (`auth.email.enable_confirmations` → `false`; `auth.minimum_password_length` → `8`; `auth.rate_limit.sign_in_sign_ups` → `200`, só para o local)
@@ -74,7 +74,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 2: Cliente Supabase, variáveis de ambiente e CSP
+### Task 2: Cliente Supabase, variáveis de ambiente e CSP
 
 **Arquivos:**
 - Modificar: `frontend/package.json` (dependência `@supabase/supabase-js`; script `generate` → `nuxt generate && node scripts/aplicar-csp.mjs`; script `db:env` → `node scripts/db-env.mjs`)
@@ -105,7 +105,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 3: Serviços lidos do banco e e2e com o banco local
+### Task 3: Serviços lidos do banco e e2e com o banco local
 
 **Arquivos:**
 - Criar: `frontend/app/features/agendamento/lib/servicos.ts`, `frontend/app/composables/useServicos.ts`
@@ -129,7 +129,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 4: Horários lidos do banco
+### Task 4: Horários lidos do banco
 
 **Arquivos:**
 - Criar: `frontend/app/features/agendamento/lib/horarios.ts`, `frontend/app/composables/useHorarios.ts`
@@ -153,7 +153,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 5: Expediente do banco e remoção do que era de exemplo
+### Task 5: Expediente do banco e remoção do que era de exemplo
 
 **Arquivos:**
 - Criar: `frontend/app/features/agendamento/lib/expediente.ts`, `frontend/app/composables/useExpediente.ts`
@@ -173,7 +173,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 6: Mensagens de erro, validação e sessão
+### Task 6: Mensagens de erro, validação e sessão
 
 **Arquivos:**
 - Criar: `frontend/app/features/agendamento/lib/erros.ts`, `frontend/app/composables/useSessao.ts`
@@ -193,7 +193,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 7: Etapa "Seus dados" com cadastro e entrada
+### Task 7: Etapa "Seus dados" com cadastro e entrada
 
 **Arquivos:**
 - Criar: `frontend/app/features/conta/FormularioConta.vue`
@@ -214,7 +214,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 8: Confirmar de verdade e tela "Pronto"
+### Task 8: Confirmar de verdade e tela "Pronto"
 
 **Arquivos:**
 - Modificar: `frontend/app/features/agendamento/Agendamento.vue` (`confirmar`, tela de conclusão, etapa de revisão), `frontend/app/pages/agendar.vue`
@@ -231,7 +231,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 9: Textos legais e rodapé
+### Task 9: Textos legais e rodapé
 
 **Arquivos:**
 - Modificar: `frontend/app/components/layout/SiteFooter.vue`, `frontend/app/pages/privacidade.vue`, `frontend/app/pages/termos.vue`
@@ -243,7 +243,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 10: `/meus-agendamentos`: entrada e lista
+### Task 10: `/meus-agendamentos`: entrada e lista
 
 **Arquivos:**
 - Criar: `frontend/app/pages/meus-agendamentos.vue`, `frontend/app/features/conta/MeusAgendamentos.vue`, `frontend/app/features/conta/lib/agendamentos.ts`
@@ -261,7 +261,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 11: Meus dados: editar, promoções, senha e baixar
+### Task 11: Meus dados: editar, promoções, senha e baixar
 
 **Arquivos:**
 - Criar: `frontend/app/features/conta/MeusDados.vue`
@@ -279,7 +279,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 12: Excluir a conta (Edge Function e tela)
+### Task 12: Excluir a conta (Edge Function e tela)
 
 **Arquivos:**
 - Criar: `supabase/functions/excluir-conta/handler.ts`, `supabase/functions/excluir-conta/index.ts`, `frontend/app/features/conta/ExcluirConta.vue`
@@ -299,7 +299,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 13: Backup gratuito e rotina que mantém o projeto ativo
+### Task 13: Backup gratuito e rotina que mantém o projeto ativo
 
 **Arquivos:**
 - Criar: `.github/workflows/backup.yml`, `supabase/backup/restaurar-teste.mjs`
@@ -317,7 +317,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 14: Roteiro para o dono criar o projeto real e documentação final
+### Task 14: Roteiro para o dono criar o projeto real e documentação final
 
 **Arquivos:**
 - Criar: `docs/ops/projeto-supabase.md`
@@ -330,7 +330,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 15: Revisões de fechamento da fase
+### Task 15: Revisões de fechamento da fase
 
 **Arquivos:** os que as revisões apontarem.
 
