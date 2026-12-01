@@ -383,7 +383,7 @@ Em 26/11/2026 a stack era Next.js + React + Astryx. Em 28/11/2026 o dono trocou 
 - **Login da cliente por e-mail e senha, sem confirmação de e-mail e sem SMTP** (decisão de 01/12/2026, que substitui a de código por e-mail), dentro da etapa "Seus dados" do agendamento, sem tela de cadastro separada. Login anônimo desligado. A Rachel entra com senha forte e TOTP. O e-mail da cliente não é verificado, e a recuperação de senha é feita pela Rachel (RF-11).
 - **Sessão só na memória do navegador** (`persistSession: false` no supabase-js). Ao recarregar a página, a cliente informa e-mail e senha de novo.
 - **Feedback só vai ao ar depois da aprovação da Rachel.** O comentário é texto livre e pode trazer celular ou nome.
-- Backup fica para depois, e precisa estar resolvido antes de haver dado real de cliente.
+- **Custo do projeto: R$ 0** (decisão de 01/12/2026): só planos gratuitos. Backup do banco por workflow agendado no GitHub Actions, com dump criptografado e retenção de 30 dias; o mesmo workflow mantém o projeto Supabase Free ativo. Precisa estar funcionando antes de haver dado real de cliente.
 - Construção por fatias: primeiro o núcleo (serviços, expediente, bloqueios, configuração, clientes, consentimentos, agendamentos, RLS e painel básico); depois cancelamento e reagendamento, cupons, feedback com portfólio, e por último o dashboard.
 - Quando o Supabase entrar, sai o código que perder a função: `horariosLivres`, `proximosDias` e `aplicarCupom` em `lib/agenda.ts`, `data/agenda-exemplo.ts`, os dados de exemplo de serviços e portfólio, os selos "Exemplo" e os testes dessas funções. As funções de formatação e os testes delas ficam.
 

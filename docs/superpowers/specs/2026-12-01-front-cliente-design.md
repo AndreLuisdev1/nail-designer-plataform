@@ -39,6 +39,7 @@ O motivo de ser senha e não código por e-mail: o site não passa a depender de
 
 ## Restrições
 
+- **Custo: R$ 0, sempre.** Só planos gratuitos: Cloudflare Workers (site), Supabase Free (banco e Auth), GitHub Actions (CI, backup e rotina que mantém o projeto ativo). Nada que exija cartão, domínio pago ou plano pago.
 - Site estático no Cloudflare: não há servidor próprio. O navegador fala direto com o Supabase.
 - `CLAUDE.md`: só shadcn-vue adicionado pela CLI, Tailwind só com tokens, sem valores soltos, animações pelas skills e tokens de movimento.
 - A CSP atual (`frontend/public/_headers`) tem `connect-src 'self'`: precisa liberar a origem do Supabase.
@@ -51,7 +52,7 @@ O motivo de ser senha e não código por e-mail: o site não passa a depender de
 
 **A. Fatias pequenas contra o banco local, branch de integração (escolhida).** Quatro fatias de código, cada uma num PR para `feat/front-cliente`; um PR final para `main` só quando o projeto Supabase real existir. Troca: `main` fica com o site de exemplo por mais tempo e a branch precisa se manter em dia com a `main`; em troca nunca se publica um site quebrado.
 
-**B. Projeto real primeiro, fatias direto na `main`.** O site passa a ser real desde a primeira fatia. Descartada: qualquer visita já geraria dado real de cliente antes de o backup (adiado pelo dono) e do e-mail próprio estarem resolvidos.
+**B. Projeto real primeiro, fatias direto na `main`.** O site passa a ser real desde a primeira fatia. Descartada: qualquer visita já geraria dado real de cliente antes de o backup estar funcionando.
 
 **C. Um PR único no fim.** Descartada: impossível de revisar.
 
@@ -97,7 +98,7 @@ A etapa tem duas abas: **"Primeira vez"** e **"Já tenho conta"**.
 1. **Fundação e leitura:** (a decisão de login já está registrada em `REQUIREMENTS.md` e `DESIGN.md`) desligar a confirmação de e-mail e fixar a senha mínima na config do Auth (com teste de que `criar_agendamento` aceita a conta sem confirmação); cliente Supabase, config e CSP; serviços, horários, página inicial e contato lendo do banco; mocks de agenda removidos.
 2. **Conta e agendar:** etapa "Seus dados" com cadastro e entrada, revisão e confirmação, e2e, rodapé e textos legais.
 3. **`/meus-agendamentos`:** lista, meus dados, consentimento, baixar dados, Edge Function e exclusão de conta.
-4. **Fechamento:** sobras de mock, `docs/` e `DESIGN.md` atualizados, e roteiro (`docs/ops/`) para criar o projeto real.
+4. **Fechamento e backup:** sobras de mock, `docs/` e `DESIGN.md` atualizados; workflow `backup.yml` (dump criptografado + atividade diária) com teste de restauração local; e roteiro (`docs/ops/`) para criar o projeto real, incluindo gerar a chave do backup.
 5. **Go-live (guiado, fora do código):** projeto Supabase em São Paulo, `db push`, Auth (confirmação desligada, senha mínima, limites), variáveis no deploy, PR final para `main`. Executado com o dono, passo a passo.
 
 ## Riscos e dependências do go-live
@@ -107,7 +108,13 @@ A etapa tem duas abas: **"Primeira vez"** e **"Já tenho conta"**.
 - **Cadastro revela se o e-mail já existe.** Com a confirmação desligada, o Auth devolve "usuário já cadastrado", e o site avisa a cliente (decisão do dono; `REQUIREMENTS.md` RF-10 e RF-11 já refletem isso).
 - **Senha fraca ou reaproveitada.** Só há o mínimo de 8 caracteres; a checagem de senhas vazadas do Supabase é de plano pago.
 - **Abuso de cadastros** (contas falsas em massa): só os limites do Supabase por IP; captcha fica para depois.
-- **Backup** adiado pelo dono: precisa estar resolvido antes do primeiro dado real. O plano gratuito do Supabase não faz backup automático.
+- **Backup e pausa do projeto, no plano gratuito.** O Supabase Free não faz backup e pausa o projeto após cerca de uma semana sem atividade (a cliente abriria o site e nada carregaria). A solução também custa zero: um workflow agendado no GitHub Actions (`backup.yml`) que, todo dia, (1) acessa o banco e a API, o que o mantém ativo; (2) faz o dump do banco; (3) **criptografa o dump com uma chave pública (age)** e o guarda como artefato do próprio GitHub, com retenção de 30 dias. Pontos de cuidado:
+  - O repositório é **público**: o artefato nunca pode sair sem criptografia, e os logs não podem ter dado pessoal. A chave privada fica só com o dono (fora do repositório e do GitHub).
+  - A conexão usa o *pooler* do Supabase (compatível com IPv4, que é o que o GitHub Actions tem), e o `pg_dump` precisa ser da mesma versão do banco (17).
+  - Uma restauração de teste num banco local é critério de aceite: backup que nunca foi restaurado não conta.
+  - Retenção de 30 dias casa com a LGPD: uma conta apagada some dos backups em até 30 dias, e a política de privacidade diz isso.
+  - O GitHub desativa workflows agendados de repositório público sem nenhuma atividade por 60 dias. Basta um commit eventual; o GitHub avisa por e-mail antes.
+  - O backup cobre os dados da cliente. Fotos do futuro Storage ficam fora (outra fatia).
 - A branch de integração precisa de merge periódico da `main` para não divergir.
 - O dono nunca configurou um projeto Supabase; o roteiro da fatia 5 deve ser escrito para quem não conhece.
 

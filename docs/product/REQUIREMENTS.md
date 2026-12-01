@@ -153,5 +153,5 @@ Métricas por período selecionável:
 - **Notificações:** canal para avisar a cliente (confirmação, resultado de cancelamento, lembrete) e a Rachel (novo agendamento, pedido pendente). WhatsApp tem custo e burocracia; e-mail é a alternativa.
 - **Retenção de dados:** decidido em 30/11/2026: 24 meses sem agendar, aviso por e-mail e anonimização.
 - **Desempenho:** metas a definir.
-- **Backup do banco:** adiado por decisão do dono (30/11/2026); resolver antes de guardar dados reais de clientes.
+- **Backup do banco:** a custo zero, por workflow agendado no GitHub Actions com dump criptografado (decisão de 01/12/2026); precisa funcionar, com restauração testada, antes de guardar dados reais de clientes.
 - **Hospedagem/stack:** será registrada no CLAUDE.md.
