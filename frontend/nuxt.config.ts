@@ -11,6 +11,8 @@ export default defineNuxtConfig({
   typescript: {strict: true},
   // 404.html renderizada no servidor (com conteúdo no HTML), e não a casca vazia de SPA.
   experimental: {prerenderErrorPages: true},
+  // Vazios por padrão: o build não depende deles; vêm de NUXT_PUBLIC_SUPABASE_* (chave anon é pública).
+  runtimeConfig: {public: {supabaseUrl: '', supabaseAnonKey: ''}},
   css: ['~/assets/css/main.css'],
   // Logos vêm direto de design-system/brand (fonte única), sem cópia em public/.
   alias: {'#marca': marca},

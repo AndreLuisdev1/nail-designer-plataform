@@ -7,7 +7,7 @@ export default defineConfig({
   testDir: 'tests/e2e',
   testMatch: '*.spec.ts',
   outputDir: 'tests/e2e/test-results',
-  // O HTML estático do `nuxt generate`, servido com os cabeçalhos de public/_headers (igual à produção).
+  // O HTML estático do `nuxt generate`, servido com os cabeçalhos de .output/public/_headers (igual à produção).
   webServer: {
     command: 'npm run generate && node tests/e2e/servidor.mjs .output/public 3100',
     url: 'http://127.0.0.1:3100',
