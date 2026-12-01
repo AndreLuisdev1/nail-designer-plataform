@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import {ExternalLink} from '@lucide/vue';
-import {expediente} from '@/data/agenda-exemplo';
+import {faixasPorDia} from '@/features/agendamento/lib/expediente';
 import {linkTelefone, linkWhatsApp, marca} from '@/data/marca';
 
 useSeoMeta({title: 'Contato', description: 'Endereço, horários de atendimento e como falar com a Rachel.'});
 
 const nomesDias = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-const horarios = nomesDias.map((nome, i) => ({
-  nome,
-  faixas: (expediente[i] ?? []).map((j) => `${j.inicio} às ${j.fim}`).join(' e ') || 'Fechado',
-}));
+const {expediente, erro, carregar} = useExpediente();
+const horarios = computed(() => {
+  const dias = faixasPorDia(expediente.value ?? []);
+  return nomesDias.map((nome, i) => ({
+    nome,
+    faixas: (dias[i] ?? []).map((j) => `${j.inicio} às ${j.fim}`).join(' e ') || 'Fechado',
+  }));
+});
 const {endereco} = marca;
 </script>
 
@@ -81,11 +85,10 @@ const {endereco} = marca;
 
       <Card class="h-full px-6">
         <div class="flex flex-col gap-4">
-          <div class="flex flex-wrap items-center gap-3">
-            <h2>Horários de atendimento</h2>
-            <Exemplo />
-          </div>
-          <ul class="flex flex-col">
+          <h2>Horários de atendimento</h2>
+          <ErroServicos v-if="erro" assunto="os horários de atendimento" @tentar="carregar" />
+          <Skeleton v-else-if="!expediente" class="h-64" />
+          <ul v-else class="flex flex-col">
             <li
               v-for="h in horarios"
               :key="h.nome"

@@ -36,12 +36,10 @@ const passos = [
     </Faixa>
 
     <Faixa fundo="marca" label="servicos-titulo">
-      <div class="flex flex-wrap items-center gap-3">
-        <h2 id="servicos-titulo">Serviços e valores</h2>
-        <Exemplo />
-      </div>
+      <h2 id="servicos-titulo">Serviços e valores</h2>
       <ErroServicos v-if="erro" @tentar="carregar" />
       <Skeleton v-else-if="!servicos" class="h-64" />
+      <SemServicos v-else-if="!servicos.length" />
       <Card v-else class="py-2">
         <ItemGroup as="ul" class="gap-0 divide-y divide-border">
           <li v-for="s in servicos.slice(0, 4)" :key="s.id">

@@ -99,3 +99,43 @@ test('horários: sem nenhum livre, mostra o aviso com o link do WhatsApp', async
   );
   await expect(page.locator('[role=application]')).toHaveCount(0);
 });
+
+test('serviços: lista vazia mostra o aviso com o WhatsApp, sem esqueleto, nas três telas', async ({page}) => {
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': '*',
+    'access-control-allow-methods': '*',
+  };
+  await page.route('**/rest/v1/servicos*', (r) =>
+    r.request().method() === 'OPTIONS'
+      ? r.fulfill({status: 204, headers: cors})
+      : r.fulfill({status: 200, headers: cors, contentType: 'application/json', body: '[]'}),
+  );
+  for (const caminho of ['/', '/servicos', '/agendar']) {
+    await page.goto(caminho);
+    const aviso = page.getByRole('main').getByText('Nenhum serviço disponível no momento.');
+    await expect(aviso.first()).toBeVisible();
+    await expect(page.locator('[data-slot=skeleton]')).toHaveCount(0);
+    await expect(
+      page.getByRole('main').getByRole('link', {name: 'Fale com a Rachel'}).first(),
+    ).toHaveAttribute('href', /^https:\/\/wa\.me\//);
+  }
+  await page.goto('/');
+  await expect(page.getByText('Nenhum serviço disponível no momento.')).toHaveCount(2); // chooser e lista da página inicial
+});
+
+test('contato: falha de rede no expediente mostra "Tentar de novo" e, ao tentar, mostra os horários', async ({
+  page,
+}) => {
+  const rota = '**/rest/v1/expediente*';
+  await page.route(rota, (r) => r.abort());
+  await page.goto('/contato');
+  const tentar = page.getByRole('button', {name: 'Tentar de novo'});
+  await expect(tentar).toBeVisible({timeout: 20_000});
+  await expect(page.locator('[data-slot=skeleton]')).toHaveCount(0);
+
+  await page.unroute(rota);
+  await tentar.click();
+  await expect(page.getByText('09:00 às 12:00 e 13:00 às 19:00').first()).toBeVisible();
+  await expect(page.getByText('Fechado')).toHaveCount(2); // domingo e segunda
+});

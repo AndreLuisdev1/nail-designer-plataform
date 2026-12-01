@@ -83,15 +83,12 @@ test('agendamento a partir de um horário da página inicial', async ({page}) =>
   await page.getByRole('textbox', {name: /^Nome/}).fill('Ana Souza');
   await page.getByRole('textbox', {name: /^E-mail/}).fill('ana@exemplo.com');
   await page.getByRole('textbox', {name: /^Celular com DDD/}).fill('11 91234-5678');
-  await page.getByRole('textbox', {name: /^Cupom/}).fill('bemvinda10');
-  await page.getByRole('button', {name: 'Aplicar'}).click();
-  await expect(page.getByText('Cupom BEMVINDA10 aplicado: 10% de desconto.')).toBeVisible();
   await page.getByRole('checkbox', {name: /Li e aceito os termos de uso/}).check();
   await expect(page.getByRole('checkbox', {name: /promoções/})).not.toBeChecked();
   await page.getByRole('button', {name: 'Continuar'}).click();
 
   await expect(page.getByRole('heading', {name: 'Confira e confirme'})).toBeVisible();
-  await expect(page.getByText('R$ 162 (era R$ 180)')).toBeVisible();
+  await expect(page.getByText('R$ 180', {exact: true})).toBeVisible();
   await page.getByRole('button', {name: 'Confirmar agendamento'}).click();
   await expect(page.getByRole('heading', {name: 'Pronto, Ana.'})).toBeVisible();
   await expect(page.getByText('Isto é uma demonstração')).toBeVisible();

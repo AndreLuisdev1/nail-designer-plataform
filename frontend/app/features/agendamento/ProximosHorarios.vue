@@ -12,7 +12,10 @@ const servicoId = ref(''); // slug; vazio = o primeiro serviço
 const servico = computed(() => buscarPorSlug(servicos.value ?? [], servicoId.value) ?? servicos.value?.[0]);
 const {horarios, erro: erroHorarios, recarregar} = useHorarios(computed(() => servico.value?.id ?? null));
 const dias = computed(() => [...agruparPorDia(horarios.value ?? [])].slice(0, 4));
-const carregando = computed(() => !erro.value && !erroHorarios.value && horarios.value === null);
+const semServicos = computed(() => servicos.value?.length === 0);
+const carregando = computed(
+  () => !erro.value && !erroHorarios.value && !semServicos.value && horarios.value === null,
+);
 </script>
 
 <template>
@@ -21,8 +24,9 @@ const carregando = computed(() => !erro.value && !erroHorarios.value && horarios
       <div class="flex flex-col gap-2">
         <h2 id="horarios-titulo">Horários livres</h2>
         <ErroServicos v-if="erro" @tentar="carregar" />
-        <Skeleton v-else-if="!servico" class="h-24" />
-        <template v-else>
+        <Skeleton v-else-if="!servicos" class="h-24" />
+        <SemServicos v-else-if="semServicos" />
+        <template v-else-if="servico">
           <span class="font-medium">Serviço</span>
           <!-- Botões soltos: um grupo de rádio horizontal não quebra de linha e partia as palavras em 320 px. -->
           <div role="group" aria-label="Serviço" class="flex flex-wrap gap-2">
@@ -46,7 +50,7 @@ const carregando = computed(() => !erro.value && !erroHorarios.value && horarios
       <div aria-live="polite" :aria-busy="carregando">
         <ErroServicos v-if="erroHorarios" assunto="os horários" @tentar="recarregar" />
         <SemHorarios v-else-if="horarios?.length === 0" />
-        <div v-else-if="!erro" class="grid gap-5 sm:grid-cols-2">
+        <div v-else-if="!erro && !semServicos" class="grid gap-5 sm:grid-cols-2">
           <template v-if="carregando">
             <Skeleton v-for="i in 4" :key="i" class="h-24" />
           </template>

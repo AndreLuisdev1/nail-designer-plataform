@@ -1,6 +1,6 @@
 # Guia dos testes
 
-Registro do que cada teste garante. Há testes de unidade (testam uma função isolada) em `frontend/app/features/agendamento/lib/` (27), do `cn` em `frontend/app/lib/` (2), do servidor dos e2e (5) e de regras do código-fonte em `frontend/tests/` (movimento e classes do Tailwind, 7), mais os testes no navegador, no fim deste arquivo.
+Registro do que cada teste garante. Há testes de unidade (testam uma função isolada) em `frontend/app/features/agendamento/lib/` (26), do `cn` em `frontend/app/lib/` (2), do servidor dos e2e (5) e de regras do código-fonte em `frontend/tests/` (movimento e classes do Tailwind, 7), mais os testes no navegador, no fim deste arquivo.
 
 ## Como rodar
 
@@ -10,23 +10,7 @@ Dentro de `frontend/`:
 npm test
 ```
 
-## agenda.test.ts (12 testes)
-
-`horariosLivres`
-
-- Só oferece horário em que o serviço cabe inteiro na janela de atendimento (um serviço de 2 h 30 só começa às 09:00 e 09:30 de manhã).
-- Respeita reservas já feitas e o intervalo de 15 minutos entre atendimentos.
-- Ignora reservas de outros dias.
-- Não oferece nada em dia sem expediente (segunda-feira, no exemplo).
-- No dia de hoje, só mostra horários depois da antecedência mínima.
-
-`proximosDias`
-
-- Lista só os próximos dias com expediente, a partir de amanhã.
-
-`agoraEmSaoPaulo`
-
-- Converte um horário UTC para o fuso de São Paulo (UTC-3), inclusive quando muda o dia.
+## agenda.test.ts (3 testes)
 
 Formatação
 
@@ -34,10 +18,13 @@ Formatação
 - Duração: 150 minutos vira "2 h 30", 60 vira "1 h", 45 vira "45 min".
 - Data curta: "2026-12-01" vira "ter, 01/12".
 
-`aplicarCupom`
+## expediente.test.ts (3 testes)
 
-- Aplica o desconto, aceita o código com espaços e minúsculas e devolve o valor final com a mensagem de confirmação.
-- Recusa cupom de outro serviço, vencido ou inexistente, com mensagem clara, e mantém o valor original.
+`faixasPorDia` agrupa as linhas da tabela `expediente` por dia da semana (0 = domingo).
+
+- A hora do banco (`09:00:00`) vira `09:00`.
+- Duas faixas no mesmo dia saem em ordem, mesmo chegando fora dela.
+- Dia sem linha não aparece (a página de contato mostra "Fechado").
 
 ## parametros.test.ts (4 testes)
 
@@ -137,7 +124,7 @@ Para cada um dos 8 caminhos (`/`, `/servicos`, `/portfolio`, `/agendar`, `/sobre
 Os outros 9 testes:
 
 - Rota inexistente responde 404 com a página de erro e o layout.
-- Agendamento a partir de um horário da página inicial: o fluxo inteiro até "Pronto, Ana.", com erros de campo, cupom e resumo com o preço. Confere que nenhum dado digitado vai para `localStorage`, `sessionStorage` nem para a URL. O armazenamento não precisa estar vazio: o Vue Router grava posições de rolagem no `sessionStorage` (só caminhos de página).
+- Agendamento a partir de um horário da página inicial: o fluxo inteiro até "Pronto, Ana.", com erros de campo e resumo com o preço. Confere que nenhum dado digitado vai para `localStorage`, `sessionStorage` nem para a URL. O armazenamento não precisa estar vazio: o Vue Router grava posições de rolagem no `sessionStorage` (só caminhos de página).
 - Trocar de serviço desmarca o horário e dia sem vaga não pode ser escolhido: escolhe dia e horário; procura um dia desativado de hoje em diante no mês atual e, se não houver, no seguinte (falha se não achar nenhum); confere que ele tem `aria-disabled="true"` e que clicar nele não o marca nem desfaz o horário escolhido. Depois volta, troca o serviço, confere que nenhum horário continua marcado e que "Continuar" mostra o alerta "Escolha o dia e o horário para continuar.", ou seja, o horário saiu do estado e não só da tela.
 - Parâmetros de URL inválidos são ignorados: serviço, data e hora estranhos voltam ao primeiro passo, e continuar sem serviço mostra o alerta.
 - Passo de horários em 320 px: o calendário cabe na tela, cada horário ocupa uma linha só (48 px de altura) e o horário escolhido fica marcado.
@@ -159,9 +146,11 @@ Marcação (1 teste):
 
 - Rádio e caixa marcados mudam de cor. O Reka só emite `data-state=checked`; classes `data-checked:` nunca casavam e o controle marcado ficava branco.
 
-## leitura.spec.ts (1 teste)
+## leitura.spec.ts
 
 - Serviços com a rede falhando: com a rota `**/rest/v1/servicos*` abortada, `/servicos` mostra "Tentar de novo" (sem esqueleto eterno); depois de liberar a rota e clicar, aparecem as categorias e os serviços. O `supabase-js` repete a leitura que falha na rede, então o erro leva alguns segundos para aparecer.
+- Serviços vazios (`[]` em `**/rest/v1/servicos*`): início, `/servicos` e `/agendar` mostram "Nenhum serviço disponível no momento." com o link do WhatsApp e nenhum esqueleto.
+- Expediente com a rede falhando: `/contato` mostra "Tentar de novo" (sem esqueleto); depois de tentar, aparecem as faixas do seed e "Fechado" em domingo e segunda.
 
 ## servidor.test.ts (5 testes)
 

@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import {parseDate, type DateValue} from '@internationalized/date';
 import {Check} from '@lucide/vue';
-import {aplicarCupom, formatarDataLonga, type Agora} from '@/features/agendamento/lib/agenda';
+import {formatarDataLonga} from '@/features/agendamento/lib/agenda';
 import {agruparPorDia} from '@/features/agendamento/lib/horarios';
 import {resolverInicial, type Pedido} from '@/features/agendamento/lib/parametros';
 import {primeiroNome as primeiroNomeDe, validarDados, type Dados} from '@/features/agendamento/lib/validacao';
 import ResumoAgendamento from '@/features/agendamento/ResumoAgendamento.vue';
-import {cupons} from '@/data/agenda-exemplo';
 import {marca} from '@/data/marca';
 import {buscarPorSlug} from '@/features/agendamento/lib/servicos';
 
-const {agora, pedido} = defineProps<{agora: Agora; pedido: Pedido}>();
+const {pedido} = defineProps<{pedido: Pedido}>();
 
 const {servicos, erro, carregar} = useServicos();
 
@@ -27,8 +26,6 @@ const resolvido = ref(!pedido.slug);
 const dados = reactive<Dados>({nome: '', email: '', celular: '', aceite: false});
 const promo = ref(false);
 const erros = ref<Partial<Record<keyof Dados, string>>>({});
-const cupomTexto = ref('');
-const cupom = ref<ReturnType<typeof aplicarCupom> | null>(null);
 const enviando = ref(false);
 const concluido = ref(false);
 const aviso = ref('');
@@ -39,7 +36,6 @@ const {horarios, erro: erroHorarios, recarregar} = useHorarios(computed(() => se
 const porDia = computed(() => agruparPorDia(horarios.value ?? []));
 const dias = computed(() => [...porDia.value.keys()]);
 const horasDoDia = computed(() => (data.value ? (porDia.value.get(data.value) ?? []) : []));
-const valorFinal = computed(() => (cupom.value?.ok ? cupom.value.valorFinal : (servico.value?.preco ?? 0)));
 const podeAvancar = computed(
   () =>
     (passo.value === 0 && !!servico.value) ||
@@ -102,7 +98,6 @@ function escolherServico(id: unknown) {
   aviso.value = '';
   servicoId.value = String(id);
   hora.value = '';
-  cupom.value = null;
 }
 
 function escolherHora(h: string) {
@@ -113,17 +108,6 @@ function escolherHora(h: string) {
 function voltarPara(etapa: unknown) {
   const i = Number(etapa) - 1;
   if (i < passo.value) passo.value = i;
-}
-
-function aplicar() {
-  if (!servico.value) return;
-  cupom.value = aplicarCupom({
-    codigo: cupomTexto.value,
-    servicoId: servico.value.slug,
-    preco: servico.value.preco,
-    cupons,
-    hoje: agora.data,
-  });
 }
 
 function avancar() {
@@ -160,8 +144,6 @@ function recomecar() {
   hora.value = '';
   Object.assign(dados, {nome: '', email: '', celular: '', aceite: false});
   promo.value = false;
-  cupom.value = null;
-  cupomTexto.value = '';
   erros.value = {};
 }
 
@@ -260,6 +242,7 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
             <template v-if="passo === 0">
               <ErroServicos v-if="erro" @tentar="carregar" />
               <Skeleton v-else-if="!servicos" class="h-64" />
+              <SemServicos v-else-if="!servicos.length" />
               <RadioGroup
                 v-else
                 :model-value="servicoId"
@@ -393,34 +376,6 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
                 />
                 <FieldError v-if="erros.celular" id="erro-celular">{{ erros.celular }}</FieldError>
               </Field>
-              <div class="flex flex-col gap-2">
-                <div class="flex flex-wrap items-end gap-2">
-                  <Field class="w-56">
-                    <FieldLabel for="cupom"
-                      >Cupom <span class="font-normal text-muted-foreground">(opcional)</span></FieldLabel
-                    >
-                    <Input
-                      id="cupom"
-                      :model-value="cupomTexto"
-                      autocapitalize="characters"
-                      @update:model-value="((cupomTexto = String($event).slice(0, 30)), (cupom = null))"
-                    />
-                  </Field>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="lg"
-                    :disabled="!cupomTexto.trim() || !servico"
-                    @click="aplicar"
-                  >
-                    Aplicar
-                  </Button>
-                </div>
-                <p v-if="cupom" role="status" :class="['font-medium', cupom.ok && 'text-accent-text']">
-                  {{ cupom.mensagem }}
-                </p>
-                <p class="text-supporting text-muted-foreground">Cupom de exemplo para testar: BEMVINDA10.</p>
-              </div>
               <Field orientation="horizontal" class="items-start">
                 <Checkbox
                   id="aceite"
@@ -465,7 +420,6 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
                 :hora="hora"
                 :duracao-min="servico.duracaoMin"
                 :preco="servico.preco"
-                :valor-final="valorFinal"
               />
               <Alert variant="info" role="note">
                 <AlertTitle
@@ -497,7 +451,6 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
             :hora="hora"
             :duracao-min="servico.duracaoMin"
             :preco="servico.preco"
-            :valor-final="valorFinal"
           />
         </div>
       </Card>

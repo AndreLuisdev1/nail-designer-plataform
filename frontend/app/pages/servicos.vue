@@ -13,10 +13,7 @@ const categorias = computed(() => [...new Set((servicos.value ?? []).map((s) => 
 <template>
   <Faixa label="servicos-titulo">
     <div class="flex flex-col gap-4">
-      <div class="flex flex-wrap items-center gap-3">
-        <h1 id="servicos-titulo">Serviços e valores</h1>
-        <Exemplo />
-      </div>
+      <h1 id="servicos-titulo">Serviços e valores</h1>
       <p class="text-large text-muted-foreground">
         Duração e valor de cada atendimento. Escolha um serviço para ver os horários livres.
       </p>
@@ -24,8 +21,14 @@ const categorias = computed(() => [...new Set((servicos.value ?? []).map((s) => 
 
     <ErroServicos v-if="erro" @tentar="carregar" />
     <Skeleton v-else-if="!servicos" class="h-64" />
-    <section v-for="cat in categorias" :key="cat" :aria-labelledby="`cat-${cat}`" class="flex flex-col gap-3">
-      <h2 :id="`cat-${cat}`">{{ cat }}</h2>
+    <SemServicos v-else-if="!servicos.length" />
+    <section
+      v-for="cat in categorias"
+      :key="cat"
+      :aria-labelledby="cat ? `cat-${cat}` : undefined"
+      class="flex flex-col gap-3"
+    >
+      <h2 v-if="cat" :id="`cat-${cat}`">{{ cat }}</h2>
       <Card class="py-2">
         <ItemGroup as="ul" class="gap-0 divide-y divide-border">
           <Item

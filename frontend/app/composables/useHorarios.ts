@@ -14,7 +14,7 @@ export function useHorarios(servicoId: Ref<string | null>) {
     try {
       const {data, error} = await useSupabase().rpc('horarios_disponiveis', {p_servico_id: servicoId.value});
       if (error) throw error;
-      if (chamada === ultima) horarios.value = data as Horario[]; // rpc sem tipos gerados: o formato é o da função do banco
+      if (chamada === ultima) horarios.value = (data ?? []) as Horario[]; // rpc sem tipos gerados: o formato é o da função do banco
     } catch {
       if (chamada === ultima) erro.value = true;
     }
