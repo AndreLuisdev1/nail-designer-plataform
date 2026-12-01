@@ -65,6 +65,7 @@ async function trocarConta() {
   erroServidor.value = '';
   try {
     await sair();
+    promo.value = false;
   } catch (e) {
     erroServidor.value = traduzirErro(e).mensagem;
   }

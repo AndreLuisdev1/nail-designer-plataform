@@ -4,6 +4,7 @@ import {Check} from '@lucide/vue';
 import {formatarDataLonga} from '@/features/agendamento/lib/agenda';
 import {agruparPorDia} from '@/features/agendamento/lib/horarios';
 import {resolverInicial, type Pedido} from '@/features/agendamento/lib/parametros';
+import {traduzirErro} from '@/features/agendamento/lib/erros';
 import {primeiroNome as primeiroNomeDe, type Dados} from '@/features/agendamento/lib/validacao';
 import FormularioConta from '@/features/conta/FormularioConta.vue';
 import ResumoAgendamento from '@/features/agendamento/ResumoAgendamento.vue';
@@ -13,9 +14,14 @@ import {buscarPorSlug} from '@/features/agendamento/lib/servicos';
 const {pedido} = defineProps<{pedido: Pedido}>();
 
 const {servicos, erro, carregar} = useServicos();
-const {usuario} = useSessao();
+const {usuario, sair} = useSessao();
 
 const PASSOS = ['Serviço', 'Dia e horário', 'Seus dados', 'Revisão'] as const;
+const AVISOS = [
+  'Escolha um serviço para continuar.',
+  'Escolha o dia e o horário para continuar.',
+  'Entre ou crie sua conta para continuar.',
+];
 const TITULOS = ['Qual serviço você quer?', 'Escolha o dia e o horário', 'Seus dados', 'Confira e confirme'];
 
 const passo = ref(0);
@@ -107,13 +113,14 @@ function escolherHora(h: string) {
 
 function voltarPara(etapa: unknown) {
   const i = Number(etapa) - 1;
-  if (i < passo.value) passo.value = i;
+  if (i >= passo.value) return;
+  aviso.value = '';
+  passo.value = i;
 }
 
 function avancar() {
   if (!podeAvancar.value) {
-    aviso.value =
-      passo.value === 0 ? 'Escolha um serviço para continuar.' : 'Escolha o dia e o horário para continuar.';
+    aviso.value = AVISOS[passo.value] ?? '';
     return;
   }
   aviso.value = '';
@@ -121,15 +128,35 @@ function avancar() {
 }
 
 async function confirmar() {
-  if (enviando.value) return;
+  if (enviando.value || !servico.value || !data.value || !hora.value) return;
   enviando.value = true;
-  // Demonstração: nada é enviado nem guardado.
-  await new Promise((r) => setTimeout(r, 700));
-  enviando.value = false;
-  concluido.value = true;
+  aviso.value = '';
+  try {
+    const {error} = await useSupabase().rpc('criar_agendamento', {
+      p_servico_id: servico.value.id,
+      p_data: data.value,
+      p_hora: hora.value,
+    });
+    if (error) throw error;
+    concluido.value = true;
+  } catch (e) {
+    const {codigo, mensagem} = traduzirErro(e);
+    aviso.value = mensagem;
+    if (codigo === 'HORARIO_INDISPONIVEL') {
+      hora.value = '';
+      passo.value = 1;
+      recarregar();
+    } else if (codigo === 'NAO_AUTENTICADA') {
+      passo.value = 2;
+      sair().catch(() => undefined); // o token já não vale: zera a sessão local para o formulário pedir a entrada
+    }
+  } finally {
+    enviando.value = false;
+  }
 }
 
 function recomecar() {
+  aviso.value = '';
   concluido.value = false;
   passo.value = 0;
   servicoId.value = '';
@@ -143,7 +170,13 @@ function limparDados() {
 }
 // Sair (ou a sessão expirar) num computador compartilhado leva embora os dados pessoais; serviço e horário ficam.
 watch(usuario, (u) => {
-  if (!u) limparDados();
+  if (u) return;
+  limparDados();
+  // A sessão acabou na revisão (expirou): sem conta não se confirma.
+  if (passo.value === 3 && !concluido.value) {
+    aviso.value = traduzirErro({message: 'NAO_AUTENTICADA'}).mensagem;
+    passo.value = 2;
+  }
 });
 
 const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
@@ -155,18 +188,13 @@ const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
     <Alert variant="success" role="status">
       <AlertTitle>{{ servico.nome }}: {{ formatarDataLonga(data) }}, às {{ hora }}</AlertTitle>
       <AlertDescription>
-        Endereço: {{ marca.endereco.linha1 }}, {{ marca.endereco.linha2 }}. Avisos por e-mail ainda estão em
-        definição.
+        Endereço: {{ marca.endereco.linha1 }}, {{ marca.endereco.linha2 }}.
       </AlertDescription>
     </Alert>
-    <Alert variant="warning" role="note">
-      <AlertTitle>Isto é uma demonstração</AlertTitle>
-      <AlertDescription>
-        Nenhum horário foi reservado e nada do que você digitou foi enviado ou guardado.
-      </AlertDescription>
-    </Alert>
+    <p>Guarde este horário: não enviamos e-mail de confirmação.</p>
     <div class="flex flex-wrap gap-3">
-      <Button size="lg" as-child><NuxtLink to="/">Voltar ao início</NuxtLink></Button>
+      <Button size="lg" as-child><NuxtLink to="/meus-agendamentos">Ver meus agendamentos</NuxtLink></Button>
+      <Button variant="secondary" size="lg" as-child><NuxtLink to="/">Voltar ao início</NuxtLink></Button>
       <Button variant="secondary" size="lg" @click="recomecar">Marcar outro horário</Button>
     </div>
   </div>
@@ -333,13 +361,15 @@ const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
             </div>
           </div>
 
-          <p v-if="aviso" role="alert" class="entrada font-medium">{{ aviso }}</p>
+          <Alert v-if="aviso" variant="warning" class="entrada">
+            <AlertDescription>{{ aviso }}</AlertDescription>
+          </Alert>
           <div v-if="resolvido" class="flex flex-row-reverse flex-wrap justify-end gap-3">
             <Button v-if="passo < 2 || (passo === 2 && usuario)" size="lg" @click="avancar">Continuar</Button>
-            <Button v-else-if="passo === 3" size="lg" :aria-busy="enviando" @click="confirmar">
+            <Button v-else-if="passo === 3 && usuario" size="lg" :aria-busy="enviando" @click="confirmar">
               Confirmar agendamento
             </Button>
-            <Button v-if="passo > 0" variant="secondary" size="lg" @click="passo--">Voltar</Button>
+            <Button v-if="passo > 0" variant="secondary" size="lg" @click="voltarPara(passo)">Voltar</Button>
           </div>
         </div>
       </Card>

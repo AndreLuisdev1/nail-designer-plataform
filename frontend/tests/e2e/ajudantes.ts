@@ -36,3 +36,57 @@ export async function cadastrarNaEtapa(
   await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
   await expect(page.getByRole('heading', {name: 'Confira e confirme'})).toBeVisible();
 }
+
+// Acesso direto à API (a mesma que o site usa), para montar o cenário e conferir o que o banco guardou.
+const API = process.env.NUXT_PUBLIC_SUPABASE_URL!;
+const CHAVE = process.env.NUXT_PUBLIC_SUPABASE_ANON_KEY!;
+
+async function api(caminho: string, corpo?: unknown, token?: string) {
+  const r = await fetch(`${API}${caminho}`, {
+    method: corpo === undefined ? 'GET' : 'POST',
+    headers: {apikey: CHAVE, Authorization: `Bearer ${token ?? CHAVE}`, 'Content-Type': 'application/json'},
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+  });
+  return {status: r.status, json: await r.json().catch(() => null)};
+}
+
+export type Livre = {data: string; hora: string; inicio: string};
+
+/** Horários livres de um serviço, do mais cedo ao mais tarde: o primeiro é o que a tela mostra de início. */
+export async function livres(slug: string): Promise<Livre[]> {
+  const s = await api(`/rest/v1/servicos?slug=eq.${slug}&select=id`);
+  const r = await api('/rest/v1/rpc/horarios_disponiveis', {p_servico_id: s.json[0].id});
+  return (r.json as Livre[]).sort((a, b) => a.data.localeCompare(b.data) || a.hora.localeCompare(b.hora));
+}
+
+/** Conta nova criada direto no Auth (sem tela), já com os dados e o aceite que o agendamento exige. */
+export async function criarContaApi() {
+  const email = emailNovo();
+  const r = await api('/auth/v1/signup', {
+    email,
+    password: SENHA,
+    data: {nome: 'Bia Costa', celular: '12996579458', aceite_termos: true},
+  });
+  return {email, token: r.json.access_token as string};
+}
+
+export async function entrarApi(email: string) {
+  const r = await api('/auth/v1/token?grant_type=password', {email, password: SENHA});
+  return r.json.access_token as string;
+}
+
+export async function reservarApi(token: string, slug: string, h: Livre) {
+  const s = await api(`/rest/v1/servicos?slug=eq.${slug}&select=id`);
+  return api(
+    '/rest/v1/rpc/criar_agendamento',
+    {p_servico_id: s.json[0].id, p_data: h.data, p_hora: h.hora},
+    token,
+  );
+}
+
+export const meusAgendamentos = async (token: string) =>
+  (await api('/rest/v1/meus_agendamentos?select=servico_nome,inicio,status', undefined, token)).json as {
+    servico_nome: string;
+    inicio: string;
+    status: string;
+  }[];

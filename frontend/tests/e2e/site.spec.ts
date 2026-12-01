@@ -95,7 +95,7 @@ test('agendamento a partir de um horário da página inicial', async ({page}) =>
   await expect(page.getByText('R$ 180', {exact: true})).toBeVisible();
   await page.getByRole('button', {name: 'Confirmar agendamento'}).click();
   await expect(page.getByRole('heading', {name: 'Pronto, Ana.'})).toBeVisible();
-  await expect(page.getByText('Isto é uma demonstração')).toBeVisible();
+  await expect(page.getByText('demonstração')).toHaveCount(0);
 
   // Nada pessoal no navegador (RNF-04) nem na URL. O Vue Router guarda posições de rolagem no
   // sessionStorage (só caminhos de página); o que importa é nenhum dado digitado ir parar lá.

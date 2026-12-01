@@ -16,13 +16,8 @@ const pedido = computed(() => ({slug: texto('servico'), data: texto('data'), hor
 <template>
   <Faixa label="agendar-titulo" compacta>
     <div class="flex flex-col gap-3">
-      <div class="flex flex-wrap items-center gap-3">
-        <h1 id="agendar-titulo">Agendar horário</h1>
-        <Exemplo label="Demonstração" />
-      </div>
-      <p class="text-muted-foreground">
-        Quatro passos curtos. Nesta demonstração, nada é enviado nem guardado.
-      </p>
+      <h1 id="agendar-titulo">Agendar horário</h1>
+      <p class="text-muted-foreground">Quatro passos curtos.</p>
     </div>
     <ClientOnly>
       <Agendamento :pedido="pedido" />
