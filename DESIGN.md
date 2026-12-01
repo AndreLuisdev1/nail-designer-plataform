@@ -380,8 +380,8 @@ Em 26/11/2026 a stack era Next.js + React + Astryx. Em 28/11/2026 o dono trocou 
 **Backend: Supabase**, em `supabase/`. O banco está modelado em [docs/product/MODELAGEM-BANCO.md](docs/product/MODELAGEM-BANCO.md); as migrações ficam em `supabase/migrations` e os testes em `supabase/tests` (ver `frontend/tests/README.md`). O site ainda não fala com ele. WhatsApp como integração (login ou lembrete) foi cancelado por enquanto; os links `wa.me` de contato continuam, porque são só links. Decisões de 30/11/2026:
 
 - Postgres com RLS, e RPCs para tudo que muda agenda, dados pessoais ou consentimento. Projeto na região de São Paulo.
-- **Login da cliente por código enviado por e-mail, sem senha**, pedido dentro da etapa "Seus dados" do agendamento, sem tela de cadastro separada. E-mail confirmado, login anônimo desligado. A Rachel entra com senha forte e TOTP.
-- **Sessão só na memória do navegador** (`persistSession: false` no supabase-js). Ao recarregar a página, a cliente pede o código de novo.
+- **Login da cliente por e-mail e senha, sem confirmação de e-mail e sem SMTP** (decisão de 01/12/2026, que substitui a de código por e-mail), dentro da etapa "Seus dados" do agendamento, sem tela de cadastro separada. Login anônimo desligado. A Rachel entra com senha forte e TOTP. O e-mail da cliente não é verificado, e a recuperação de senha é feita pela Rachel (RF-11).
+- **Sessão só na memória do navegador** (`persistSession: false` no supabase-js). Ao recarregar a página, a cliente informa e-mail e senha de novo.
 - **Feedback só vai ao ar depois da aprovação da Rachel.** O comentário é texto livre e pode trazer celular ou nome.
 - Backup fica para depois, e precisa estar resolvido antes de haver dado real de cliente.
 - Construção por fatias: primeiro o núcleo (serviços, expediente, bloqueios, configuração, clientes, consentimentos, agendamentos, RLS e painel básico); depois cancelamento e reagendamento, cupons, feedback com portfólio, e por último o dashboard.
@@ -490,9 +490,9 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 - Renovar o token do Cloudflare até 29/11/2027 (seção 8).
 - JS inicial do site em Nuxt ainda não medido.
 - Próximas fatias do banco: cancelamento e reagendamento, cupons, feedback e portfólio (com Storage), dashboard.
-- Front da cliente (código por e-mail, agendar, meus agendamentos, exclusão de conta) e painel da Rachel, ligados ao banco. Ao ligar, o front manda `null` (não texto vazio) nos campos opcionais de `admin_criar_agendamento` quando passa um id de cliente; senão a função responde `CLIENTE_AMBIGUO`.
+- Front da cliente (cadastro e login por senha, agendar, meus agendamentos, exclusão de conta) e painel da Rachel, ligados ao banco. Ao ligar, o front manda `null` (não texto vazio) nos campos opcionais de `admin_criar_agendamento` quando passa um id de cliente; senão a função responde `CLIENTE_AMBIGUO`.
 - Edge Function `excluir-conta`: chama `anonimizar_conta` e depois `auth.admin.deleteUser`. A função bane o usuário com `banned_until` finito (agora + 100 anos) porque o GoTrue quebra com `infinity` (erro 500 ao carregar e ao apagar o usuário).
-- Gatilho de cadastro `ao_criar_usuario`: confirmado pela API admin do GoTrue (rodou como `supabase_auth_admin`, com `"admin": true` hostil e celular `+55`: ficha com `origem=cadastro`, celular normalizado, e-mail copiado, 2 consentimentos, 0 admins); falta o cadastro por código de e-mail no e2e do front, que precisa do mailpit no ar (sem ele o `/signup` local dá 500).
+- Gatilho de cadastro `ao_criar_usuario`: confirmado pela API admin do GoTrue (rodou como `supabase_auth_admin`, com `"admin": true` hostil e celular `+55`: ficha com `origem=cadastro`, celular normalizado, e-mail copiado, 2 consentimentos, 0 admins); falta o cadastro por senha no e2e do front. Com a confirmação de e-mail desligada (`enable_confirmations = false`), o `/signup` local não depende de e-mail.
 - Painel: apagar a ficha de uma cliente manual (sem conta) pelo painel: hoje não há caminho (LGPD art. 18), só o SQL Editor.
 - Reagendamento: `anonimizar_conta` e o gatilho de desvínculo cancelam pedidos `reagendamento_pendente`; a spec (5.1) diz `recusado`: alinhar quando o reagendamento existir.
 - Conferir no primeiro PR que o job `banco` do CI funciona (nunca rodou fora do GitHub); só depois discutir torná-lo obrigatório na `main`.

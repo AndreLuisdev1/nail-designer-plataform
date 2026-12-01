@@ -26,15 +26,17 @@ Páginas acessíveis a partir de qualquer tela.
 ## Cliente
 
 **RF-10 — Cadastro**
-Cria conta com nome, e-mail e celular, na etapa de dados do agendamento. Não há senha: o e-mail é confirmado por um código.
+Cria conta com nome, e-mail, celular e senha, na etapa de dados do agendamento. O e-mail não é confirmado (decisão de 01/12/2026, para não depender de envio de e-mail).
+- Aceite: se o e-mail já tem conta, o site avisa e orienta a entrar com a senha.
 - Aceite: aceite da política de privacidade e dos termos é obrigatório e registrado com data/hora.
 - Aceite: consentimento para receber promoções é opcional, separado e desmarcado por padrão.
 
-**RF-11 — Login por código**
-A cliente entra com o e-mail cadastrado: o site envia um código por e-mail e ela o digita. Sem senha e sem reset de senha. A Rachel (admin) entra com senha e segundo fator (RNF-01).
-- Aceite: o código expira e só pode ser usado uma vez.
-- Aceite: a mensagem de "código enviado" é a mesma exista ou não a conta (não revela quem é cliente).
-- Aceite: a sessão da cliente fica só na memória do navegador; ao recarregar a página, o código é pedido de novo.
+**RF-11 — Login por e-mail e senha**
+A cliente entra com o e-mail e a senha cadastrados. A Rachel (admin) entra com senha e segundo fator (RNF-01).
+- Aceite: o erro de login não diz qual dos dois está errado ("e-mail ou senha incorretos"). O cadastro, ao contrário, avisa que o e-mail já tem conta (RF-10).
+- Aceite: a sessão da cliente fica só na memória do navegador; ao recarregar a página, e-mail e senha são pedidos de novo.
+- Aceite: a cliente logada pode alterar a própria senha.
+- Aceite: a recuperação de senha não é automática (não há envio de e-mail); a cliente fala com a Rachel, que redefine a senha pelo painel (RF-27, a construir).
 
 **RF-12 — Agendar**
 A cliente escolhe o serviço, depois um horário livre, e confirma.
@@ -129,7 +131,7 @@ Métricas por período selecionável:
 
 **RNF-07** — Limite de tentativas em login, cadastro e reset de senha.
 
-**RNF-08** — Senhas (só a da Rachel) armazenadas apenas com hash forte (ex.: Argon2 ou bcrypt).
+**RNF-08** — Senhas (da cliente e da Rachel) armazenadas apenas com hash forte (ex.: Argon2 ou bcrypt).
 
 **RNF-09** — HTTPS em todo o site; logs sem dados pessoais.
 
@@ -147,6 +149,7 @@ Métricas por período selecionável:
 
 # Em aberto
 
+- **Verificação de e-mail e recuperação automática de senha:** dependem de SMTP; adiadas por decisão do dono (01/12/2026). Enquanto isso, o e-mail da cliente não é verificado.
 - **Notificações:** canal para avisar a cliente (confirmação, resultado de cancelamento, lembrete) e a Rachel (novo agendamento, pedido pendente). WhatsApp tem custo e burocracia; e-mail é a alternativa.
 - **Retenção de dados:** decidido em 30/11/2026: 24 meses sem agendar, aviso por e-mail e anonimização.
 - **Desempenho:** metas a definir.

@@ -26,7 +26,7 @@ O motivo de ser senha e não código por e-mail: o site não passa a depender de
 - **Cancelar e reagendar** (RF-14, RF-25). Dependem de fatia própria no banco. A lista de agendamentos mostra o status e nada mais.
 - **Feedback e portfólio dinâmico** (RF-02, RF-03, RF-15). Portfólio e fotos continuam estáticos, com os selos de exemplo que já têm.
 - **Troca de e-mail** pela cliente. O e-mail vem do Auth, e o banco sincroniza a ficha com ele; sem confirmação por e-mail, mudá-lo livremente piora o risco de e-mail não verificado; fica para depois. Nome e celular são editáveis.
-- **Recuperação de senha e qualquer e-mail enviado pelo site** (confirmação, aviso de agendamento). Sem SMTP nada disso existe; "Esqueci minha senha" orienta a falar com a Rachel.
+- **Recuperação de senha e qualquer e-mail enviado pelo site** (confirmação, aviso de agendamento). Sem SMTP nada disso existe; "Esqueci minha senha" orienta a falar com a Rachel, e a redefinição pela Rachel entra no plano do painel (ver "Riscos").
 - **Painel da Rachel.**
 - **Anti-abuso além dos limites do Supabase** (captcha). Registrado como risco.
 
@@ -94,7 +94,7 @@ A etapa tem duas abas: **"Primeira vez"** e **"Já tenho conta"**.
 
 ## Fatias
 
-1. **Fundação e leitura:** registrar a mudança de decisão em `REQUIREMENTS.md` (RF-10, RF-11, RNF-08) e `DESIGN.md`; desligar a confirmação de e-mail e fixar a senha mínima na config do Auth (com teste de que `criar_agendamento` aceita a conta sem confirmação); cliente Supabase, config e CSP; serviços, horários, página inicial e contato lendo do banco; mocks de agenda removidos.
+1. **Fundação e leitura:** (a decisão de login já está registrada em `REQUIREMENTS.md` e `DESIGN.md`) desligar a confirmação de e-mail e fixar a senha mínima na config do Auth (com teste de que `criar_agendamento` aceita a conta sem confirmação); cliente Supabase, config e CSP; serviços, horários, página inicial e contato lendo do banco; mocks de agenda removidos.
 2. **Conta e agendar:** etapa "Seus dados" com cadastro e entrada, revisão e confirmação, e2e, rodapé e textos legais.
 3. **`/meus-agendamentos`:** lista, meus dados, consentimento, baixar dados, Edge Function e exclusão de conta.
 4. **Fechamento:** sobras de mock, `docs/` e `DESIGN.md` atualizados, e roteiro (`docs/ops/`) para criar o projeto real.
@@ -103,8 +103,8 @@ A etapa tem duas abas: **"Primeira vez"** e **"Já tenho conta"**.
 ## Riscos e dependências do go-live
 
 - **E-mail não verificado.** Qualquer pessoa pode abrir conta com o e-mail de outra. Consequências: a ficha pode ter um e-mail que não é de quem se cadastrou (dado impreciso, LGPD art. 6º, V); alguém pode ocupar o e-mail de uma cliente real antes dela; e o futuro envio de avisos poderia chegar à pessoa errada. Se um dia houver SMTP, ligar a confirmação resolve, e o banco já está pronto para isso.
-- **Sem recuperação de senha.** Quem esquecer a senha perde a conta. A saída é falar com a Rachel; hoje não há tela para ela redefinir, então na prática ela precisa apagar a conta pelo painel do Supabase e a cliente se cadastra de novo (perde o histórico). Vale uma fatia futura no painel da Rachel.
-- **Cadastro revela se o e-mail já existe.** Com a confirmação desligada, o Auth devolve "usuário já cadastrado". Isso vai contra o critério de RF-11 de não revelar quem é cliente; o dono aceitou, e o texto do RF-11 é atualizado na fatia 1.
+- **Recuperação de senha é manual, pela Rachel.** Sem e-mail não há link de redefinição. Até o painel da Rachel ter a tela, quem esquecer a senha precisa que a Rachel apague a conta pelo painel do Supabase e se cadastre de novo (perde o histórico). A solução definitiva está no painel: uma Edge Function `redefinir-senha` (só a admin com segundo fator, usa `service_role`) que gera uma senha provisória, que a Rachel envia pelo WhatsApp depois de conferir que é a cliente (o celular da ficha deve bater). Fica no plano do painel, não neste.
+- **Cadastro revela se o e-mail já existe.** Com a confirmação desligada, o Auth devolve "usuário já cadastrado", e o site avisa a cliente (decisão do dono; `REQUIREMENTS.md` RF-10 e RF-11 já refletem isso).
 - **Senha fraca ou reaproveitada.** Só há o mínimo de 8 caracteres; a checagem de senhas vazadas do Supabase é de plano pago.
 - **Abuso de cadastros** (contas falsas em massa): só os limites do Supabase por IP; captcha fica para depois.
 - **Backup** adiado pelo dono: precisa estar resolvido antes do primeiro dado real. O plano gratuito do Supabase não faz backup automático.
