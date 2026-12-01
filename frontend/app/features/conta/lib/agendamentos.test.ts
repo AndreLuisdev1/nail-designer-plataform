@@ -36,6 +36,22 @@ describe('separar', () => {
     expect(futuros).toHaveLength(1);
     expect(passados).toHaveLength(0);
   });
+  it.each(['cancelado', 'recusado', 'reagendado'])('futuro com status %s vai para o histórico', (status) => {
+    const {futuros, passados} = separar(
+      [{...ag('x', '2026-12-10T15:00:00Z'), status}, ag('p', '2026-11-01T15:00:00Z')],
+      '2026-12-01T12:00:00Z',
+    );
+    expect(futuros).toEqual([]);
+    expect(passados.map((x) => x.id)).toEqual(['x', 'p']); // mais recente primeiro
+  });
+  it.each(['confirmado', 'reagendamento_pendente'])('futuro com status %s continua em próximos', (status) => {
+    const {futuros, passados} = separar(
+      [{...ag('x', '2026-12-10T15:00:00Z'), status}],
+      '2026-12-01T12:00:00Z',
+    );
+    expect(futuros).toHaveLength(1);
+    expect(passados).toHaveLength(0);
+  });
   it('lista vazia', () => {
     expect(separar([], '2026-12-01T12:00:00Z')).toEqual({futuros: [], passados: []});
   });

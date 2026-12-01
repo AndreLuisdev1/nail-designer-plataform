@@ -1,5 +1,6 @@
 import {expect, test, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import pg from 'pg';
 import {
   cadastrarNaEtapa,
   criarContaApi,
@@ -18,6 +19,22 @@ async function entrar(page: Page, email: string) {
   await page.getByRole('textbox', {name: /^E-mail/}).fill(email);
   await page.getByLabel(/^Senha/).fill(SENHA);
   await page.getByRole('button', {name: 'Entrar e continuar'}).click();
+}
+
+// Sem esperar a entrada terminar, o axe lê cores ainda translúcidas e acusa contraste.
+async function violacoes(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished),
+    ),
+  );
+  const r = await new AxeBuilder({page})
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  return r.violations.map((v) => `${v.id}: ${v.nodes.length}`);
 }
 
 /** Conta nova pela API, com um horário livre do serviço (escolhido na hora: o banco local acumula reservas). */
@@ -43,6 +60,34 @@ test('sem sessão pede e-mail e senha; entrar mostra o agendamento em "Próximos
   await expect(proximos.getByText('Situação: Confirmado')).toBeVisible();
   await expect(page.getByRole('region', {name: 'Histórico'})).toHaveCount(0);
   await expect(page.getByText(`Você entrou como ${conta.email}`)).toBeVisible();
+});
+
+test('horário futuro cancelado vai para o histórico, com o status legível, e "Próximos" fica vazio', async ({
+  page,
+}) => {
+  const conta = await contaComAgendamento();
+  // A cancelação é da Rachel (ainda sem tela): o teste a faz direto no banco local.
+  const db = new pg.Client({connectionString: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'});
+  await db.connect();
+  try {
+    const r = await db.query(
+      "update public.agendamentos set status = 'cancelado' where cliente_id in (select id from public.clientes where email = $1)",
+      [conta.email],
+    );
+    expect(r.rowCount).toBe(1);
+  } finally {
+    await db.end();
+  }
+
+  await page.goto('/meus-agendamentos');
+  await entrar(page, conta.email);
+  await expect(page.getByText('Você não tem horários marcados.')).toBeVisible();
+  await expect(page.getByRole('region', {name: 'Próximos'}).getByRole('listitem')).toHaveCount(0);
+  const historico = page.getByRole('region', {name: 'Histórico'});
+  await expect(historico.getByRole('listitem')).toHaveCount(1);
+  await expect(historico.getByText(conta.servico)).toBeVisible();
+  await expect(historico.getByText('Situação: Cancelado')).toBeVisible();
+  expect(await violacoes(page)).toEqual([]);
 });
 
 test('conta sem agendamento vê o texto de lista vazia com link para agendar', async ({page}) => {
@@ -136,20 +181,13 @@ test('falha ao carregar a lista mostra o erro e "Tentar de novo" recarrega', asy
 
 test('a página é acessível sem sessão e com a lista', async ({page}) => {
   const conta = await contaComAgendamento();
-  const analisar = async () =>
-    (
-      await new AxeBuilder({page})
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze()
-    ).violations.map((v) => `${v.id}: ${v.nodes.length}`);
-
   await page.goto('/meus-agendamentos');
   await expect(page.getByRole('tab', {name: 'Já tenho conta'})).toBeVisible();
-  expect(await analisar()).toEqual([]);
+  expect(await violacoes(page)).toEqual([]);
 
   await entrar(page, conta.email);
   await expect(page.getByText('Situação: Confirmado')).toBeVisible();
-  expect(await analisar()).toEqual([]);
+  expect(await violacoes(page)).toEqual([]);
 });
 
 test('na navegação larga o link novo cabe numa linha, marca a página atual e não gera rolagem', async ({

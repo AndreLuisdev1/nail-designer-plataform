@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import {formatarPreco} from '@/features/agendamento/lib/agenda';
-import {formatarInicio, rotuloStatus, type MeuAgendamento} from '@/features/conta/lib/agendamentos';
+import {
+  formatarInicio,
+  rotuloStatus,
+  statusAtivo,
+  type MeuAgendamento,
+} from '@/features/conta/lib/agendamentos';
 
 defineProps<{agendamento: MeuAgendamento}>();
 </script>
@@ -13,6 +18,10 @@ defineProps<{agendamento: MeuAgendamento}>();
     </div>
     <p class="tabular-nums">{{ formatarInicio(agendamento.inicio) }}</p>
     <!-- Texto, não só cor: o status também é lido por leitor de tela. -->
-    <p class="text-supporting text-muted-foreground">Situação: {{ rotuloStatus(agendamento.status) }}</p>
+    <p
+      :class="['text-supporting', statusAtivo(agendamento.status) ? 'text-muted-foreground' : 'font-medium']"
+    >
+      Situação: {{ rotuloStatus(agendamento.status) }}
+    </p>
   </Card>
 </template>
