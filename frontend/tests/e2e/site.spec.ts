@@ -415,3 +415,20 @@ test('rádio e caixa marcados mudam de cor', async ({page}) => {
   await caixa.check();
   await expect(caixa).not.toHaveCSS('background-color', branco);
 });
+
+for (const caminho of ['/', '/agendar']) {
+  test(`${caminho}: o rodapé não diz que o site é uma demonstração`, async ({page}) => {
+    await page.goto(caminho);
+    const rodape = page.getByRole('contentinfo');
+    await expect(rodape).not.toContainText('são exemplos');
+    await expect(rodape).not.toContainText('nada do que você preenche é enviado');
+  });
+}
+
+test('/privacidade informa a retenção e /termos não fala de cupom', async ({page}) => {
+  await page.goto('/privacidade');
+  await expect(page.locator('main')).toContainText('24 meses');
+  await expect(page.locator('main')).toContainText('30 dias');
+  await page.goto('/termos');
+  await expect(page.locator('main')).not.toContainText(/cupom/i);
+});

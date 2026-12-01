@@ -10,13 +10,13 @@ defineProps<{titulo: string; secoes: Secao[]; atualizado: string}>();
     <div class="flex max-w-reading flex-col gap-8">
       <div class="flex flex-col gap-3">
         <h1 id="legal-titulo">{{ titulo }}</h1>
-        <p class="text-muted-foreground">Última atualização: {{ atualizado }}</p>
+        <p class="text-muted-foreground">Versão em rascunho, em revisão. Atualizada em {{ atualizado }}.</p>
       </div>
       <Alert variant="warning" role="note">
         <AlertTitle>Rascunho</AlertTitle>
         <AlertDescription>
-          Texto provisório para a demonstração. Precisa ser revisado por um profissional antes de o site
-          receber dados reais.
+          Este texto ainda não foi aprovado pela Rachel. Precisa ser revisado por um profissional antes de o
+          site receber dados reais.
         </AlertDescription>
       </Alert>
       <section v-for="s in secoes" :key="s.titulo" class="flex flex-col gap-3">
