@@ -1,6 +1,6 @@
 import {expect, test} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import {cadastrarNaEtapa, emailNovo, irParaOsDados, SENHA} from './ajudantes';
+import {cadastrarNaEtapa, emailNovo, esperarAnimacoes, irParaOsDados, SENHA} from './ajudantes';
 
 test('cadastro novo avança para a revisão', async ({page}) => {
   await irParaOsDados(page);
@@ -144,12 +144,13 @@ test('sem conexão com o Auth, mostra a mensagem de falta de conexão', async ({
 
 test('etapa "Seus dados" é acessível nas duas abas, com erros à mostra', async ({page}) => {
   await irParaOsDados(page);
-  const analisar = async () =>
-    (
-      await new AxeBuilder({page})
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze()
-    ).violations.map((v) => `${v.id}: ${v.nodes.length}`);
+  const analisar = async () => {
+    await esperarAnimacoes(page); // o erro entra com fade: no meio dele o contraste medido é falso
+    const axe = await new AxeBuilder({page})
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    return axe.violations.map((v) => `${v.id}: ${v.nodes.length}`);
+  };
 
   await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
   await expect(page.getByText('Digite seu nome.', {exact: true})).toBeVisible();
