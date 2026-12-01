@@ -1,6 +1,6 @@
 # Guia dos testes
 
-Registro do que cada teste garante. Há testes de unidade (testam uma função isolada) em `frontend/app/features/agendamento/lib/` (23), do `cn` em `frontend/app/lib/` (2), do servidor dos e2e (5) e de regras do código-fonte em `frontend/tests/` (movimento e classes do Tailwind, 7), mais os testes no navegador, no fim deste arquivo.
+Registro do que cada teste garante. Há testes de unidade (testam uma função isolada) em `frontend/app/features/agendamento/lib/` (27), do `cn` em `frontend/app/lib/` (2), do servidor dos e2e (5) e de regras do código-fonte em `frontend/tests/` (movimento e classes do Tailwind, 7), mais os testes no navegador, no fim deste arquivo.
 
 ## Como rodar
 
@@ -60,6 +60,14 @@ Formatação
 - `primeiroNome` devolve vazio quando não há letra.
 - `primeiroNome` limita nomes muito longos a 20 caracteres, com reticências.
 
+## servicos.test.ts (4 testes)
+
+`mapearServico` e `buscarPorSlug` traduzem a linha da tabela `servicos` para o que o site usa.
+
+- Converte `nome_curto`, `duracao_min`, `preco_centavos` e `categorias_servico.nome` para `nomeCurto`, `duracaoMin`, `preco` (centavos) e `categoria`.
+- Categoria ausente vira texto vazio.
+- `buscarPorSlug` acha `gel` e devolve `undefined` para slug inexistente, `null` e `undefined`.
+
 ## utils.test.ts (2 testes)
 
 `cn` junta classes e, quando duas do Tailwind brigam, fica com a última.
@@ -100,7 +108,20 @@ npm run test:e2e
 
 O comando gera o site (`npm run generate`) e o serve em `http://127.0.0.1:3100` com os cabeçalhos de `public/_headers`. Localmente usa o Edge instalado; no CI usa o Chromium (`npx playwright install chromium`). Cada teste roda em dois aparelhos: celular (Pixel 7) e desktop.
 
-São 16 testes, 32 execuções (cada teste em celular e desktop), além dos 26 de unidade. Na última rodada registrada (revisão final, Tarefa 10), tudo passou.
+Os serviços vêm do banco no navegador, então os e2e precisam do Supabase local no ar, com os dados de exemplo. Antes do primeiro `npm run test:e2e` (Docker ligado), dentro de `frontend/`:
+
+```
+npm run db:start -- -x storage-api,imgproxy,mailpit,studio,postgres-meta,logflare,vector,supavisor,edge-runtime
+npm run db:reset
+npm run db:env
+npm run test:e2e
+```
+
+`db:env` grava `frontend/.env` (fora do git) com a URL e a chave pública do banco local; o Playwright o lê e passa ao `generate`. Sem o banco, as telas de serviço mostram o erro "Tentar de novo" e os testes falham. Os testes rodam um de cada vez (`workers: 1`) porque agendamentos reais ocupam horários do mesmo banco. Se um teste criar agendamentos, `npm run db:reset` devolve o banco ao estado inicial.
+
+No CI, o job `verificar` sobe o mesmo banco (os quatro comandos acima mais `npm run db:cadastro`) antes dos e2e.
+
+São 25 testes, 50 execuções (cada teste em celular e desktop; 2 são puladas por projeto), além dos 47 de unidade.
 
 ## site.spec.ts (24 testes)
 
@@ -137,6 +158,10 @@ Movimento (6 testes, ver DESIGN.md › Movimento). O teste registra o `animation
 Marcação (1 teste):
 
 - Rádio e caixa marcados mudam de cor. O Reka só emite `data-state=checked`; classes `data-checked:` nunca casavam e o controle marcado ficava branco.
+
+## leitura.spec.ts (1 teste)
+
+- Serviços com a rede falhando: com a rota `**/rest/v1/servicos*` abortada, `/servicos` mostra "Tentar de novo" (sem esqueleto eterno); depois de liberar a rota e clicar, aparecem as categorias e os serviços. O `supabase-js` repete a leitura que falha na rede, então o erro leva alguns segundos para aparecer.
 
 ## servidor.test.ts (5 testes)
 

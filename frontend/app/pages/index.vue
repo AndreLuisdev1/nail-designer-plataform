@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import ProximosHorarios from '@/features/agendamento/ProximosHorarios.vue';
 import {marca} from '@/data/marca';
-import {servicos} from '@/data/servicos';
 import {trabalhos} from '@/data/portfolio';
+
+const {servicos, erro, carregar} = useServicos();
 
 const passos = [
   ['Escolha o serviço e um horário livre', 'Você vê a duração e o valor antes de decidir.'],
@@ -39,11 +40,13 @@ const passos = [
         <h2 id="servicos-titulo">Serviços e valores</h2>
         <Exemplo />
       </div>
-      <Card class="py-2">
+      <ErroServicos v-if="erro" @tentar="carregar" />
+      <Skeleton v-else-if="!servicos" class="h-64" />
+      <Card v-else class="py-2">
         <ItemGroup as="ul" class="gap-0 divide-y divide-border">
           <li v-for="s in servicos.slice(0, 4)" :key="s.id">
             <Item as-child class="rounded-none py-3 hover:bg-secondary-hover">
-              <NuxtLink :to="`/agendar?servico=${s.id}`">
+              <NuxtLink :to="`/agendar?servico=${s.slug}`">
                 <ItemContent>
                   <ItemTitle>{{ s.nome }}</ItemTitle>
                   <ItemDescription class="line-clamp-2">{{ s.descricao }}</ItemDescription>

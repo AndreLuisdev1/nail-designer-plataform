@@ -16,6 +16,8 @@ for (const caminho of paginas) {
     });
     await page.goto(caminho);
     await expect(page.locator('h1')).toHaveCount(1);
+    // Serviços vêm do banco no navegador: o axe e as medidas precisam ver o conteúdo, não o esqueleto.
+    await expect(page.locator('[data-slot=skeleton]')).toHaveCount(0);
 
     const axe = await new AxeBuilder({page})
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])

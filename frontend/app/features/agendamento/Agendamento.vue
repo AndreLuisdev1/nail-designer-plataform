@@ -13,15 +13,17 @@ import {primeiroNome as primeiroNomeDe, validarDados, type Dados} from '@/featur
 import ResumoAgendamento from '@/features/agendamento/ResumoAgendamento.vue';
 import {cupons, expediente, regras, reservasDeExemplo} from '@/data/agenda-exemplo';
 import {marca} from '@/data/marca';
-import {buscarServico, servicos} from '@/data/servicos';
+import {buscarPorSlug} from '@/features/agendamento/lib/servicos';
 
 const {agora, inicial} = defineProps<{agora: Agora; inicial: Inicial}>();
+
+const {servicos, erro, carregar} = useServicos();
 
 const PASSOS = ['Serviço', 'Dia e horário', 'Seus dados', 'Revisão'] as const;
 const TITULOS = ['Qual serviço você quer?', 'Escolha o dia e o horário', 'Seus dados', 'Confira e confirme'];
 
 const passo = ref(inicial.passo);
-const servicoId = ref(inicial.servicoId);
+const servicoId = ref(inicial.servicoId); // slug do serviço
 const data = ref<string | null>(inicial.data);
 const hora = ref(inicial.hora);
 // Dados pessoais só na memória da página: nada vai para localStorage, sessionStorage ou URL.
@@ -35,7 +37,7 @@ const concluido = ref(false);
 const aviso = ref('');
 const titulo = useTemplateRef<HTMLHeadingElement>('titulo');
 
-const servico = computed(() => buscarServico(servicoId.value));
+const servico = computed(() => buscarPorSlug(servicos.value ?? [], servicoId.value));
 const dias = proximosDias(agora.data, regras.diasAbertos, expediente, true);
 const reservas = reservasDeExemplo(dias);
 const livres = (d: string) =>
@@ -71,7 +73,11 @@ const trocou = ref(false);
 // O resumo só anima quando aparece (da etapa 0 para a 1), não ao abrir a página nem a cada etapa em que já está lá.
 const mostrarResumo = computed(() => !!servico.value && passo.value > 0 && passo.value < 3);
 const resumoEntra = ref(false);
-watch(mostrarResumo, (v) => (resumoEntra.value = v));
+// Por mudança de etapa (não por mostrarResumo): os serviços chegam depois, e isso não pode animar o resumo.
+watch(passo, (p, o) => {
+  const visivel = (n: number) => n > 0 && n < 3;
+  if (visivel(p) !== visivel(o)) resumoEntra.value = visivel(p);
+});
 watch([passo, concluido], () => {
   trocou.value = true;
   nextTick(() => titulo.value?.focus());
@@ -98,7 +104,7 @@ function aplicar() {
   if (!servico.value) return;
   cupom.value = aplicarCupom({
     codigo: cupomTexto.value,
-    servicoId: servico.value.id,
+    servicoId: servico.value.slug,
     preco: servico.value.preco,
     cupons,
     hoje: agora.data,
@@ -230,8 +236,11 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
           <div :key="passo" :class="['flex flex-col gap-6', trocou && 'entrada']">
             <h2 ref="titulo" tabindex="-1">{{ TITULOS[passo] }}</h2>
 
+            <ErroServicos v-if="erro" @tentar="carregar" />
+            <Skeleton v-else-if="!servicos" class="h-64" />
+
             <RadioGroup
-              v-if="passo === 0"
+              v-else-if="passo === 0"
               :model-value="servicoId"
               aria-label="Serviço"
               class="gap-0"
@@ -240,10 +249,10 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
               <Label
                 v-for="s in servicos"
                 :key="s.id"
-                :for="`servico-${s.id}`"
+                :for="`servico-${s.slug}`"
                 class="flex cursor-pointer items-start gap-3 py-2 text-base leading-normal font-normal"
               >
-                <RadioGroupItem :id="`servico-${s.id}`" :value="s.id" class="mt-0.5" />
+                <RadioGroupItem :id="`servico-${s.slug}`" :value="s.slug" class="mt-0.5" />
                 <span class="flex flex-1 flex-col gap-1">
                   <span>{{ s.nome }}</span>
                   <span class="text-supporting text-muted-foreground">{{ s.descricao }}</span>

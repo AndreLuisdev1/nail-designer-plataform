@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import {marca} from '@/data/marca';
-import {servicos, type Servico} from '@/data/servicos';
 
 useSeoMeta({
   title: 'Serviços e valores',
   description: 'Alongamento, manutenção, esmaltação em gel e cuidados, com duração e valor de cada serviço.',
 });
 
-const categorias: Servico['categoria'][] = ['Alongamento', 'Esmaltação', 'Cuidados'];
+const {servicos, erro, carregar} = useServicos();
+const categorias = computed(() => [...new Set((servicos.value ?? []).map((s) => s.categoria))]);
 </script>
 
 <template>
@@ -22,12 +22,14 @@ const categorias: Servico['categoria'][] = ['Alongamento', 'Esmaltação', 'Cuid
       </p>
     </div>
 
+    <ErroServicos v-if="erro" @tentar="carregar" />
+    <Skeleton v-else-if="!servicos" class="h-64" />
     <section v-for="cat in categorias" :key="cat" :aria-labelledby="`cat-${cat}`" class="flex flex-col gap-3">
       <h2 :id="`cat-${cat}`">{{ cat }}</h2>
       <Card class="py-2">
         <ItemGroup as="ul" class="gap-0 divide-y divide-border">
           <Item
-            v-for="s in servicos.filter((x) => x.categoria === cat)"
+            v-for="s in (servicos ?? []).filter((x) => x.categoria === cat)"
             :key="s.id"
             as="li"
             class="items-start"
@@ -37,7 +39,7 @@ const categorias: Servico['categoria'][] = ['Alongamento', 'Esmaltação', 'Cuid
               <ItemDescription>{{ s.descricao }}</ItemDescription>
               <div class="pt-2">
                 <Button variant="secondary" as-child>
-                  <NuxtLink :to="`/agendar?servico=${s.id}`" :aria-label="`Ver horários para ${s.nome}`">
+                  <NuxtLink :to="`/agendar?servico=${s.slug}`" :aria-label="`Ver horários para ${s.nome}`">
                     Ver horários
                   </NuxtLink>
                 </Button>
