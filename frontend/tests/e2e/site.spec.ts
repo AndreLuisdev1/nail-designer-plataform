@@ -1,5 +1,6 @@
 import {expect, test} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import {cadastrarNaEtapa, emailNovo, SENHA} from './ajudantes';
 
 const paginas = ['/', '/servicos', '/portfolio', '/agendar', '/sobre', '/contato', '/privacidade', '/termos'];
 
@@ -73,19 +74,22 @@ test('agendamento a partir de um horário da página inicial', async ({page}) =>
     .click();
   await expect(page.getByRole('heading', {name: 'Seus dados'})).toBeVisible();
 
-  // Enviar vazio mostra como corrigir cada campo.
-  await page.getByRole('button', {name: 'Continuar'}).click();
+  // Sem conta não há "Continuar": enviar vazio mostra como corrigir cada campo.
+  await expect(page.getByRole('button', {name: 'Continuar', exact: true})).toHaveCount(0);
+  await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
   await expect(page.getByText('Digite seu nome.', {exact: true})).toBeVisible();
   await expect(
     page.getByText('Digite o celular com DDD, por exemplo 11 91234-5678.', {exact: true}),
   ).toBeVisible();
 
+  const email = emailNovo();
   await page.getByRole('textbox', {name: /^Nome/}).fill('Ana Souza');
-  await page.getByRole('textbox', {name: /^E-mail/}).fill('ana@exemplo.com');
+  await page.getByRole('textbox', {name: /^E-mail/}).fill(email);
   await page.getByRole('textbox', {name: /^Celular com DDD/}).fill('11 91234-5678');
+  await page.getByLabel(/^Senha/).fill(SENHA);
   await page.getByRole('checkbox', {name: /Li e aceito os termos de uso/}).check();
   await expect(page.getByRole('checkbox', {name: /promoções/})).not.toBeChecked();
-  await page.getByRole('button', {name: 'Continuar'}).click();
+  await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
 
   await expect(page.getByRole('heading', {name: 'Confira e confirme'})).toBeVisible();
   await expect(page.getByText('R$ 180', {exact: true})).toBeVisible();
@@ -96,7 +100,7 @@ test('agendamento a partir de um horário da página inicial', async ({page}) =>
   // Nada pessoal no navegador (RNF-04) nem na URL. O Vue Router guarda posições de rolagem no
   // sessionStorage (só caminhos de página); o que importa é nenhum dado digitado ir parar lá.
   const guardado = await page.evaluate(() => JSON.stringify({...localStorage, ...sessionStorage}));
-  for (const dado of ['Ana', 'ana@exemplo.com', '91234']) expect(guardado).not.toContain(dado);
+  for (const dado of ['Ana', email, SENHA, '91234']) expect(guardado).not.toContain(dado);
   expect(page.url()).not.toContain('ana');
 });
 
@@ -246,11 +250,7 @@ test('confirmação com zoom de 200% e nome começando com emoji', async ({page}
     .click();
   await page.getByRole('button', {name: 'Continuar'}).click();
   await page.addStyleTag({content: 'html{font-size:200%!important}'});
-  await page.getByRole('textbox', {name: /^Nome/}).fill('😀 Ana Souza');
-  await page.getByRole('textbox', {name: /^E-mail/}).fill('ana@exemplo.com');
-  await page.getByRole('textbox', {name: /^Celular/}).fill('(12) 99657-9458');
-  await page.getByRole('checkbox', {name: /Li e aceito/}).check();
-  await page.getByRole('button', {name: 'Continuar'}).click();
+  await cadastrarNaEtapa(page, {nome: '😀 Ana Souza'});
   await page.getByRole('button', {name: 'Confirmar agendamento'}).click();
   await expect(page.getByRole('heading', {name: 'Pronto, Ana.'})).toBeVisible();
   const sobra = await page.evaluate(

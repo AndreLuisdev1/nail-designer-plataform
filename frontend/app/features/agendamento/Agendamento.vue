@@ -4,7 +4,8 @@ import {Check} from '@lucide/vue';
 import {formatarDataLonga} from '@/features/agendamento/lib/agenda';
 import {agruparPorDia} from '@/features/agendamento/lib/horarios';
 import {resolverInicial, type Pedido} from '@/features/agendamento/lib/parametros';
-import {primeiroNome as primeiroNomeDe, validarDados, type Dados} from '@/features/agendamento/lib/validacao';
+import {primeiroNome as primeiroNomeDe, type Dados} from '@/features/agendamento/lib/validacao';
+import FormularioConta from '@/features/conta/FormularioConta.vue';
 import ResumoAgendamento from '@/features/agendamento/ResumoAgendamento.vue';
 import {marca} from '@/data/marca';
 import {buscarPorSlug} from '@/features/agendamento/lib/servicos';
@@ -12,6 +13,7 @@ import {buscarPorSlug} from '@/features/agendamento/lib/servicos';
 const {pedido} = defineProps<{pedido: Pedido}>();
 
 const {servicos, erro, carregar} = useServicos();
+const {usuario} = useSessao();
 
 const PASSOS = ['Serviço', 'Dia e horário', 'Seus dados', 'Revisão'] as const;
 const TITULOS = ['Qual serviço você quer?', 'Escolha o dia e o horário', 'Seus dados', 'Confira e confirme'];
@@ -24,8 +26,6 @@ const hora = ref('');
 const resolvido = ref(!pedido.slug);
 // Dados pessoais só na memória da página: nada vai para localStorage, sessionStorage ou URL.
 const dados = reactive<Dados>({nome: '', email: '', celular: '', aceite: false});
-const promo = ref(false);
-const erros = ref<Partial<Record<keyof Dados, string>>>({});
 const enviando = ref(false);
 const concluido = ref(false);
 const aviso = ref('');
@@ -40,7 +40,7 @@ const podeAvancar = computed(
   () =>
     (passo.value === 0 && !!servico.value) ||
     (passo.value === 1 && !!data.value && !!hora.value) ||
-    passo.value === 2,
+    (passo.value === 2 && !!usuario.value),
 );
 
 // Calendário do Reka trabalha com DateValue; o resto do fluxo, com 'AAAA-MM-DD'.
@@ -117,13 +117,6 @@ function avancar() {
     return;
   }
   aviso.value = '';
-  if (passo.value === 2) {
-    erros.value = validarDados(dados);
-    if (Object.keys(erros.value).length) {
-      nextTick(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
-      return;
-    }
-  }
   passo.value++;
 }
 
@@ -142,13 +135,18 @@ function recomecar() {
   servicoId.value = '';
   data.value = null;
   hora.value = '';
-  Object.assign(dados, {nome: '', email: '', celular: '', aceite: false});
-  promo.value = false;
-  erros.value = {};
+  limparDados();
 }
 
+function limparDados() {
+  Object.assign(dados, {nome: '', email: '', celular: '', aceite: false});
+}
+// Sair (ou a sessão expirar) num computador compartilhado leva embora os dados pessoais; serviço e horário ficam.
+watch(usuario, (u) => {
+  if (!u) limparDados();
+});
+
 const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
-const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : undefined);
 </script>
 
 <template>
@@ -316,102 +314,7 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
               </div>
             </div>
 
-            <form v-if="passo === 2" novalidate class="flex flex-col gap-5" @submit.prevent="avancar">
-              <p class="text-muted-foreground">
-                Usamos seus dados só para confirmar e lembrar o horário. Veja a
-                <NuxtLink to="/privacidade" class="link text-link hover:text-link-hover"
-                  >política de privacidade</NuxtLink
-                >.
-              </p>
-              <Field>
-                <FieldLabel for="nome"
-                  >Nome <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
-                >
-                <Input
-                  id="nome"
-                  :model-value="dados.nome"
-                  autocomplete="name"
-                  autocapitalize="words"
-                  required
-                  :aria-invalid="!!erros.nome"
-                  :aria-describedby="erroId('nome')"
-                  @update:model-value="dados.nome = String($event).slice(0, 80)"
-                />
-                <FieldError v-if="erros.nome" id="erro-nome">{{ erros.nome }}</FieldError>
-              </Field>
-              <Field>
-                <FieldLabel for="email"
-                  >E-mail <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
-                >
-                <Input
-                  id="email"
-                  type="email"
-                  :model-value="dados.email"
-                  autocomplete="email"
-                  inputmode="email"
-                  autocapitalize="off"
-                  required
-                  :aria-invalid="!!erros.email"
-                  :aria-describedby="erroId('email')"
-                  @update:model-value="dados.email = String($event).slice(0, 254)"
-                />
-                <FieldError v-if="erros.email" id="erro-email">{{ erros.email }}</FieldError>
-              </Field>
-              <Field>
-                <FieldLabel for="celular"
-                  >Celular com DDD
-                  <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
-                >
-                <FieldDescription id="celular-dica">Só para avisos sobre o seu horário.</FieldDescription>
-                <Input
-                  id="celular"
-                  type="tel"
-                  :model-value="dados.celular"
-                  autocomplete="tel-national"
-                  inputmode="tel"
-                  required
-                  :aria-invalid="!!erros.celular"
-                  :aria-describedby="['celular-dica', erroId('celular')].filter(Boolean).join(' ')"
-                  @update:model-value="dados.celular = String($event).slice(0, 20)"
-                />
-                <FieldError v-if="erros.celular" id="erro-celular">{{ erros.celular }}</FieldError>
-              </Field>
-              <Field orientation="horizontal" class="items-start">
-                <Checkbox
-                  id="aceite"
-                  :model-value="dados.aceite"
-                  required
-                  :aria-invalid="!!erros.aceite"
-                  :aria-describedby="erroId('aceite')"
-                  class="mt-0.5"
-                  @update:model-value="dados.aceite = $event === true"
-                />
-                <div class="flex flex-col gap-1">
-                  <FieldLabel for="aceite" class="text-base font-normal">
-                    <span
-                      >Li e aceito os termos de uso e estou ciente da política de privacidade.
-                      <span class="font-normal text-muted-foreground">(obrigatório)</span></span
-                    >
-                  </FieldLabel>
-                  <FieldError v-if="erros.aceite" id="erro-aceite">{{ erros.aceite }}</FieldError>
-                </div>
-              </Field>
-              <Field orientation="horizontal" class="items-start">
-                <Checkbox
-                  id="promo"
-                  :model-value="promo"
-                  aria-describedby="promo-dica"
-                  class="mt-0.5"
-                  @update:model-value="promo = $event === true"
-                />
-                <div class="flex flex-col gap-1">
-                  <FieldLabel for="promo" class="text-base font-normal">
-                    Quero receber promoções por e-mail.
-                  </FieldLabel>
-                  <FieldDescription id="promo-dica">Opcional. Você pode sair quando quiser.</FieldDescription>
-                </div>
-              </Field>
-            </form>
+            <FormularioConta v-if="passo === 2" v-model:dados="dados" @entrou="avancar" />
 
             <div v-if="passo === 3 && servico && data" class="flex flex-col gap-5">
               <ResumoAgendamento
@@ -432,8 +335,10 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
 
           <p v-if="aviso" role="alert" class="entrada font-medium">{{ aviso }}</p>
           <div v-if="resolvido" class="flex flex-row-reverse flex-wrap justify-end gap-3">
-            <Button v-if="passo < 3" size="lg" @click="avancar">Continuar</Button>
-            <Button v-else size="lg" :aria-busy="enviando" @click="confirmar"> Confirmar agendamento </Button>
+            <Button v-if="passo < 2 || (passo === 2 && usuario)" size="lg" @click="avancar">Continuar</Button>
+            <Button v-else-if="passo === 3" size="lg" :aria-busy="enviando" @click="confirmar">
+              Confirmar agendamento
+            </Button>
             <Button v-if="passo > 0" variant="secondary" size="lg" @click="passo--">Voltar</Button>
           </div>
         </div>

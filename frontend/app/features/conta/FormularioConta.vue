@@ -1,0 +1,269 @@
+<script setup lang="ts">
+import {linkWhatsApp} from '@/data/marca';
+import {traduzirErro} from '@/features/agendamento/lib/erros';
+import {validarDados, validarEntrada, validarSenha, type Dados} from '@/features/agendamento/lib/validacao';
+
+const emit = defineEmits<{entrou: []}>();
+// O assistente é dono dos dados pessoais (para limpá-los ao sair); a senha nunca sai daqui.
+const dados = defineModel<Dados>('dados', {required: true});
+const {usuario, cadastrar, entrar, sair} = useSessao();
+
+const aba = ref<'cadastro' | 'entrada'>('cadastro');
+// E-mail e senha valem nas duas abas: quem descobre que já tem conta não digita tudo de novo.
+const senha = ref('');
+const promo = ref(false);
+const erros = ref<Partial<Record<'nome' | 'email' | 'celular' | 'senha' | 'aceite', string>>>({});
+const erroServidor = ref('');
+const enviando = ref(false);
+
+watch(aba, () => {
+  erros.value = {};
+  erroServidor.value = '';
+});
+
+const erroId = (campo: keyof typeof erros.value) => (erros.value[campo] ? `erro-${campo}` : undefined);
+const esqueci = `${linkWhatsApp}?text=${encodeURIComponent('Oi, Rachel! Esqueci a senha do site de agendamento. Pode me ajudar?')}`;
+
+async function enviar(validar: () => typeof erros.value, acao: () => Promise<void>) {
+  if (enviando.value) return;
+  erroServidor.value = '';
+  erros.value = validar();
+  if (Object.keys(erros.value).length) {
+    nextTick(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+    return;
+  }
+  enviando.value = true;
+  try {
+    await acao();
+    senha.value = '';
+    emit('entrou');
+  } catch (e) {
+    erroServidor.value = traduzirErro(e).mensagem;
+  } finally {
+    enviando.value = false;
+  }
+}
+
+const criarConta = () =>
+  enviar(
+    () => {
+      const e: typeof erros.value = validarDados(dados.value);
+      const s = validarSenha(senha.value);
+      if (s) e.senha = s;
+      return e;
+    },
+    () => cadastrar({...dados.value, senha: senha.value}, promo.value),
+  );
+
+const entrarNaConta = () =>
+  enviar(
+    () => validarEntrada({email: dados.value.email, senha: senha.value}),
+    () => entrar(dados.value.email, senha.value),
+  );
+
+async function trocarConta() {
+  erroServidor.value = '';
+  try {
+    await sair();
+  } catch (e) {
+    erroServidor.value = traduzirErro(e).mensagem;
+  }
+}
+</script>
+
+<template>
+  <div v-if="usuario" class="flex flex-col gap-5">
+    <p>
+      Você entrou como <strong class="font-semibold wrap-anywhere">{{ usuario.email }}</strong>.
+    </p>
+    <Alert v-if="erroServidor" variant="warning">
+      <AlertDescription>{{ erroServidor }}</AlertDescription>
+    </Alert>
+    <div>
+      <Button variant="secondary" size="lg" @click="trocarConta">Sair e usar outra conta</Button>
+    </div>
+  </div>
+
+  <div v-else class="flex flex-col gap-5">
+    <p class="text-muted-foreground">
+      Usamos seus dados só para confirmar e lembrar o horário. Veja a
+      <NuxtLink to="/privacidade" class="link text-link hover:text-link-hover"
+        >política de privacidade</NuxtLink
+      >.
+    </p>
+    <Tabs v-model="aba">
+      <TabsList aria-label="Já tem conta?">
+        <TabsTrigger value="cadastro">Primeira vez</TabsTrigger>
+        <TabsTrigger value="entrada">Já tenho conta</TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="cadastro">
+        <form novalidate class="flex flex-col gap-5" @submit.prevent="criarConta">
+          <Field>
+            <FieldLabel for="nome"
+              >Nome <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
+            >
+            <Input
+              id="nome"
+              :model-value="dados.nome"
+              autocomplete="name"
+              autocapitalize="words"
+              required
+              :aria-invalid="!!erros.nome"
+              :aria-describedby="erroId('nome')"
+              @update:model-value="dados.nome = String($event).slice(0, 80)"
+            />
+            <FieldError v-if="erros.nome" id="erro-nome">{{ erros.nome }}</FieldError>
+          </Field>
+          <Field>
+            <FieldLabel for="email"
+              >E-mail <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
+            >
+            <Input
+              id="email"
+              type="email"
+              :model-value="dados.email"
+              autocomplete="email"
+              inputmode="email"
+              autocapitalize="off"
+              required
+              :aria-invalid="!!erros.email"
+              :aria-describedby="erroId('email')"
+              @update:model-value="dados.email = String($event).slice(0, 254)"
+            />
+            <FieldError v-if="erros.email" id="erro-email">{{ erros.email }}</FieldError>
+          </Field>
+          <Field>
+            <FieldLabel for="celular"
+              >Celular com DDD
+              <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
+            >
+            <FieldDescription id="celular-dica">Só para avisos sobre o seu horário.</FieldDescription>
+            <Input
+              id="celular"
+              type="tel"
+              :model-value="dados.celular"
+              autocomplete="tel-national"
+              inputmode="tel"
+              required
+              :aria-invalid="!!erros.celular"
+              :aria-describedby="['celular-dica', erroId('celular')].filter(Boolean).join(' ')"
+              @update:model-value="dados.celular = String($event).slice(0, 20)"
+            />
+            <FieldError v-if="erros.celular" id="erro-celular">{{ erros.celular }}</FieldError>
+          </Field>
+          <Field>
+            <FieldLabel for="senha"
+              >Senha <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
+            >
+            <FieldDescription id="senha-dica">De 8 a 72 caracteres.</FieldDescription>
+            <Input
+              id="senha"
+              v-model="senha"
+              type="password"
+              autocomplete="new-password"
+              required
+              :aria-invalid="!!erros.senha"
+              :aria-describedby="['senha-dica', erroId('senha')].filter(Boolean).join(' ')"
+            />
+            <FieldError v-if="erros.senha" id="erro-senha">{{ erros.senha }}</FieldError>
+          </Field>
+          <Field orientation="horizontal" class="items-start">
+            <Checkbox
+              id="aceite"
+              :model-value="dados.aceite"
+              required
+              :aria-invalid="!!erros.aceite"
+              :aria-describedby="erroId('aceite')"
+              class="mt-0.5"
+              @update:model-value="dados.aceite = $event === true"
+            />
+            <div class="flex flex-col gap-1">
+              <FieldLabel for="aceite" class="text-base font-normal">
+                <span
+                  >Li e aceito os termos de uso e estou ciente da política de privacidade.
+                  <span class="font-normal text-muted-foreground">(obrigatório)</span></span
+                >
+              </FieldLabel>
+              <FieldError v-if="erros.aceite" id="erro-aceite">{{ erros.aceite }}</FieldError>
+            </div>
+          </Field>
+          <Field orientation="horizontal" class="items-start">
+            <Checkbox
+              id="promo"
+              :model-value="promo"
+              aria-describedby="promo-dica"
+              class="mt-0.5"
+              @update:model-value="promo = $event === true"
+            />
+            <div class="flex flex-col gap-1">
+              <FieldLabel for="promo" class="text-base font-normal">
+                Quero receber promoções por e-mail.
+              </FieldLabel>
+              <FieldDescription id="promo-dica">Opcional. Você pode sair quando quiser.</FieldDescription>
+            </div>
+          </Field>
+          <Alert v-if="erroServidor" variant="warning">
+            <AlertDescription>{{ erroServidor }}</AlertDescription>
+          </Alert>
+          <div>
+            <Button type="submit" size="lg" :aria-busy="enviando">Criar conta e continuar</Button>
+          </div>
+        </form>
+      </TabsContent>
+
+      <TabsContent value="entrada">
+        <form novalidate class="flex flex-col gap-5" @submit.prevent="entrarNaConta">
+          <Field>
+            <FieldLabel for="entrada-email"
+              >E-mail <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
+            >
+            <Input
+              id="entrada-email"
+              type="email"
+              :model-value="dados.email"
+              autocomplete="username"
+              inputmode="email"
+              autocapitalize="off"
+              required
+              :aria-invalid="!!erros.email"
+              :aria-describedby="erroId('email')"
+              @update:model-value="dados.email = String($event).slice(0, 254)"
+            />
+            <FieldError v-if="erros.email" id="erro-email">{{ erros.email }}</FieldError>
+          </Field>
+          <Field>
+            <FieldLabel for="entrada-senha"
+              >Senha <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
+            >
+            <Input
+              id="entrada-senha"
+              v-model="senha"
+              type="password"
+              autocomplete="current-password"
+              required
+              :aria-invalid="!!erros.senha"
+              :aria-describedby="erroId('senha')"
+            />
+            <FieldError v-if="erros.senha" id="erro-senha">{{ erros.senha }}</FieldError>
+          </Field>
+          <p>
+            <a
+              :href="esqueci"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="link text-link hover:text-link-hover"
+              >Esqueci minha senha</a
+            >
+          </p>
+          <Alert v-if="erroServidor" variant="warning">
+            <AlertDescription>{{ erroServidor }}</AlertDescription>
+          </Alert>
+          <div>
+            <Button type="submit" size="lg" :aria-busy="enviando">Entrar e continuar</Button>
+          </div>
+        </form>
+      </TabsContent>
+    </Tabs>
+  </div>
+</template>
