@@ -5,16 +5,17 @@ import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 
 const pg = createRequire(import.meta.url)('../../../frontend/node_modules/pg')
-const MARCA_EMAIL = 'cadastro-%@teste.local'
 
 // Chaves de `supabase status -o env` (CLI 3.4): API_URL e ANON_KEY
 const saida = execFileSync('npx', ['supabase', '--workdir', '..', 'status', '-o', 'env'], {
   cwd: new URL('../../../frontend/', import.meta.url), encoding: 'utf8', shell: true,
 })
 const env = Object.fromEntries([...saida.matchAll(/^(\w+)="(.*)"$/gm)].map((m) => [m[1], m[2]]))
-const { API_URL, ANON_KEY } = env
+const { API_URL, ANON_KEY, DB_URL } = env
 assert(API_URL?.startsWith('http://127.0.0.1'), `API_URL inesperada: ${API_URL}`)
 assert(ANON_KEY, 'ANON_KEY ausente na saída do supabase status')
+// a limpeza no fim é destrutiva: sem DB_URL local o pg cairia nas variáveis PG* do ambiente
+assert(DB_URL?.includes('@127.0.0.1:'), `DB_URL ausente ou não local: ${DB_URL}`)
 
 async function chamar(caminho, { metodo = 'POST', corpo, token } = {}) {
   const r = await fetch(`${API_URL}${caminho}`, {
@@ -70,13 +71,12 @@ try {
 
   console.log('todos os 5 casos passaram')
 } finally {
-  // apaga o que o script criou (ordem das FKs, como em concorrencia.mjs)
-  const db = new pg.Client({ connectionString: env.DB_URL })
+  // apaga só o que esta execução criou (o e-mail do caso 4 nunca vira conta: o signup é rejeitado)
+  const db = new pg.Client({ connectionString: DB_URL })
   await db.connect()
-  const u = `select id from auth.users where email like '${MARCA_EMAIL}'`
-  await db.query(`
-    delete from public.agendamentos where cliente_id in (select id from public.clientes where user_id in (${u}));
-    delete from public.clientes where user_id in (${u});
-    delete from auth.users where email like '${MARCA_EMAIL}';`)
+  const u = 'select id from auth.users where email = $1'
+  await db.query(`delete from public.agendamentos where cliente_id in (select id from public.clientes where user_id in (${u}))`, [email])
+  await db.query(`delete from public.clientes where user_id in (${u})`, [email])
+  await db.query('delete from auth.users where email = $1', [email])
   await db.end()
 }
