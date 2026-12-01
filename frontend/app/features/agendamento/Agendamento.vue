@@ -1,31 +1,28 @@
 <script setup lang="ts">
 import {parseDate, type DateValue} from '@internationalized/date';
 import {Check} from '@lucide/vue';
-import {
-  aplicarCupom,
-  formatarDataLonga,
-  horariosLivres,
-  proximosDias,
-  type Agora,
-} from '@/features/agendamento/lib/agenda';
-import type {Inicial} from '@/features/agendamento/lib/parametros';
+import {aplicarCupom, formatarDataLonga, type Agora} from '@/features/agendamento/lib/agenda';
+import {agruparPorDia} from '@/features/agendamento/lib/horarios';
+import {resolverInicial, type Pedido} from '@/features/agendamento/lib/parametros';
 import {primeiroNome as primeiroNomeDe, validarDados, type Dados} from '@/features/agendamento/lib/validacao';
 import ResumoAgendamento from '@/features/agendamento/ResumoAgendamento.vue';
-import {cupons, expediente, regras, reservasDeExemplo} from '@/data/agenda-exemplo';
+import {cupons} from '@/data/agenda-exemplo';
 import {marca} from '@/data/marca';
 import {buscarPorSlug} from '@/features/agendamento/lib/servicos';
 
-const {agora, inicial} = defineProps<{agora: Agora; inicial: Inicial}>();
+const {agora, pedido} = defineProps<{agora: Agora; pedido: Pedido}>();
 
 const {servicos, erro, carregar} = useServicos();
 
 const PASSOS = ['Serviço', 'Dia e horário', 'Seus dados', 'Revisão'] as const;
 const TITULOS = ['Qual serviço você quer?', 'Escolha o dia e o horário', 'Seus dados', 'Confira e confirme'];
 
-const passo = ref(inicial.passo);
-const servicoId = ref(inicial.servicoId); // slug do serviço
-const data = ref<string | null>(inicial.data);
-const hora = ref(inicial.hora);
+const passo = ref(0);
+const servicoId = ref(pedido.slug ?? ''); // slug do serviço; um slug que não existe é limpo em resolver()
+const data = ref<string | null>(null);
+const hora = ref('');
+// Link com serviço: o passo inicial só se decide depois de ler os serviços e os horários dele.
+const resolvido = ref(!pedido.slug);
 // Dados pessoais só na memória da página: nada vai para localStorage, sessionStorage ou URL.
 const dados = reactive<Dados>({nome: '', email: '', celular: '', aceite: false});
 const promo = ref(false);
@@ -38,14 +35,10 @@ const aviso = ref('');
 const titulo = useTemplateRef<HTMLHeadingElement>('titulo');
 
 const servico = computed(() => buscarPorSlug(servicos.value ?? [], servicoId.value));
-const dias = proximosDias(agora.data, regras.diasAbertos, expediente, true);
-const reservas = reservasDeExemplo(dias);
-const livres = (d: string) =>
-  servico.value
-    ? horariosLivres({...regras, data: d, duracaoMin: servico.value.duracaoMin, expediente, reservas, agora})
-    : [];
-const horasDoDia = computed(() => (data.value ? livres(data.value) : []));
-const diasComHorario = computed(() => new Set(dias.filter((d) => livres(d).length > 0)));
+const {horarios, erro: erroHorarios, recarregar} = useHorarios(computed(() => servico.value?.id ?? null));
+const porDia = computed(() => agruparPorDia(horarios.value ?? []));
+const dias = computed(() => [...porDia.value.keys()]);
+const horasDoDia = computed(() => (data.value ? (porDia.value.get(data.value) ?? []) : []));
 const valorFinal = computed(() => (cupom.value?.ok ? cupom.value.valorFinal : (servico.value?.preco ?? 0)));
 const podeAvancar = computed(
   () =>
@@ -55,8 +48,9 @@ const podeAvancar = computed(
 );
 
 // Calendário do Reka trabalha com DateValue; o resto do fluxo, com 'AAAA-MM-DD'.
-const minDia = parseDate(dias[0]!);
-const maxDia = parseDate(dias[dias.length - 1]!);
+// Só são lidos com horários na tela, então `dias` não está vazio.
+const minDia = computed(() => parseDate(dias.value[0]!));
+const maxDia = computed(() => parseDate(dias.value[dias.value.length - 1]!));
 const dia = computed({
   get: () => (data.value ? parseDate(data.value) : undefined),
   set: (v: DateValue | undefined) => {
@@ -64,23 +58,44 @@ const dia = computed({
     hora.value = '';
   },
 });
-// Abre no mês do primeiro dia com vaga (perto da virada do mês, o mês atual pode não ter nenhum).
-const primeiroComVaga = computed(() => parseDate(dias.find((d) => diasComHorario.value.has(d)) ?? dias[0]!));
-const diaSemVaga = (d: DateValue) => !diasComHorario.value.has(d.toString());
+// O calendário abre no mês do primeiro dia com vaga (perto da virada do mês, o atual pode não ter nenhum).
+const diaSemVaga = (d: DateValue) => !porDia.value.has(d.toString());
 
 // Leva o foco ao título da etapa quando ela muda, para leitor de tela e teclado (não ao abrir a página).
 const trocou = ref(false);
+// Fixar o passo do link ao abrir não é "trocar de etapa": sem foco e sem animação.
+let abrindo = false;
 // O resumo só anima quando aparece (da etapa 0 para a 1), não ao abrir a página nem a cada etapa em que já está lá.
 const mostrarResumo = computed(() => !!servico.value && passo.value > 0 && passo.value < 3);
 const resumoEntra = ref(false);
 // Por mudança de etapa (não por mostrarResumo): os serviços chegam depois, e isso não pode animar o resumo.
 watch(passo, (p, o) => {
   const visivel = (n: number) => n > 0 && n < 3;
-  if (visivel(p) !== visivel(o)) resumoEntra.value = visivel(p);
+  if (!abrindo && visivel(p) !== visivel(o)) resumoEntra.value = visivel(p);
 });
 watch([passo, concluido], () => {
+  if (abrindo) return;
   trocou.value = true;
   nextTick(() => titulo.value?.focus());
+});
+
+watch(
+  [servicos, horarios],
+  () => {
+    if (resolvido.value || !servicos.value || (servico.value && !horarios.value)) return;
+    const i = resolverInicial(pedido, servicos.value, horarios.value);
+    abrindo = true;
+    ({passo: passo.value, servicoId: servicoId.value, data: data.value, hora: hora.value} = i);
+    resolvido.value = true;
+    nextTick(() => (abrindo = false)); // depois dos observadores de passo
+  },
+  {immediate: true},
+);
+// Horários recarregados (outro serviço, "tentar de novo"): o dia ou a hora escolhidos podem ter deixado de existir.
+watch(horarios, (h) => {
+  if (!h || !resolvido.value) return;
+  if (data.value && !porDia.value.has(data.value)) data.value = null;
+  if (!horasDoDia.value.includes(hora.value)) hora.value = '';
 });
 
 function escolherServico(id: unknown) {
@@ -231,78 +246,90 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
     <div class="flex flex-col gap-8 lg:grid lg:grid-cols-3 lg:items-start">
       <Card class="py-0 lg:col-span-2">
         <div class="flex flex-col gap-6 p-4 md:p-6">
+          <!-- Link com serviço: até saber o passo (serviços e horários lidos), só o esqueleto ou o erro com nova tentativa. -->
+          <div v-if="!resolvido" :aria-busy="!erro && !erroHorarios" class="flex flex-col gap-6">
+            <ErroServicos v-if="erro" @tentar="carregar" />
+            <ErroServicos v-else-if="erroHorarios" assunto="os horários" @tentar="recarregar" />
+            <Skeleton v-else class="h-64" />
+          </div>
           <!-- A chave refaz o bloco a cada etapa, e a entrada toca só depois da primeira troca (não ao abrir a
                página). Os botões ficam fora: o que a cliente acabou de tocar não pisca. -->
-          <div :key="passo" :class="['flex flex-col gap-6', trocou && 'entrada']">
+          <div v-else :key="passo" :class="['flex flex-col gap-6', trocou && 'entrada']">
             <h2 ref="titulo" tabindex="-1">{{ TITULOS[passo] }}</h2>
 
-            <ErroServicos v-if="erro" @tentar="carregar" />
-            <Skeleton v-else-if="!servicos" class="h-64" />
-
-            <RadioGroup
-              v-else-if="passo === 0"
-              :model-value="servicoId"
-              aria-label="Serviço"
-              class="gap-0"
-              @update:model-value="escolherServico"
-            >
-              <Label
-                v-for="s in servicos"
-                :key="s.id"
-                :for="`servico-${s.slug}`"
-                class="flex cursor-pointer items-start gap-3 py-2 text-base leading-normal font-normal"
+            <template v-if="passo === 0">
+              <ErroServicos v-if="erro" @tentar="carregar" />
+              <Skeleton v-else-if="!servicos" class="h-64" />
+              <RadioGroup
+                v-else
+                :model-value="servicoId"
+                aria-label="Serviço"
+                class="gap-0"
+                @update:model-value="escolherServico"
               >
-                <RadioGroupItem :id="`servico-${s.slug}`" :value="s.slug" class="mt-0.5" />
-                <span class="flex flex-1 flex-col gap-1">
-                  <span>{{ s.nome }}</span>
-                  <span class="text-supporting text-muted-foreground">{{ s.descricao }}</span>
-                </span>
-                <PrecoDuracao :preco="s.preco" :duracao-min="s.duracaoMin" />
-              </Label>
-            </RadioGroup>
+                <Label
+                  v-for="s in servicos"
+                  :key="s.id"
+                  :for="`servico-${s.slug}`"
+                  class="flex cursor-pointer items-start gap-3 py-2 text-base leading-normal font-normal"
+                >
+                  <RadioGroupItem :id="`servico-${s.slug}`" :value="s.slug" class="mt-0.5" />
+                  <span class="flex flex-1 flex-col gap-1">
+                    <span>{{ s.nome }}</span>
+                    <span class="text-supporting text-muted-foreground">{{ s.descricao }}</span>
+                  </span>
+                  <PrecoDuracao :preco="s.preco" :duracao-min="s.duracaoMin" />
+                </Label>
+              </RadioGroup>
+            </template>
 
             <div
               v-if="passo === 1 && servico"
-              class="flex flex-col gap-6 md:grid md:grid-cols-2 md:items-start"
+              :aria-busy="!horarios && !erroHorarios"
+              class="flex flex-col gap-6"
             >
-              <div class="flex flex-col gap-2">
-                <span class="font-medium">Dia</span>
-                <Calendar
-                  v-model="dia"
-                  locale="pt-BR"
-                  :min-value="minDia"
-                  :max-value="maxDia"
-                  :is-date-disabled="diaSemVaga"
-                  :default-placeholder="dia ?? primeiroComVaga"
-                  calendar-label="Dia do atendimento"
-                  weekday-format="short"
-                  prevent-deselect
-                />
-                <p class="text-supporting text-muted-foreground">
-                  Dias sem horário livre para {{ servico.nome.toLowerCase() }} ficam desativados.
-                </p>
-              </div>
-              <div class="flex flex-col gap-2">
-                <p v-if="!data" class="text-muted-foreground">Escolha um dia para ver os horários.</p>
-                <template v-else>
-                  <span class="font-medium">Horários livres em {{ formatarDataLonga(data) }}</span>
-                  <!-- Botões soltos (não um grupo de rádio): quebram de linha quando há muitos horários. -->
-                  <div
-                    role="group"
-                    :aria-label="`Horários livres em ${formatarDataLonga(data)}`"
-                    class="flex flex-wrap gap-2"
-                  >
-                    <Toggle
-                      v-for="h in horasDoDia"
-                      :key="h"
-                      :model-value="hora === h"
-                      @update:model-value="escolherHora(h)"
+              <ErroServicos v-if="erroHorarios" assunto="os horários" @tentar="recarregar" />
+              <Skeleton v-else-if="!horarios" class="h-64" />
+              <SemHorarios v-else-if="!horarios.length" />
+              <div v-else class="flex flex-col gap-6 md:grid md:grid-cols-2 md:items-start">
+                <div class="flex flex-col gap-2">
+                  <span class="font-medium">Dia</span>
+                  <Calendar
+                    v-model="dia"
+                    locale="pt-BR"
+                    :min-value="minDia"
+                    :max-value="maxDia"
+                    :is-date-disabled="diaSemVaga"
+                    :default-placeholder="dia ?? minDia"
+                    calendar-label="Dia do atendimento"
+                    weekday-format="short"
+                    prevent-deselect
+                  />
+                  <p class="text-supporting text-muted-foreground">
+                    Dias sem horário livre para {{ servico.nome.toLowerCase() }} ficam desativados.
+                  </p>
+                </div>
+                <div class="flex flex-col gap-2">
+                  <p v-if="!data" class="text-muted-foreground">Escolha um dia para ver os horários.</p>
+                  <template v-else>
+                    <span class="font-medium">Horários livres em {{ formatarDataLonga(data) }}</span>
+                    <!-- Botões soltos (não um grupo de rádio): quebram de linha quando há muitos horários. -->
+                    <div
+                      role="group"
+                      :aria-label="`Horários livres em ${formatarDataLonga(data)}`"
+                      class="flex flex-wrap gap-2"
                     >
-                      {{ h }}
-                    </Toggle>
-                  </div>
-                  <Exemplo label="Horários de exemplo" />
-                </template>
+                      <Toggle
+                        v-for="h in horasDoDia"
+                        :key="h"
+                        :model-value="hora === h"
+                        @update:model-value="escolherHora(h)"
+                      >
+                        {{ h }}
+                      </Toggle>
+                    </div>
+                  </template>
+                </div>
               </div>
             </div>
 
@@ -450,7 +477,7 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
           </div>
 
           <p v-if="aviso" role="alert" class="entrada font-medium">{{ aviso }}</p>
-          <div class="flex flex-row-reverse flex-wrap justify-end gap-3">
+          <div v-if="resolvido" class="flex flex-row-reverse flex-wrap justify-end gap-3">
             <Button v-if="passo < 3" size="lg" @click="avancar">Continuar</Button>
             <Button v-else size="lg" :aria-busy="enviando" @click="confirmar"> Confirmar agendamento </Button>
             <Button v-if="passo > 0" variant="secondary" size="lg" @click="passo--">Voltar</Button>

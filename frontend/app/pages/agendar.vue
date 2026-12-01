@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import Agendamento from '@/features/agendamento/Agendamento.vue';
-import {lerParametros} from '@/features/agendamento/lib/parametros';
 
 useSeoMeta({
   title: 'Agendar horário',
@@ -9,8 +8,10 @@ useSeoMeta({
 
 const route = useRoute();
 const agora = useAgora();
-// Parâmetros vêm de fora (link da página inicial): lerParametros só aceita serviço existente e horário livre.
-const params = {get: (n: string) => (typeof route.query[n] === 'string' ? route.query[n] : null)};
+// Parâmetros vêm de fora (link da página inicial): o assistente só aceita serviço existente e horário livre.
+const texto = (n: string) => (typeof route.query[n] === 'string' ? route.query[n] : null);
+// Lido só quando o assistente monta (depois da hidratação): no HTML gerado a URL não traz os parâmetros.
+const pedido = computed(() => ({slug: texto('servico'), data: texto('data'), hora: texto('hora')}));
 </script>
 
 <template>
@@ -25,6 +26,6 @@ const params = {get: (n: string) => (typeof route.query[n] === 'string' ? route.
       </p>
     </div>
     <Skeleton v-if="!agora" class="h-96" />
-    <Agendamento v-else :agora="agora" :inicial="lerParametros(params, agora)" />
+    <Agendamento v-else :agora="agora" :pedido="pedido" />
   </Faixa>
 </template>
