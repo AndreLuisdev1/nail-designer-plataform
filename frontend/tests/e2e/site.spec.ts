@@ -431,4 +431,6 @@ test('/privacidade informa a retenção e /termos não fala de cupom', async ({p
   await expect(page.locator('main')).toContainText('30 dias');
   await page.goto('/termos');
   await expect(page.locator('main')).not.toContainText(/cupom/i);
+  await expect(page.locator('main')).not.toContainText('aguardando a aprovação');
+  await expect(page.locator('main')).not.toContainText('pelo site');
 });

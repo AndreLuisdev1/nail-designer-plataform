@@ -21,7 +21,7 @@ const secoes: Secao[] = [
   {
     titulo: 'Cancelamento e reagendamento',
     paragrafos: [
-      `Você pode pedir cancelamento ou reagendamento pelo site até ${marca.prazoCancelamentoHoras} horas antes do horário. O pedido fica aguardando a aprovação da Rachel. Depois desse prazo, fale direto com ela.`,
+      `Para cancelar ou reagendar, fale direto com a ${marca.profissional} pelo WhatsApp ${marca.telefone.exibicao}, o quanto antes, para o horário poder ser oferecido a outra pessoa.`,
     ],
   },
   {
