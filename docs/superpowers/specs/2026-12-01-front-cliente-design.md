@@ -1,23 +1,23 @@
 # Front da cliente ligado ao Supabase — design
 
-Data: 01/12/2026. Requisitos cobertos: RF-01, RF-10 a RF-13, RF-16 (menos troca de e-mail), RNF-02, RNF-04, RNF-06, RNF-07. O banco que esta fase consome está em `supabase/migrations/` e descrito em `docs/product/MODELAGEM-BANCO.md`.
+Data: 01/12/2026. Revisado no mesmo dia: o login passou de código por e-mail para **e-mail e senha, sem confirmação por e-mail e sem SMTP** (decisão do dono, substitui a de 30/11). Requisitos cobertos: RF-01, RF-10 a RF-13, RF-16 (menos troca de e-mail), RNF-02, RNF-04, RNF-06, RNF-07. O banco que esta fase consome está em `supabase/migrations/` e descrito em `docs/product/MODELAGEM-BANCO.md`.
 
 ## Intenção
 
 Hoje o site é uma demonstração: serviços, horários e cupom são dados fictícios e nada do que a cliente preenche é enviado. Esta fase liga o site ao banco que já existe, para a cliente conseguir, de ponta a ponta:
 
 1. escolher um serviço e ver os horários **reais** da Rachel;
-2. provar que o e-mail é dela com um código enviado por e-mail, dentro da etapa "Seus dados";
+2. criar a conta (ou entrar) com e-mail e senha, dentro da etapa "Seus dados", sem confirmação por e-mail;
 3. confirmar o agendamento, que fica gravado no banco;
 4. voltar depois em `/meus-agendamentos` para ver o que marcou, corrigir seus dados e exercer os direitos da LGPD.
 
-O motivo de ser código por e-mail e não senha: não há senha para vazar nem reset para atacar, a cliente (que chega pelo WhatsApp, no celular) não precisa lembrar nada, e o código prova que o e-mail é dela.
+O motivo de ser senha e não código por e-mail: o site não passa a depender de envio de e-mail (e, portanto, de domínio próprio e SMTP). O custo, que o dono aceitou, está em "Riscos": o e-mail da cliente não é verificado e não há recuperação de senha.
 
 ## Metas
 
-- Fluxo de agendamento da cliente funcionando contra o Supabase local (Docker), testado de ponta a ponta com o e-mail de teste (Mailpit).
+- Fluxo de agendamento da cliente funcionando contra o Supabase local (Docker), testado de ponta a ponta.
 - Nenhum dado fictício de agenda sobra no código do site.
-- A sessão da cliente vive só na memória do navegador (RF-11, RNF-04): recarregar a página pede o código de novo.
+- A sessão da cliente vive só na memória do navegador (RF-11, RNF-04): recarregar a página pede e-mail e senha de novo.
 - Cada fatia é um PR pequeno e verde.
 
 ## Fora do escopo (desta fase)
@@ -26,6 +26,7 @@ O motivo de ser código por e-mail e não senha: não há senha para vazar nem r
 - **Cancelar e reagendar** (RF-14, RF-25). Dependem de fatia própria no banco. A lista de agendamentos mostra o status e nada mais.
 - **Feedback e portfólio dinâmico** (RF-02, RF-03, RF-15). Portfólio e fotos continuam estáticos, com os selos de exemplo que já têm.
 - **Troca de e-mail** pela cliente. O e-mail vem do Auth e a mudança exige confirmação por código; fica para depois. Nome e celular são editáveis.
+- **Recuperação de senha e qualquer e-mail enviado pelo site** (confirmação, aviso de agendamento). Sem SMTP nada disso existe; "Esqueci minha senha" orienta a falar com a Rachel.
 - **Painel da Rachel.**
 - **Anti-abuso além dos limites do Supabase** (captcha). Registrado como risco.
 
@@ -33,7 +34,7 @@ O motivo de ser código por e-mail e não senha: não há senha para vazar nem r
 
 - Guardar qualquer dado pessoal em `localStorage`, `sessionStorage`, cookie ou URL.
 - Qualquer chave secreta no código do site. Só a chave pública (`anon`) vai para o navegador; `service_role` nunca.
-- Dizer que o código foi enviado de forma diferente quando o e-mail não existe (RF-11).
+- Mensagem de login que revele se o e-mail existe: o erro é sempre "e-mail ou senha incorretos". (O cadastro com e-mail já usado revela isso inevitavelmente; ver "Riscos".)
 - Deixar o site publicado quebrado no meio do caminho.
 
 ## Restrições
@@ -42,6 +43,8 @@ O motivo de ser código por e-mail e não senha: não há senha para vazar nem r
 - `CLAUDE.md`: só shadcn-vue adicionado pela CLI, Tailwind só com tokens, sem valores soltos, animações pelas skills e tokens de movimento.
 - A CSP atual (`frontend/public/_headers`) tem `connect-src 'self'`: precisa liberar a origem do Supabase.
 - O banco define os códigos de erro (`P0001`): `NAO_AUTENTICADA`, `DADOS_INCOMPLETOS`, `EMAIL_NAO_CONFIRMADO`, `ACEITE_PENDENTE`, `SERVICO_INDISPONIVEL`, `LIMITE_AGENDAMENTOS`, `HORARIO_INDISPONIVEL`, `NOME_INVALIDO`, `CELULAR_INVALIDO`. A tela traduz cada um em mensagem clara em português.
+- Auth com `enable_confirmations = false`: o Auth marca o e-mail como confirmado já no cadastro, então as verificações `EMAIL_NAO_CONFIRMADO` do banco continuam passando sem migration. O plano prova isso com teste antes de depender dele.
+- Senha mínima de 8 caracteres, configurada no Auth (local e real).
 - Fuso sempre `America/Sao_Paulo`; o banco já devolve `data` e `hora` no fuso certo.
 
 ## Abordagens consideradas
@@ -65,17 +68,18 @@ O motivo de ser código por e-mail e não senha: não há senha para vazar nem r
 - Horários: `horarios_disponiveis(servico, de, ate)` sem `de`/`ate` (o banco usa hoje até o último dia aberto). O front agrupa por dia; o calendário só habilita dias com horário. Escolher outro serviço rebusca.
 - A página inicial (`ProximosHorarios`) e a página de contato (horário de atendimento) passam a vir do banco também; o construtor confere se a tabela de expediente é legível por anônimo e, se não for, acrescenta a política em migration nova (com teste pgTAP).
 
-### Etapa "Seus dados" (login por código embutido)
-1. A cliente preenche nome, e-mail, celular, aceite dos termos e da política (obrigatório) e promoções (opcional, desmarcado) e toca em "Enviar código".
-2. `signInWithOtp({email, shouldCreateUser: true})`. A mensagem é a mesma exista ou não a conta. O código tem 6 dígitos e vale 10 minutos (já configurado localmente).
-3. Ela digita o código; `verifyOtp({email, token, type: 'email'})`.
-4. Com a sessão aberta, o site chama `atualizar_meus_dados(nome, celular)` e `aceitar_termos_vigentes()`, e `definir_consentimento_promocoes(true)` **só se a caixa estiver marcada** (quem não marcar não revoga um consentimento que já tinha; revogar é na Minha área). Esse caminho é o mesmo para cliente nova e que volta, e dispensa passar dados pelos metadados do cadastro.
-5. Etapa "Revisão": `criar_agendamento(servico, data, hora)`. `HORARIO_INDISPONIVEL` recarrega os horários e leva a cliente de volta à escolha com mensagem clara; os demais erros viram mensagem no próprio lugar.
-- Se já há sessão aberta (ela voltou uma etapa), a etapa mostra "Você entrou como …" em vez de pedir outro código, com opção de trocar de e-mail (encerra a sessão).
-- Reenvio do código com espera visível; o limite real é o do Supabase (RNF-07).
+### Etapa "Seus dados" (conta e entrada embutidas)
+A etapa tem duas abas: **"Primeira vez"** e **"Já tenho conta"**.
+1. **Primeira vez:** nome, e-mail, celular, senha, aceite dos termos e da política (obrigatório) e promoções (opcional, desmarcado). `signUp({email, password, options: {data: {nome, celular, aceite_termos, aceite_promocoes}}})`: o gatilho `ao_criar_usuario` do banco já cria a ficha e grava os aceites na mesma operação. Como a confirmação está desligada, a sessão abre na hora.
+2. **Já tenho conta:** e-mail e senha, `signInWithPassword`. Depois de entrar, o site chama `aceitar_termos_vigentes()` (cobre versão nova dos termos) e, se a ficha estiver sem nome ou celular, `atualizar_meus_dados`. Erro de login é sempre "e-mail ou senha incorretos".
+3. "Esqueci minha senha" mostra a orientação de falar com a Rachel (link do WhatsApp). Não há recuperação automática.
+4. Etapa "Revisão": `criar_agendamento(servico, data, hora)`. `HORARIO_INDISPONIVEL` recarrega os horários e leva a cliente de volta à escolha com mensagem clara; os demais erros viram mensagem no próprio lugar.
+- Se já há sessão aberta (ela voltou uma etapa), a etapa mostra "Você entrou como …" em vez de pedir tudo de novo, com opção de sair e usar outra conta.
+- Cadastro com e-mail já usado devolve "esse e-mail já tem conta, entre na aba 'Já tenho conta'".
+- Os limites de tentativa são os do Supabase Auth (RNF-07).
 
 ### `/meus-agendamentos`
-- Sem sessão: pede e-mail e código (mesma mensagem neutra). Com sessão: lista da view `meus_agendamentos` (futuros e passados, com status e valor), "Meus dados" (nome e celular editáveis, e-mail só leitura), consentimento de promoções (liga/desliga), "Baixar meus dados" (`exportar_meus_dados`, gera um JSON no navegador) e "Excluir minha conta".
+- Sem sessão: formulário de e-mail e senha (o mesmo componente da etapa "Seus dados"). Com sessão: lista da view `meus_agendamentos` (futuros e passados, com status e valor), "Meus dados" (nome e celular editáveis, e-mail só leitura), "Alterar senha" (`auth.updateUser`, já que não há recuperação por e-mail), consentimento de promoções (liga/desliga), "Baixar meus dados" (`exportar_meus_dados`, gera um JSON no navegador) e "Excluir minha conta".
 - **Excluir conta** precisa de uma Edge Function `excluir-conta` (usa `service_role`, só no servidor): confere o token da cliente, chama `anonimizar_conta` e depois apaga o usuário no Auth. Incluída nesta fase porque o direito do art. 18 precisa existir antes de haver dado real. Se atrasar, é a primeira coisa a sair para uma fatia própria; o resto não depende dela.
 
 ### Limpeza do que é fictício
@@ -85,25 +89,28 @@ O motivo de ser código por e-mail e não senha: não há senha para vazar nem r
 
 ### Testes
 - Unitários (vitest): tradução dos códigos de erro, agrupamento de horários por dia, validações.
-- E2E (Playwright) contra o Supabase local com seed e o Mailpit local (a API dele devolve o código do e-mail): escolher serviço → horário → dados → código → confirmar → aparece em `/meus-agendamentos`; código errado; horário tomado por outra cliente; recarregar pede o código de novo; nada em `localStorage`/`sessionStorage`. Os e2e atuais que dependem do mock são reescritos.
+- E2E (Playwright) contra o Supabase local com seed: escolher serviço → horário → cadastro → confirmar → aparece em `/meus-agendamentos`; entrar com conta existente; senha errada; e-mail repetido no cadastro; horário tomado por outra cliente; recarregar pede e-mail e senha de novo; nada em `localStorage`/`sessionStorage`. Os e2e atuais que dependem do mock são reescritos.
 - CI: o e2e passa a precisar do stack local, com o mesmo molde do job `banco`.
 
 ## Fatias
 
-1. **Fundação e leitura:** cliente Supabase, config e CSP, serviços, horários, página inicial e contato lendo do banco; mocks de agenda removidos.
-2. **Código por e-mail e agendar:** etapa "Seus dados" com código, revisão e confirmação, e2e com Mailpit, rodapé e textos legais.
+1. **Fundação e leitura:** registrar a mudança de decisão em `REQUIREMENTS.md` (RF-10, RF-11, RNF-08) e `DESIGN.md`; desligar a confirmação de e-mail e fixar a senha mínima na config do Auth (com teste de que `criar_agendamento` aceita a conta sem confirmação); cliente Supabase, config e CSP; serviços, horários, página inicial e contato lendo do banco; mocks de agenda removidos.
+2. **Conta e agendar:** etapa "Seus dados" com cadastro e entrada, revisão e confirmação, e2e, rodapé e textos legais.
 3. **`/meus-agendamentos`:** lista, meus dados, consentimento, baixar dados, Edge Function e exclusão de conta.
 4. **Fechamento:** sobras de mock, `docs/` e `DESIGN.md` atualizados, e roteiro (`docs/ops/`) para criar o projeto real.
-5. **Go-live (guiado, fora do código):** projeto Supabase em São Paulo, `db push`, Auth e SMTP, variáveis no deploy, PR final para `main`. Executado com o dono, passo a passo.
+5. **Go-live (guiado, fora do código):** projeto Supabase em São Paulo, `db push`, Auth (confirmação desligada, senha mínima, limites), variáveis no deploy, PR final para `main`. Executado com o dono, passo a passo.
 
 ## Riscos e dependências do go-live
 
-- **E-mail próprio exige domínio.** O SMTP embutido manda só 2 e-mails por hora, o que inviabiliza o código. Serviços como o Resend só enviam de um domínio verificado (domínio próprio está pendente no projeto).
+- **E-mail não verificado.** Qualquer pessoa pode abrir conta com o e-mail de outra. Consequências: a ficha pode ter um e-mail que não é de quem se cadastrou (dado impreciso, LGPD art. 6º, V); alguém pode ocupar o e-mail de uma cliente real antes dela; e o futuro envio de avisos poderia chegar à pessoa errada. Se um dia houver SMTP, ligar a confirmação resolve, e o banco já está pronto para isso.
+- **Sem recuperação de senha.** Quem esquecer a senha perde a conta. A saída é falar com a Rachel; hoje não há tela para ela redefinir, então na prática ela precisa apagar a conta pelo painel do Supabase e a cliente se cadastra de novo (perde o histórico). Vale uma fatia futura no painel da Rachel.
+- **Cadastro revela se o e-mail já existe.** Com a confirmação desligada, o Auth devolve "usuário já cadastrado". Isso vai contra o critério de RF-11 de não revelar quem é cliente; o dono aceitou, e o texto do RF-11 é atualizado na fatia 1.
+- **Senha fraca ou reaproveitada.** Só há o mínimo de 8 caracteres; a checagem de senhas vazadas do Supabase é de plano pago.
+- **Abuso de cadastros** (contas falsas em massa): só os limites do Supabase por IP; captcha fica para depois.
 - **Backup** adiado pelo dono: precisa estar resolvido antes do primeiro dado real. O plano gratuito do Supabase não faz backup automático.
-- **Abuso do "enviar código"**: qualquer pessoa pode pedir códigos para um e-mail alheio. O Supabase limita por e-mail e por hora; captcha fica para depois.
 - A branch de integração precisa de merge periódico da `main` para não divergir.
 - O dono nunca configurou um projeto Supabase; o roteiro da fatia 5 deve ser escrito para quem não conhece.
 
 ## Deixado ao construtor
 
-Nomes de arquivos e componentes, estrutura das telas (reaproveitando Stepper, Field, Input, Button e demais já existentes; novos componentes só pela CLI do shadcn-vue), textos exatos das mensagens, texto do e-mail de código (template do Auth) e como o CI sobe o stack local.
+Nomes de arquivos e componentes, estrutura das telas (reaproveitando Stepper, Field, Input, Button e demais já existentes; novos componentes só pela CLI do shadcn-vue), textos exatos das mensagens e como o CI sobe o stack local.
