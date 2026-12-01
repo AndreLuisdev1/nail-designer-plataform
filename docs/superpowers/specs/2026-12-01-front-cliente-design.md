@@ -113,7 +113,7 @@ A etapa tem duas abas: **"Primeira vez"** e **"Já tenho conta"**.
   - A conexão usa o *pooler* do Supabase (compatível com IPv4, que é o que o GitHub Actions tem), e o `pg_dump` precisa ser da mesma versão do banco (17).
   - Uma restauração de teste num banco local é critério de aceite: backup que nunca foi restaurado não conta.
   - Retenção de 30 dias casa com a LGPD: uma conta apagada some dos backups em até 30 dias, e a política de privacidade diz isso.
-  - O GitHub desativa workflows agendados de repositório público sem nenhuma atividade por 60 dias. Basta um commit eventual; o GitHub avisa por e-mail antes.
+  - O GitHub desativa workflows agendados de repositório público sem nenhuma atividade por 60 dias. O próprio `backup.yml` se reativa: um passo chama a API do GitHub (`gh workflow enable backup.yml`, com permissão `actions: write` só nesse workflow), o que reinicia a contagem de 60 dias; sem commit e sem ruído no histórico. Limite: não dá para provar isso antes de 60 dias de espera, então o plano de fallback é o aviso por e-mail do GitHub (um commit manual também reinicia a contagem). Se o backup falhar, o GitHub também avisa por e-mail.
   - O backup cobre os dados da cliente. Fotos do futuro Storage ficam fora (outra fatia).
 - A branch de integração precisa de merge periódico da `main` para não divergir.
 - O dono nunca configurou um projeto Supabase; o roteiro da fatia 5 deve ser escrito para quem não conhece.
