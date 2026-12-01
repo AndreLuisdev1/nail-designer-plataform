@@ -90,3 +90,13 @@ export const meusAgendamentos = async (token: string) =>
     inicio: string;
     status: string;
   }[];
+
+/**
+ * O axe lê a cor já misturada com a opacidade: com a entrada (fade) ou uma transição de cor no meio do caminho, um
+ * texto correto parece de baixo contraste. Animação terminada com `fill: both` continua em getAnimations(), por isso
+ * só `running` e `pending` contam.
+ */
+export const esperarAnimacoes = (page: Page) =>
+  page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== 'running' && a.playState !== 'pending'),
+  );
