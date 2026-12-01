@@ -6,6 +6,7 @@ const MENSAGENS: Record<string, string> = {
   user_already_exists: 'Este e-mail já tem conta. Entre na aba “Já tenho conta”.',
   weak_password: 'A senha precisa ter de 8 a 72 caracteres.',
   over_request_rate_limit: LIMITE,
+  CADASTRO_INDISPONIVEL: 'Cadastro indisponível no momento.',
   NAO_AUTENTICADA: 'Sua sessão expirou. Entre de novo.',
   DADOS_INCOMPLETOS: 'Faltam seu nome ou celular. Complete em “Meus dados”.',
   ACEITE_PENDENTE: 'Aceite os termos de uso e a política de privacidade para continuar.',

@@ -72,6 +72,14 @@ describe('traduzirErro', () => {
     expect(traduzirErro(erro)).toEqual({codigo, mensagem});
   });
 
+  it('traduz o erro de cadastro sem sessão lançado por useSessao', () => {
+    const e = Object.assign(new Error('Cadastro indisponível no momento.'), {code: 'CADASTRO_INDISPONIVEL'});
+    expect(traduzirErro(e)).toEqual({
+      codigo: 'CADASTRO_INDISPONIVEL',
+      mensagem: 'Cadastro indisponível no momento.',
+    });
+  });
+
   it('desconhecido usa details do banco quando há', () => {
     expect(traduzirErro(banco('OUTRA', 'Detalhe do banco.'))).toEqual({
       codigo: 'OUTRA',
