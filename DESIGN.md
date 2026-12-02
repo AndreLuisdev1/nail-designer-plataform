@@ -1,6 +1,6 @@
 # Design system: Agenda da Rachel
 
-Versão 0.4 (Etapas 1 a 3, site refeito em Nuxt + shadcn-vue), 28/11/2026. Fonte única dos valores: [design-system/tokens.json](design-system/tokens.json). [design-system/tokens.css](design-system/tokens.css) é gerado a partir dele; não edite o CSS à mão.
+Versão 0.5 (Etapas 1 a 3, site refeito em Nuxt + shadcn-vue; site ligado ao Supabase), 01/12/2026. Fonte única dos valores: [design-system/tokens.json](design-system/tokens.json). [design-system/tokens.css](design-system/tokens.css) é gerado a partir dele; não edite o CSS à mão.
 
 ```bash
 # dentro de frontend/
@@ -349,7 +349,7 @@ Todo dado mockado (horário de exemplo, serviço de exemplo, foto de exemplo, de
 
 1. **Nunca emoji como ícone.** Ícones são SVG do conjunto **Lucide** (licença ISC), com traço de 1,75 px, e `aria-hidden="true"` quando acompanham texto. Ícone sozinho só em botão com rótulo acessível. Os ícones vêm de `@lucide/vue`; o do WhatsApp é um SVG próprio.
 2. **Nunca dado fictício sem rótulo.** Ver o selo "Exemplo". Proibido inventar depoimento, nota, número de clientes, prêmio ou "mais de X atendimentos".
-3. **Nenhuma fonte ou script de terceiros em tempo de execução sem necessidade.** Fontes auto-hospedadas; sem Google Fonts, sem CDN, sem embed de Instagram, sem iframe de mapa, sem pixel, sem analytics. Mapa e WhatsApp são links. Qualquer exceção futura entra neste arquivo com o motivo e só carrega depois do consentimento. Exceção prevista com o backend: requisições ao projeto Supabase (API e imagens públicas do portfólio), com o endereço liberado em `connect-src` e `img-src` no `_headers` e na lista de domínios permitidos do e2e. Nenhum outro terceiro.
+3. **Nenhuma fonte ou script de terceiros em tempo de execução sem necessidade.** Fontes auto-hospedadas; sem Google Fonts, sem CDN, sem embed de Instagram, sem iframe de mapa, sem pixel, sem analytics. Mapa e WhatsApp são links. Qualquer exceção futura entra neste arquivo com o motivo e só carrega depois do consentimento. Exceção com o backend: requisições ao projeto Supabase. O endereço entra no `connect-src` do `_headers` na hora de gerar o site (`frontend/scripts/aplicar-csp.mjs`, a partir de `NUXT_PUBLIC_SUPABASE_URL`); os e2e falam só com o banco local (`127.0.0.1`), que o teste de terceiros aceita. O `img-src` só ganha o endereço quando houver imagens públicas do portfólio no Storage. Nenhum outro terceiro.
 4. Sem valores soltos (hex, px) quando existir token. `npm run check:tokens` (que chama o `validate-tokens.cjs` da skill design-system) roda no CI. Ele olha `pages`, `layouts`, `components` inteira (inclusive `components/ui`), `features`, `data`, `composables`, `app.vue` e `error.vue`.
 5. Tailwind estiliza tudo, mas só com utilitários ligados a tokens, sem valor arbitrário (`[...]`) no código do site. O código gerado em `components/ui` é isento; o que mudarmos nele usa tokens (CLAUDE.md).
 6. Sem outra biblioteca de componentes além do shadcn-vue.
@@ -377,24 +377,37 @@ Em 26/11/2026 a stack era Next.js + React + Astryx. Em 28/11/2026 o dono trocou 
 
 **Hospedagem: Cloudflare Workers com arquivos estáticos**, no ar desde a Etapa 4 (29/11/2026). É gratuita e permite uso comercial (a Vercel Hobby não permite). O Cloudflare juntou o Pages ao Workers, então o site usa o Workers só para servir arquivos, sem código de servidor. O build é estático (`npm run generate`, saída em `frontend/.output/public`). A configuração está em `frontend/wrangler.jsonc` (worker `rachelferreira-nails`). Os cabeçalhos de segurança estão em `frontend/public/_headers` e a página de erro em `404.html`; o Workers os usa como o Pages usava. Endereço de produção: https://rachelferreira-nails.rachel-ferreira-nails.workers.dev.
 
-**Backend: Supabase**, em `supabase/`. O banco está modelado em [docs/product/MODELAGEM-BANCO.md](docs/product/MODELAGEM-BANCO.md); as migrações ficam em `supabase/migrations` e os testes em `supabase/tests` (ver `frontend/tests/README.md`). O site ainda não fala com ele. WhatsApp como integração (login ou lembrete) foi cancelado por enquanto; os links `wa.me` de contato continuam, porque são só links. Decisões de 30/11/2026:
+**Backend: Supabase**, em `supabase/`. O banco está modelado em [docs/product/MODELAGEM-BANCO.md](docs/product/MODELAGEM-BANCO.md); as migrações ficam em `supabase/migrations` e os testes em `supabase/tests` (ver `frontend/tests/README.md`). Desde 01/12/2026 o site fala com ele: lê serviços, horários e expediente, cadastra e autentica clientes, grava agendamentos, lista "Meus agendamentos", edita dados e exclui a conta (spec em [docs/superpowers/specs/2026-12-01-front-cliente-design.md](docs/superpowers/specs/2026-12-01-front-cliente-design.md)). O projeto Supabase real ainda não existe: o roteiro para criá-lo está em [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md). WhatsApp como integração (login ou lembrete) foi cancelado por enquanto; os links `wa.me` de contato continuam, porque são só links. Decisões de 30/11 e 01/12/2026:
 
 - Postgres com RLS, e RPCs para tudo que muda agenda, dados pessoais ou consentimento. Projeto na região de São Paulo.
 - **Login da cliente por e-mail e senha, sem confirmação de e-mail e sem SMTP** (decisão de 01/12/2026, que substitui a de código por e-mail), dentro da etapa "Seus dados" do agendamento, sem tela de cadastro separada. Login anônimo desligado. A Rachel entra com senha forte e TOTP. O e-mail da cliente não é verificado, e a recuperação de senha é feita pela Rachel (RF-11).
 - **Sessão só na memória do navegador** (`persistSession: false` no supabase-js). Ao recarregar a página, a cliente informa e-mail e senha de novo.
+- **Leitura em tempo de execução, não na hora de gerar o site** (01/12/2026). Serviços, horários e expediente são lidos do banco no navegador, com esqueleto de carregamento; assim um preço alterado pela Rachel aparece sem publicar o site de novo (RF-01). O HTML gerado traz só o esqueleto, e o horário livre de hoje nunca fica congelado no dia do build.
+- **Exclusão de conta só com `deleteUser`** (01/12/2026). A Edge Function `excluir-conta` confere o token e chama `auth.admin.deleteUser`. O gatilho `clientes_desvinculado` e a FK `ON DELETE SET NULL` anonimizam a ficha e cancelam os horários futuros na mesma transação, então a operação pode ser repetida se falhar.
+- **A função roda com `verify_jwt: false` e CORS `*`** (declarado em `supabase/config.jsonc`). O gateway não pode exigir login antes, senão barraria o `OPTIONS` do navegador, que não leva `Authorization`. A função confere o token sozinha (`auth.getUser`) e só aceita `POST`. O `*` basta porque a autenticação é um cabeçalho, não um cookie.
 - **Feedback só vai ao ar depois da aprovação da Rachel.** O comentário é texto livre e pode trazer celular ou nome.
 - **Custo do projeto: R$ 0** (decisão de 01/12/2026): só planos gratuitos. Backup do banco por workflow agendado no GitHub Actions, com dump criptografado e retenção de 30 dias; o mesmo workflow mantém o projeto Supabase Free ativo. Precisa estar funcionando antes de haver dado real de cliente.
 - Construção por fatias: primeiro o núcleo (serviços, expediente, bloqueios, configuração, clientes, consentimentos, agendamentos, RLS e painel básico); depois cancelamento e reagendamento, cupons, feedback com portfólio, e por último o dashboard.
-- Quando o Supabase entrar, sai o código que perder a função: `horariosLivres`, `proximosDias` e `aplicarCupom` em `lib/agenda.ts`, `data/agenda-exemplo.ts`, os dados de exemplo de serviços e portfólio, os selos "Exemplo" e os testes dessas funções. As funções de formatação e os testes delas ficam.
+- Saiu do código, por ter perdido a função: `horariosLivres`, `proximosDias` e `aplicarCupom`, `data/agenda-exemplo.ts`, os dados de exemplo de serviços, o campo de cupom e os testes dessas funções. Ficaram as funções de formatação (`lib/agenda.ts`) e os dados e selos "Exemplo" do portfólio, do e-mail da marca e do texto da página Sobre.
 
-**Banco: primeira fatia (núcleo).** Tem serviços e categorias, expediente, bloqueios, clientes, consentimentos e agendamentos, com RLS, as RPCs de agendar (`horarios_disponiveis`, `criar_agendamento`), as da cliente (dados, consentimento, exportação e anonimização da conta) e as de administração (criar agendamento, mudar status, ficha manual, vincular ficha). **Ainda não existe:** cancelamento e reagendamento, cupons, feedback e portfólio, Storage, Edge Functions, dashboard, o front da cliente e o painel da Rachel.
+**Banco: primeira fatia (núcleo).** Tem serviços e categorias, expediente, bloqueios, clientes, consentimentos e agendamentos, com RLS, as RPCs de agendar (`horarios_disponiveis`, `criar_agendamento`), as da cliente (dados, consentimento, exportação e anonimização da conta) e as de administração (criar agendamento, mudar status, ficha manual, vincular ficha). Há uma Edge Function, `excluir-conta` (`supabase/functions/excluir-conta/`). **Ainda não existe:** cancelamento e reagendamento, cupons, feedback e portfólio, Storage, as outras Edge Functions, dashboard e o painel da Rachel.
 
-Como rodar (dentro de `frontend/`; precisa do Docker Desktop, e no Windows a pasta `bin` do Docker pode precisar estar no PATH):
+Como rodar tudo no computador (dentro de `frontend/`; precisa do Docker Desktop ligado, e no Windows a pasta `bin` do Docker pode precisar estar no PATH). O site lê a URL e a chave pública do banco de `frontend/.env`, que o `db:env` grava:
 
-- `npm run db:start`: sobe o Supabase local.
+```bash
+npm run db:start   # sobe o Supabase local: Postgres, Auth, API e a função excluir-conta
+npm run db:reset   # recria o banco com os dados de exemplo
+npm run db:env     # grava frontend/.env (fora do git) com a URL e a chave pública locais
+npm run dev        # site em modo de desenvolvimento
+npm run test:e2e   # gera o site e roda os testes no navegador
+```
+
+- `npm run db:start` já serve a função `excluir-conta` pelo `edge-runtime` (a declaração, com `verify_jwt: false`, está em `supabase/config.jsonc`); não precisa de `supabase functions serve`. Para subir só o necessário, como o CI faz: `npm run db:start -- -x storage-api,imgproxy,mailpit,studio,postgres-meta,logflare,vector,supavisor`.
 - `npm run db:reset`: recria o banco com os dados de exemplo (`supabase/seed.sql`); `npm run db:reset:vazio`: recria sem eles.
-- `npm run db:test`: recria o banco vazio e roda os testes pgTAP (545) em dois fusos.
+- `npm run db:test`: recria o banco vazio e roda os testes pgTAP (554) em dois fusos.
 - `npm run db:concorrencia`: corrida real entre duas sessões (exige banco vazio).
+- `npm run db:cadastro`: prova, sem navegador, que o cadastro por senha funciona sem confirmar e-mail e que a conta agenda.
+- `npm run db:restaurar-teste`: prova que o backup restaura (cria conta, faz o dump, recria o banco, restaura e confere). Apaga o banco local e termina com `npm run db:reset`.
 
 `supabase/helpers-teste.sql` (schema `testes`) e `supabase/seed.sql` são só do ambiente local e nunca vão para uma migração. Cuidado: não gere migração com `supabase db diff` contra o banco local sem `--schema public`, porque o schema `testes` entraria junto.
 
@@ -429,10 +442,10 @@ Metas para as páginas públicas, num celular intermediário em 4G: LCP abaixo d
 - Coleta mínima (art. 6º, III): só nome, e-mail e celular. Celular nunca em página pública, URL, log ou analytics (RNF-03).
 - Nada pessoal em `localStorage`, `sessionStorage` ou IndexedDB (RNF-04). Com o Supabase, a sessão da cliente fica só na memória (`persistSession: false`), porque o token carrega o e-mail. O site é estático e não emite cookie próprio de sessão.
 - Sem cookie de terceiros, logo sem banner de cookies. Se isso mudar, consentimento antes de carregar.
-- Formulário do agendamento: na etapa de site mockado, nada é enviado nem guardado.
+- Formulário do agendamento: os dados vão ao Supabase (cadastro e `criar_agendamento`) e a mais ninguém. Nada fica no navegador depois que a página fecha, e nada vai para a URL.
 - Depoimento público mostra só o primeiro nome (RF-03).
 - Endereço da Rachel: por decisão sua, será publicado completo. O dado é dela, não de uma cliente; mesmo assim, o DESIGN.md recomenda bairro em público e endereço completo na confirmação. Ver PRODUCT.md, "Em aberto".
-- Cabeçalhos (em `frontend/public/_headers`): CSP restrita a `'self'` (com `'unsafe-inline'` em script e estilo), `Referrer-Policy: strict-origin-when-cross-origin`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security` e `Permissions-Policy` negando câmera, microfone, geolocalização e pagamento. Os testes e2e servem o site com esses mesmos cabeçalhos.
+- Cabeçalhos (em `frontend/public/_headers`): CSP restrita a `'self'` e, em `connect-src`, à origem do projeto Supabase (com `'unsafe-inline'` em script e estilo), `Referrer-Policy: strict-origin-when-cross-origin`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security` e `Permissions-Policy` negando câmera, microfone, geolocalização e pagamento. Os testes e2e servem o site com esses mesmos cabeçalhos.
 
 ### Mobile primeiro
 
@@ -446,11 +459,13 @@ Metas para as páginas públicas, num celular intermediário em 4G: LCP abaixo d
 ## 8. Fluxo de trabalho
 
 - **`main` protegida** (ligada em 29/11/2026): a regra exige PR (0 aprovações) e o check `verificar` verde com a branch atualizada. Vale também para administradores e bloqueia force-push e exclusão da `main`. Um push direto de teste foi recusado com "Changes must be made through a pull request".
-- **CI** (`.github/workflows/ci.yml`, job `verificar`, roda dentro de `frontend/`): `npm ci`, `nuxt prepare`, auditoria de dependências (`npm audit`, falha em alta ou crítica), lint, tipos, testes unitários, contraste, tokens, e `npm run test:e2e`, que gera o site e roda os testes no navegador com axe.
+- **CI** (`.github/workflows/ci.yml`, job `verificar`, roda dentro de `frontend/`): `npm ci`, `nuxt prepare`, auditoria de dependências (`npm audit`, falha em alta ou crítica), lint, tipos, testes unitários, contraste, tokens, e `npm run test:e2e`, que gera o site e roda os testes no navegador com axe. Os e2e precisam do Supabase local: o job o sobe (`db:start`, `db:reset`, `db:env`, `db:cadastro`, mais uma chamada que aquece a função `excluir-conta`) antes. O job `banco` (migrações, pgTAP em dois fusos e a corrida entre sessões) roda à parte e não é obrigatório na `main`.
+- **Backup** (`.github/workflows/backup.yml`): todo dia, dump criptografado do banco com `age` como artefato por 30 dias, e atividade na API e no banco para o plano gratuito não pausar o projeto. Fica pulado até existir a variável `SUPABASE_URL`. Como restaurar: [docs/ops/backup.md](docs/ops/backup.md).
 - **CD** (job `deploy` do `ci.yml`): só roda depois que `verificar` passa, e PR vindo de fork não publica (não recebe os segredos). Gera o site (`npm run generate`) e publica no Cloudflare Workers com o Wrangler fixo na versão 4.169.0.
   - **Push na `main`**: `wrangler deploy` publica em produção.
   - **PR**: `wrangler versions upload --preview-alias <branch>` sobe uma versão de preview sem mexer na produção. O endereço é `https://<branch>-rachelferreira-nails.rachel-ferreira-nails.workers.dev`. O nome da branch entra no comando por variável de ambiente, nunca colado no texto do comando.
   - **Segredos do GitHub**: `CLOUDFLARE_ACCOUNT_ID` e `CLOUDFLARE_API_TOKEN`. O token é do modelo "Edit Cloudflare Workers", sem permissão de rotas de zona, e vale 1 ano (criado em 29/11/2026, expira em 29/11/2027). Para renovar, crie outro token e grave com `gh secret set CLOUDFLARE_API_TOKEN`.
+  - **Variáveis do Supabase**: o job `deploy` ainda não as recebe. Ao criar o projeto real, ele precisa de `NUXT_PUBLIC_SUPABASE_URL` e `NUXT_PUBLIC_SUPABASE_ANON_KEY` no `env:` (valores das variáveis do repositório `SUPABASE_URL` e `SUPABASE_ANON_KEY`). Passo a passo em [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md).
 - **Uma branch por tarefa**: `feat/agendamento-horarios`, `fix/contraste-link`, `docs/design-system`.
 - **Conventional Commits em português, no imperativo**, com o ID do requisito quando houver:
   - `feat(agendar): mostra só horários em que o serviço cabe (RF-12)`
@@ -485,17 +500,25 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 - Fotos reais do portfólio e retrato da Rachel: até lá, espaços rotulados "Foto de exemplo". As fotos do portfólio só entram depois que a Rachel disser o que é cada trabalho; os arquivos ainda não estão no repositório.
 - E-mail real (hoje fictício e rotulado). Endereço, telefone e Instagram já são os reais.
 - Canal de avisos: WhatsApp foi cancelado como integração; fica o e-mail, que precisa de SMTP próprio. O site não promete lembrete enquanto isso não existir.
-- Política de privacidade e termos: rascunhos, precisam de revisão profissional antes de dados reais.
+- Política de privacidade e termos: rascunhos, precisam de revisão profissional antes de dados reais. A versão registrada no banco ainda é `rascunho-2026-11-28` (`versao_termos` e `versao_privacidade` em `configuracoes`). A revisão também precisa tratar a transferência internacional de dados (LGPD, art. 33): o Supabase é um operador no exterior, mesmo com o projeto na região de São Paulo.
 - CSP sem `'unsafe-inline'` em script (hoje necessário porque o Nuxt gera um script inline de hidratação): trocar por hash quando houver backend.
 - Renovar o token do Cloudflare até 29/11/2027 (seção 8).
 - JS inicial do site em Nuxt ainda não medido.
 - Próximas fatias do banco: cancelamento e reagendamento, cupons, feedback e portfólio (com Storage), dashboard.
-- Front da cliente (cadastro e login por senha, agendar, meus agendamentos, exclusão de conta) e painel da Rachel, ligados ao banco. Ao ligar, o front manda `null` (não texto vazio) nos campos opcionais de `admin_criar_agendamento` quando passa um id de cliente; senão a função responde `CLIENTE_AMBIGUO`.
-- Edge Function `excluir-conta`: só chama `auth.admin.deleteUser`; o gatilho `clientes_desvinculado` anonimiza a ficha e cancela os futuros na mesma transação do Auth, então a exclusão é atômica e repetível se falhar (anonimizar antes bane a conta e trava a nova tentativa). `anonimizar_conta` fica no banco para uso administrativo; ela bane com `banned_until` finito (agora + 100 anos) porque o GoTrue quebra com `infinity` (erro 500 ao carregar e ao apagar o usuário).
-- Gatilho de cadastro `ao_criar_usuario`: confirmado pela API admin do GoTrue (rodou como `supabase_auth_admin`, com `"admin": true` hostil e celular `+55`: ficha com `origem=cadastro`, celular normalizado, e-mail copiado, 2 consentimentos, 0 admins); falta o cadastro por senha no e2e do front. Com a confirmação de e-mail desligada (`enable_confirmations = false`), o `/signup` local não depende de e-mail.
+- Painel da Rachel, ligado ao banco. Ao ligar, o painel manda `null` (não texto vazio) nos campos opcionais de `admin_criar_agendamento` quando passa um id de cliente; senão a função responde `CLIENTE_AMBIGUO`. O front da cliente (cadastro e login por senha, agendar, meus agendamentos, meus dados, exclusão de conta) já está ligado.
+- Roteiro de go-live: criar o projeto Supabase real, o backup e as variáveis do deploy. Está em [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md) e ainda não foi executado.
+- Troca de e-mail da cliente (RF-16): não entregue. Sem confirmação por e-mail, deixar a cliente mudá-lo piora o risco de e-mail não verificado.
+- Redefinição de senha pela Rachel: uma Edge Function `redefinir-senha` no painel (só admin com segundo fator; usa `service_role`; gera uma senha provisória que a Rachel manda pelo WhatsApp depois de conferir o celular da ficha). Até lá, quem esquece a senha fala com a Rachel, que apaga a conta no painel do Supabase, e a cliente se cadastra de novo e perde o histórico.
+- Cupons: sem a fatia do banco, o campo de cupom saiu do assistente.
+- Cancelar e reagendar pelo site (RF-14, RF-25): não existe. Três telas ainda dizem "Cancelamento até 48 h antes" (`pages/index.vue`, `pages/servicos.vue` e o assistente em `features/agendamento/Agendamento.vue`), enquanto os termos dizem para falar direto com a Rachel. Alinhar os textos quando a fatia de cancelamento existir.
+- Exclusão de conta, três pontos em aberto: (1) corrida estreita: um `criar_agendamento` em andamento no instante do `deleteUser` pode gravar uma reserva confirmada para a ficha já anonimizada; considerar recusar reservas de ficha com `anonimizado_em`. (2) Quando existirem imagens de feedback no Storage, a função tem de apagar os arquivos **antes** do `deleteUser`. (3) A função não tem limite de chamadas (`verify_jwt: false` e CORS `*`); cada chamada com um token inválido ainda gera uma consulta ao Auth.
+- `anonimizar_conta` fica no banco para uso administrativo; ela bane com `banned_until` finito (agora + 100 anos) porque o GoTrue quebra com `infinity` (erro 500 ao carregar e ao apagar o usuário).
+- Cadastro por senha: o gatilho `ao_criar_usuario` é provado por `npm run db:cadastro` e pelos e2e de `conta.spec.ts`. Com a confirmação de e-mail desligada (`enable_confirmations = false`), o `/signup` não depende de e-mail.
+- Restauração do backup dentro do projeto hospedado: não provada (o `postgres` hospedado não é superusuário). O caminho provado é um Supabase local novo ([docs/ops/backup.md](docs/ops/backup.md)). A primeira rodada de `backup.yml` no GitHub ainda não aconteceu.
+- Os e2e consomem umas 30 h da agenda de exemplo por rodada completa: rode `npm run db:reset` antes de `npm run test:e2e` (e ao ver horários esgotados).
 - Painel: apagar a ficha de uma cliente manual (sem conta) pelo painel: hoje não há caminho (LGPD art. 18), só o SQL Editor.
 - Reagendamento: `anonimizar_conta` e o gatilho de desvínculo cancelam pedidos `reagendamento_pendente`; a spec (5.1) diz `recusado`: alinhar quando o reagendamento existir.
-- Conferir no primeiro PR que o job `banco` do CI funciona (nunca rodou fora do GitHub); só depois discutir torná-lo obrigatório na `main`.
+- O job `banco` do CI já rodou no GitHub nos PRs da fase e passou; falta decidir se ele vira verificação obrigatória da `main`.
 - Depoimentos: a seção existe nos requisitos (RF-03), mas não foi desenhada para não inventar avaliações.
 
 ---
@@ -521,6 +544,7 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 | Serviços | Lista por categoria (Alongamento, Esmaltação, Cuidados) | Valor e duração sempre à direita, na mesma posição; "Ver horários" em cada serviço. |
 | Portfólio | Grade 4:5 de espaços "Foto de exemplo" com o símbolo da marca | Aviso "Fotos em tratamento" no topo. Sem filtros até existirem fotos. |
 | Agendar | Assistente em 4 etapas (Serviço, Dia e horário, Seus dados, Revisão), com resumo lateral no desktop | Detalhado abaixo. |
+| Meus agendamentos | Sem sessão: e-mail e senha. Com sessão: "Próximos" e "Histórico", "Meus dados" (nome, celular, promoções, senha, baixar dados) e "Excluir minha conta" | Fora dos buscadores (`noindex` próprio, que continua depois do go-live). Detalhes em [docs/superpowers/specs/2026-12-01-front-cliente-design.md](docs/superpowers/specs/2026-12-01-front-cliente-design.md). |
 | Sobre | Apresentação e perguntas frequentes | Todo o texto é exemplo e está rotulado; nenhuma afirmação de experiência ou curso. |
 | Contato | Endereço completo, canais e horários de atendimento | Horários derivados do mesmo expediente usado na agenda. WhatsApp e telefone reais, com link (`wa.me` e `tel:`); Instagram (@rachelferreira.nails, informado pela Rachel) é link externo; só o e-mail segue como exemplo. |
 | Privacidade e Termos | Texto em largura de leitura, aviso "Rascunho" | Elementos do art. 9º da LGPD. |
@@ -535,17 +559,17 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 - Horários do dia e o seletor de serviço da página inicial são `Toggle` soltos dentro de um grupo rotulado, e não um grupo de rádio horizontal: o grupo de rádio não quebra de linha e espremia os horários ("09:0 / 0"), e o `ToggleGroup` de seleção única deixa desmarcar o horário. Pílula com borda taupe; o marcado fica dourado com borda de 2 px (dentro da caixa, com `ring-inset`, para o botão não mudar de largura) e negrito.
 - O calendário precisa de 7 × 44 px (308 px), e em 320 px só há 256 px dentro do cartão. A variável `--calendar-cell` do `main.css` encolhe o dia só quando falta espaço (`min(44px, (100vw − 68px) / 7)`); acima de uns 375 px ele continua com 44 px. O cartão do assistente usa padding de 16 px no celular e 24 px a partir de 768 px.
 - Os dados da cliente ficam só na memória da página. O Vue Router grava a posição de rolagem de cada caminho no `sessionStorage`; isso não é dado pessoal, e o e2e confere que nome, e-mail e celular não vão ao armazenamento nem à URL.
-- Páginas públicas são geradas estáticas. Os horários livres da home e do agendamento só são calculados no navegador (`useAgora`), com o relógio de quem visita: o HTML gerado no build ficaria congelado no dia do build. O e2e "sem JavaScript" garante isso.
+- Páginas públicas são geradas estáticas. Os horários livres da home e do agendamento só são calculados no navegador, com o relógio de quem visita: o HTML gerado no build ficaria congelado no dia do build. O e2e "sem JavaScript" garante isso.
 - O `body` tem `overflow-x: clip`, que **esconde** o excesso em vez de mostrá-lo. Por isso o teste de rolagem horizontal sozinho não basta: o e2e também mede a borda direita de cada elemento da página (320 e 390 px) e há testes só do passo de horários e do seletor de serviço da página inicial em 320 px.
-- Cupom de exemplo `BEMVINDA10` (10%) para mostrar o valor final antes de confirmar.
+- Sem cupom por enquanto: o campo saiu do assistente até existir a fatia de cupons no banco.
 
 ### Verificação
 
 Dentro de `frontend/`:
 
-- `npm test`: 37 testes (agenda, cupom, validação, parâmetros, `cn`, servidor dos e2e e, em `frontend/tests/`, 4 de regras de movimento e 3 de classes do Tailwind coladas).
-- `npm run test:e2e`: gera o site e roda 24 testes no celular e no desktop (48 execuções, duas puladas: o menu só existe no celular e o resumo lateral só no desktop). As 8 páginas passam pelo axe (WCAG 2.0, 2.1 e 2.2 A/AA) sem violações, sem rolagem horizontal em 320 e 390 px, sem requisição a terceiros e sem erro no console (pega hidratação quebrada e bloqueio da CSP). Os outros testes cobrem o 404 (inclusive o conteúdo no HTML, sem JavaScript), o fluxo completo de agendamento, o passo de horários e o seletor de serviço em 320 px, URL inválida e a home sem JavaScript.
+- `npm test`: testes de unidade (agenda, tradução de erros, horários, validação, parâmetros, lista de agendamentos, CSP, função `excluir-conta`, `cn`, servidor dos e2e, regras de movimento e de classes do Tailwind coladas). A contagem por arquivo está em [frontend/tests/README.md](frontend/tests/README.md).
+- `npm run test:e2e`: precisa do Supabase local (ver "Como rodar tudo no computador"). Gera o site e roda os testes no celular e no desktop. As 9 páginas passam pelo axe (WCAG 2.0, 2.1 e 2.2 A/AA) sem violações, sem rolagem horizontal em 320 e 390 px, sem requisição a terceiros e sem erro no console (pega hidratação quebrada e bloqueio da CSP). Os outros testes cobrem o 404, o fluxo completo de agendamento contra o banco, cadastro e login, "Meus agendamentos", "Meus dados", a exclusão de conta pela função real, as falhas de rede, a URL inválida e a home sem JavaScript.
 - `npm run check:contrast`: 56 pares, todos AA.
 
-Números conferidos rodando os comandos em 29/11/2026. Detalhe de cada teste em [frontend/tests/README.md](frontend/tests/README.md).
+Os números de testes não estão mais aqui: mudam a cada fatia, e o `frontend/tests/README.md` os conta por arquivo. O `check:contrast` foi conferido rodando o comando em 29/11/2026.
 

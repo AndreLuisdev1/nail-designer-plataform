@@ -304,7 +304,7 @@ supabase-js: `error.message` / `error.details`. Acesso negado: SQLSTATE `42501`,
 
 | função | quem |
 |---|---|
-| `anonimizar_conta(p_user_id uuid) → jsonb` | só `service_role` (Edge Function `excluir-conta`); devolve os caminhos de imagens a apagar. |
+| `anonimizar_conta(p_user_id uuid) → jsonb` | só `service_role`, para uso administrativo. A Edge Function `excluir-conta` não a chama (só faz `deleteUser`; ver seção 11). Devolve os caminhos de imagens a apagar. |
 | `private.expirar_solicitacoes()` | pg_cron. |
 
 ---
@@ -319,7 +319,7 @@ supabase-js: `error.message` / `error.details`. Acesso negado: SQLSTATE `42501`,
 | `feedbacks_moderado_em` | feedbacks | carimba `moderado_em` |
 | `ao_criar_usuario` | `auth.users` (AFTER INSERT) | cria `clientes` a partir de `raw_user_meta_data` **saneado** (o usuário controla esse campo: `nome`, `celular`, `aceite_termos`, `aceite_promocoes`); grava os aceites com a versão vigente; ignora login anônimo; nunca derruba o cadastro (testado com metadados hostis) |
 | `ao_atualizar_email` | `auth.users` | copia e-mail confirmado para `clientes` |
-| `clientes_desvinculado` | clientes | rede de segurança: se a usuária for apagada direto no painel do Auth (FK `set null`), anonimiza a ficha |
+| `clientes_desvinculado` | clientes | quando a usuária é apagada do Auth (pela Edge Function `excluir-conta` ou direto no painel), a FK `ON DELETE SET NULL` zera o `user_id` e o gatilho anonimiza a ficha e cancela os agendamentos futuros, na mesma transação |
 
 ---
 
@@ -344,13 +344,17 @@ Edge Function apaga os arquivos antes.
 
 ---
 
-## 11. Edge Functions (desenho; não implementadas aqui)
+## 11. Edge Functions (`excluir-conta` está implementada; as outras são desenho)
 
-1. **`excluir-conta`** (RF-16): valida o JWT → `rpc('anonimizar_conta', {p_user_id})` com a
-   chave secreta → apaga `feedback-recebidas/<uid>/` e as imagens devolvidas →
-   `auth.admin.deleteUser(uid)`. Observação da doc: o JWT já emitido continua válido até
-   expirar; depois da anonimização ele não acha mais ficha (`meu_cliente_id()` = NULL), o que
-   foi testado.
+1. **`excluir-conta`** (RF-16), em `supabase/functions/excluir-conta/`: confere o JWT
+   (`auth.getUser`) e chama `auth.admin.deleteUser(uid)`. Só isso. A FK `ON DELETE SET NULL`
+   de `clientes.user_id` dispara o gatilho `clientes_desvinculado`, que anonimiza a ficha e
+   cancela os agendamentos futuros na mesma transação do Auth. Se o `deleteUser` falhar, nada
+   mudou e a cliente pode tentar de novo (chamar `anonimizar_conta` antes baniria a conta e
+   travaria a nova tentativa). `anonimizar_conta` fica no banco para uso administrativo.
+   Quando existir Storage de feedback, a função terá de apagar `feedback-recebidas/<uid>/` e as
+   imagens devolvidas **antes** do `deleteUser`. Observação da doc: o JWT já emitido continua
+   válido até expirar; sem a ficha vinculada, `meu_cliente_id()` devolve NULL.
 2. **`processar-imagens-feedback`** (RNF-10): descrita acima.
 3. **Notificações por e-mail** (em aberto): quando decidirem, trigger + `pg_net` ou webhook
    do banco chamando uma função que envia pelo SMTP próprio. Nenhuma tabela foi criada para
@@ -386,7 +390,7 @@ inativas: **sem job** até o dono decidir (pergunta 6).
 | RF-13 | view `meus_agendamentos` + RLS | 030 |
 | RF-14 | `solicitar_cancelamento/reagendamento`, `prazo_cancelamento_horas` fotografado, `pode_solicitar` | 050 |
 | RF-15 | `enviar_feedback`, `feedback_imagens`, buckets, Edge Function | 060 |
-| RF-16 | `atualizar_meus_dados`, Auth (e-mail), `definir_consentimento_promocoes`, `exportar_meus_dados`, `anonimizar_conta` + Edge Function | 030, 060 |
+| RF-16 | `atualizar_meus_dados`, Auth (e-mail), `definir_consentimento_promocoes`, `exportar_meus_dados`, Edge Function `excluir-conta` (+ gatilho `clientes_desvinculado`) | 030, 060 |
 | RF-20 | `expediente`, `configuracoes.intervalo_min/passo_min`; agendamentos guardam a fotografia | 020, 070 |
 | RF-21 | `bloqueios` + `slots_livres` (efeito imediato: a consulta é feita na hora) | 020 |
 | RF-22 | `servicos`, `categorias_servico` (RLS admin) | 070 |
@@ -523,7 +527,8 @@ criado sem superusuário e com `BYPASSRLS`, como no Supabase; o direito de criar
 - Base legal: execução de contrato (agendar) e consentimento (promoções), com histórico.
 - Direitos do titular (art. 18): acesso/portabilidade (`exportar_meus_dados`), correção
   (`atualizar_meus_dados`, e-mail pelo Auth), revogação (`definir_consentimento_promocoes`),
-  eliminação (`excluir-conta` → `anonimizar_conta`).
+  eliminação (`excluir-conta` apaga o usuário no Auth; o gatilho `clientes_desvinculado`
+  anonimiza a ficha).
 - Na exclusão ficam só dados não pessoais necessários ao negócio: data, serviço e valor do
   atendimento (faturamento, RF-30). Motivos digitados pela cliente são apagados.
 - Logs: erros não carregam dado pessoal (mensagens fixas). Logs do Supabase/PostgREST

@@ -47,6 +47,7 @@ A cliente escolhe o serviço, depois um horário livre, e confirma.
 **RF-13 — Meus agendamentos**
 Lista os agendamentos futuros e passados da própria cliente, com status.
 - Aceite: a cliente nunca vê agendamentos de outra pessoa.
+- Entregue em `/meus-agendamentos`: agendamentos futuros confirmados ou aguardando a Rachel aparecem em "Próximos", e o restante (passados, cancelados, recusados, reagendados) em "Histórico", cada um com o status. Sem sessão, a página pede e-mail e senha.
 
 **RF-14 — Solicitar cancelamento ou reagendamento**
 A cliente pede cancelamento ou reagendamento (escolhendo um novo horário livre) até o prazo definido pela Rachel (padrão: 48h antes).
@@ -62,8 +63,11 @@ Após um atendimento com status "concluído", a cliente pode enviar um feedback:
 - Aceite: o feedback só aparece no site depois que a Rachel aprova (RF-28).
 
 **RF-16 — Meus dados**
-A cliente edita nome, e-mail e celular, altera o consentimento de promoções, baixa seus dados e exclui a conta (LGPD, art. 18).
+A cliente edita nome, e-mail e celular (o e-mail ainda não, ver abaixo), altera o consentimento de promoções, baixa seus dados e exclui a conta (LGPD, art. 18).
 - Aceite: ao excluir a conta, os dados pessoais são apagados ou anonimizados; feedbacks publicados são removidos ou anonimizados.
+- Entregue em "Meus dados", na página `/meus-agendamentos`: editar nome e celular, ligar e desligar o consentimento de promoções, alterar a senha, baixar os dados (arquivo JSON) e excluir a conta.
+- Exclusão: a Edge Function `excluir-conta` apaga o usuário no Auth; o banco anonimiza a ficha (nome, e-mail e celular viram nulos) e cancela os agendamentos futuros. Os passados ficam sem identificação. Ainda não existem feedbacks, então não há o que remover.
+- **Ainda não entregue:** trocar o e-mail. Sem confirmação por e-mail, mudá-lo livremente pioraria o risco de e-mail não verificado (ver "Em aberto").
 
 ## Rachel (Admin)
 

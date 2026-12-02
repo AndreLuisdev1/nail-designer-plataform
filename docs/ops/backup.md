@@ -1,0 +1,123 @@
+# Backup do banco
+
+Para o dono do projeto. Explica o que o backup guarda, onde fica, como abrir uma cópia e como restaurá-la. O workflow que faz o backup é `.github/workflows/backup.yml`. O roteiro para criar o projeto e as chaves está em [projeto-supabase.md](projeto-supabase.md).
+
+## O que o workflow faz
+
+O workflow `Backup` roda todo dia às 06:00 UTC (03:00 em Brasília) e também quando você clica em "Run workflow" na aba Actions do GitHub. Em cada rodada, na ordem:
+
+1. Acessa a API e o banco do projeto Supabase. Essa atividade impede que o plano gratuito pause o projeto por falta de uso.
+2. Gera uma cópia do banco com `pg_dump` (programa do Postgres que exporta o banco) pelo script `supabase/backup/dump.sh`.
+3. Criptografa a cópia com `age` (programa de criptografia) usando a chave pública que está na variável `AGE_PUBLIC_KEY`, e apaga a cópia sem criptografia.
+4. Guarda só o arquivo criptografado como artefato (arquivo que o GitHub anexa à rodada), com o nome `agenda-AAAA-MM-DD.dump.age`, por 30 dias.
+
+O log da rodada não mostra a URL do banco nem o conteúdo da cópia.
+
+## O que entra e o que não entra
+
+Entram três schemas do banco (`dump.sh`: `--schema=public --schema=private --schema=auth`):
+
+- `public`: clientes, consentimentos, agendamentos, histórico de status, serviços, categorias, expediente, bloqueios e configurações.
+- `private`: a lista de administradoras (`private.admins`).
+- `auth`: as contas do login, com e-mail e a senha já transformada em hash (impossível de ler, mas ainda é dado pessoal).
+
+Não entram:
+
+- Arquivos do Storage (fotos do portfólio e do feedback). O Storage ainda não é usado; quando for, essas fotos precisam de outro backup.
+- Os outros schemas do projeto (os que o Supabase mantém por conta própria).
+- O que se configura no painel do Supabase (Site URL, regras do Auth). Está descrito em [projeto-supabase.md](projeto-supabase.md).
+- O código da Edge Function `excluir-conta`. Ele está no repositório, em `supabase/functions/`.
+
+## Onde a cópia fica e quem pode baixar
+
+Na página da rodada, na aba Actions do repositório, em "Artifacts". O arquivo vem dentro de um `.zip`. Depois de 30 dias o GitHub apaga.
+
+O repositório é público. Qualquer pessoa com conta no GitHub pode baixar os artefatos de um repositório público. A criptografia é a única proteção: quem não tem a chave privada recebe um arquivo ilegível. Por isso:
+
+- A chave privada nunca vai para o GitHub nem para o repositório. Fica no gerenciador de senhas e em uma cópia offline.
+- Se a chave privada se perder, nenhum backup pode ser aberto, e não há como recuperá-la.
+- O arquivo sem criptografia (`agenda.dump`) é dado de cliente. Apague depois de usar.
+
+## Abrir uma cópia
+
+Baixe e extraia o `.zip` do artefato. Dentro está o arquivo `agenda-AAAA-MM-DD.dump.age`. Com o `age` instalado e a chave privada em `chave-privada-backup.txt`:
+
+```
+age -d -i chave-privada-backup.txt -o agenda.dump agenda-AAAA-MM-DD.dump.age
+```
+
+Use `-o` para nomear o arquivo de saída. No PowerShell do Windows, o `>` regrava o arquivo em outra codificação e estraga o conteúdo.
+
+## Restaurar
+
+O caminho provado é restaurar num Supabase local novo, no seu computador. O teste automático `npm run db:restaurar-teste` (dentro de `frontend/`) faz esse caminho inteiro: cria uma conta e um agendamento, gera o dump com o `dump.sh`, recria o banco, restaura com o `restaurar.sh` e confere que a ficha, o agendamento, os consentimentos e o login com a mesma senha voltaram iguais. O teste apaga o banco local e termina com `npm run db:reset`.
+
+**Restaurar dentro do projeto hospedado no Supabase não foi provado.** A restauração usa `--disable-triggers`, que exige superusuário, e o papel `postgres` do projeto hospedado não é superusuário. No banco local, o papel `postgres` também não consegue o equivalente: o banco recusa com `permission denied to set parameter "session_replication_role"` (registrado na tarefa 13). Não sei se o `postgres` do projeto hospedado teria a permissão. Se um dia precisar restaurar o projeto real, restaure primeiro localmente, confira os dados, e só então decida como levá-los ao projeto.
+
+### Passo a passo local
+
+Precisa de Docker Desktop ligado, do repositório clonado, do `age` e da chave privada. Os comandos de `docker` abaixo foram escritos para o Git Bash. Rode na raiz do repositório, exceto onde diz `frontend/`.
+
+1. Suba o Supabase local e deixe o banco só com as migrações, sem dados de exemplo. Dentro de `frontend/`:
+
+   ```
+   npm run db:start
+   npx supabase --workdir .. db reset --no-seed
+   ```
+
+2. Abra a cópia (comando da seção anterior). O resultado é `agenda.dump`.
+
+3. Confira o nome do container do banco. Deve aparecer `supabase_db_nail-designer-plataform`:
+
+   ```
+   docker ps --format "{{.Names}}"
+   ```
+
+4. Copie a cópia para dentro do container e rode o `restaurar.sh` lá. O `restaurar.sh` pede o `pg_restore` e o `psql` na versão 17 ou mais nova, que o container do banco já traz. O `tr -d '\r'` tira as quebras de linha do Windows, que fazem o script falhar:
+
+   ```
+   export MSYS_NO_PATHCONV=1
+   BANCO=supabase_db_nail-designer-plataform
+   docker cp agenda.dump $BANCO:/tmp/agenda.dump
+   tr -d '\r' < supabase/backup/restaurar.sh | docker exec -i $BANCO sh -s -- postgresql://supabase_admin:postgres@127.0.0.1:5432/postgres /tmp/agenda.dump
+   docker exec $BANCO rm -f /tmp/agenda.dump
+   ```
+
+   A linha `export MSYS_NO_PATHCONV=1` evita que o Git Bash troque `/tmp/...` por um caminho do Windows. Sem erro na tela, a restauração terminou.
+
+5. Confira os números. Eles devem bater com os do projeto real no dia da cópia (rode a mesma consulta no SQL Editor do Supabase):
+
+   ```
+   docker exec $BANCO psql postgresql://supabase_admin:postgres@127.0.0.1:5432/postgres -c "select (select count(*) from auth.users) as contas, (select count(*) from public.clientes) as fichas, (select count(*) from public.agendamentos) as agendamentos"
+   ```
+
+6. Terminou? Apague o dado restaurado e a cópia aberta. Dentro de `frontend/`:
+
+   ```
+   npm run db:reset
+   ```
+
+   Depois apague `agenda.dump` do computador.
+
+Variante sem container: `bash supabase/backup/restaurar.sh <url-do-banco-local-como-superusuário> agenda.dump`, com `psql` e `pg_restore` 17 ou mais novos instalados no computador. Não testei esta variante. No Windows, faça o checkout com `git config core.autocrlf false`, ou o `bash` falha nas quebras de linha.
+
+### Cuidados com o `restaurar.sh`
+
+- O script roda `truncate public.configuracoes`, que esvazia a tabela de regras da agenda antes de restaurar (as migrações já criam uma linha, e a restauração colidiria com ela). Aponte só para um banco descartável ou local. Nunca para o projeto real.
+- A URL de superusuário leva a senha na linha de comando, e outros programas do computador podem lê-la. Num Supabase local de teste não há problema (a senha local é `postgres`). Num servidor de verdade, não use este jeito.
+- O script restaura só os dados (`--data-only`): as tabelas vêm das migrações. Por isso o banco precisa ter sido criado com `db reset --no-seed`, e a pasta `supabase/migrations/` precisa estar na mesma versão do dia da cópia.
+
+## LGPD
+
+As cópias ficam 30 dias. Quando uma cliente exclui a conta, os dados pessoais dela somem do banco na hora e das cópias em até 30 dias. A página de privacidade do site diz isso (`frontend/app/pages/privacidade.vue`). Se você restaurar uma cópia antiga, repita as exclusões feitas depois dela.
+
+## Quando o backup para
+
+- Sem a variável `SUPABASE_URL`, o job é pulado (não falha). Enquanto o projeto real não existe, nada roda.
+- O GitHub desativa workflows agendados de repositório público depois de 60 dias sem atividade. O passo final do workflow (`gh workflow enable backup.yml`) reativa o próprio agendamento e reinicia essa contagem, mas só roda se o workflow rodar. Se ele nunca rodou ou já foi desativado, ligue de novo em Actions, no workflow Backup, pelo botão "Enable workflow".
+- O GitHub avisa por e-mail quando uma rodada falha. Confira em Settings, Notifications, que o aviso de Actions está ligado na sua conta.
+- O backup só roda a partir do ramo `main`: o GitHub só dispara agendamento e "Run workflow" de workflows que estão no ramo padrão.
+
+## Não conferido
+
+O workflow nunca rodou no GitHub (o projeto real não existe). Não verifiquei a instalação do cliente do Postgres 17 no runner, a conexão pelo pooler do Supabase, o upload do artefato nem o efeito dos 60 dias. A restauração foi testada só no Supabase local.
