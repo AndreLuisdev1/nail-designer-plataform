@@ -1,5 +1,12 @@
 import {describe, expect, it} from 'vitest';
-import {normalizarEmail, primeiroNome, validarDados, validarEntrada, validarSenha} from './validacao';
+import {
+  normalizarEmail,
+  primeiroNome,
+  validarDados,
+  validarEntrada,
+  validarNomeCelular,
+  validarSenha,
+} from './validacao';
 
 const ok = {nome: 'Ana Souza', email: 'ana@exemplo.com', celular: '(11) 91234-5678', aceite: true};
 
@@ -17,6 +24,17 @@ describe('validarDados', () => {
   it('aceita celular com +55 e fixo com DDD', () => {
     expect(validarDados({...ok, celular: '+55 11 91234-5678'}).celular).toBeUndefined();
     expect(validarDados({...ok, celular: '11 3123-4567'}).celular).toBeUndefined();
+  });
+});
+
+describe('validarNomeCelular', () => {
+  it('aceita nome e celular com DDD', () => {
+    expect(validarNomeCelular({nome: 'Ana Souza', celular: '(11) 91234-5678'})).toEqual({});
+  });
+  it('recusa nome de 1 letra e celular sem DDD', () => {
+    const e = validarNomeCelular({nome: ' A ', celular: '91234-5678'});
+    expect(e.nome).toBe('Digite seu nome.');
+    expect(e.celular).toMatch(/com DDD/);
   });
 });
 

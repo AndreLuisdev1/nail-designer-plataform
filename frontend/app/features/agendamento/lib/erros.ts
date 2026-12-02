@@ -5,6 +5,7 @@ const MENSAGENS: Record<string, string> = {
   invalid_credentials: 'E-mail ou senha incorretos.',
   user_already_exists: 'Este e-mail já tem conta. Entre na aba “Já tenho conta”.',
   weak_password: 'A senha precisa ter de 8 a 72 caracteres.',
+  same_password: 'Escolha uma senha diferente da atual.',
   over_request_rate_limit: LIMITE,
   CADASTRO_INDISPONIVEL: 'Cadastro indisponível no momento.',
   NAO_AUTENTICADA: 'Sua sessão expirou. Entre de novo.',
@@ -15,6 +16,17 @@ const MENSAGENS: Record<string, string> = {
   HORARIO_INDISPONIVEL: 'Esse horário acabou de ser ocupado. Escolha outro.',
   NOME_INVALIDO: 'Digite seu nome, com pelo menos 2 letras.',
   CELULAR_INVALIDO: 'Digite o celular com DDD, por exemplo 11 91234-5678.',
+  EXCLUSAO_FALHOU: 'Não foi possível excluir sua conta agora. Tente de novo em instantes.',
+};
+
+// PostgREST recusa o token vencido (301) ou fora do padrão (303) antes de chegar às funções do banco; o Auth fala
+// em sessão perdida (`session_not_found`, `bad_jwt` ou a mensagem do cliente quando já não há sessão local).
+const PGRST_SESSAO: Record<string, string> = {
+  PGRST301: 'NAO_AUTENTICADA',
+  PGRST303: 'NAO_AUTENTICADA',
+  session_not_found: 'NAO_AUTENTICADA',
+  bad_jwt: 'NAO_AUTENTICADA',
+  'Auth session missing!': 'NAO_AUTENTICADA',
 };
 
 type Bruto = {code?: unknown; message?: unknown; details?: unknown; status?: unknown};
@@ -25,8 +37,13 @@ export function traduzirErro(e: unknown): {codigo: string; mensagem: string} {
   const msg = typeof b.message === 'string' ? b.message : '';
   if (e instanceof TypeError || msg.includes('Failed to fetch')) return {codigo: 'REDE', mensagem: REDE};
   // Auth manda o código em `code`; as funções do banco mandam em `message` (`code` ali é só P0001)
-  const codigo = [b.code, msg].find((c): c is string => typeof c === 'string' && c in MENSAGENS);
-  if (codigo) return {codigo, mensagem: MENSAGENS[codigo]!};
+  const codigo = [b.code, msg].find(
+    (c): c is string => typeof c === 'string' && (c in MENSAGENS || c in PGRST_SESSAO),
+  );
+  if (codigo) {
+    const canonico = PGRST_SESSAO[codigo] ?? codigo;
+    return {codigo: canonico, mensagem: MENSAGENS[canonico]!};
+  }
   if (b.status === 429) return {codigo: 'over_request_rate_limit', mensagem: LIMITE};
   const detalhe = typeof b.details === 'string' && b.details ? b.details : 'Algo deu errado. Tente de novo.';
   return {codigo: msg || 'DESCONHECIDO', mensagem: detalhe};

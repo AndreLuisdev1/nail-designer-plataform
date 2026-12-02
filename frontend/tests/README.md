@@ -98,13 +98,15 @@ O comando gera o site (`npm run generate`) e o serve em `http://127.0.0.1:3100` 
 Os serviços vêm do banco no navegador, então os e2e precisam do Supabase local no ar, com os dados de exemplo. Antes do primeiro `npm run test:e2e` (Docker ligado), dentro de `frontend/`:
 
 ```
-npm run db:start -- -x storage-api,imgproxy,mailpit,studio,postgres-meta,logflare,vector,supavisor,edge-runtime
+npm run db:start -- -x storage-api,imgproxy,mailpit,studio,postgres-meta,logflare,vector,supavisor
 npm run db:reset
 npm run db:env
 npm run test:e2e
 ```
 
 `db:env` grava `frontend/.env` (fora do git) com a URL e a chave pública do banco local; o Playwright o lê e passa ao `generate`. Sem o banco, as telas de serviço mostram o erro "Tentar de novo" e os testes falham. Os testes rodam um de cada vez (`workers: 1`) porque agendamentos reais ocupam horários do mesmo banco. Se um teste criar agendamentos, `npm run db:reset` devolve o banco ao estado inicial.
+
+O `edge-runtime` fica ligado de propósito: ele serve a Edge Function `excluir-conta` (`supabase/functions/`) em `<URL>/functions/v1/excluir-conta`, e os e2e de "Excluir conta" chamam essa função de verdade. O `supabase start` já a serve sozinho (não precisa de `supabase functions serve`); a declaração está em `supabase/config.jsonc` (`verify_jwt: false`, porque a função confere o token por conta própria e o preflight do navegador não leva `Authorization`). Mudou o código da função com o banco no ar: o runtime recarrega no próximo pedido.
 
 No CI, o job `verificar` sobe o mesmo banco (os quatro comandos acima mais `npm run db:cadastro`) antes dos e2e.
 
@@ -156,6 +158,24 @@ Confirmação de verdade, contra o banco local. Os dados são conferidos pela AP
 - Quarta reserva: com 3 horários já marcados pela API, entrar pela aba "Já tenho conta" e confirmar mostra a mensagem do limite, mantém a revisão e o botão volta a ficar disponível.
 - Sem conexão (`**/rpc/criar_agendamento` abortada): mostra "Sem conexão com o servidor…"; ao liberar a rota, o mesmo botão confirma e a tela diz só "Pronto." (quem entra pela conta não informa o nome).
 - Sessão expirada (`NAO_AUTENTICADA` simulada): volta para "Seus dados" com "Sua sessão expirou. Entre de novo.", o formulário pede a entrada e não há "Confirmar" nem "Continuar".
+
+## excluir-conta.test.ts (12 testes)
+
+Testam `supabase/functions/excluir-conta/handler.ts` com dependências falsas (o handler só usa APIs web padrão, por isso roda no vitest).
+
+- `OPTIONS` responde 204 com os cabeçalhos de CORS e não chama nada; `GET`, `PUT` e `DELETE` respondem 405.
+- Sem cabeçalho `Authorization`, sem `Bearer` ou com `Bearer` vazio: 401 e nenhuma dependência é chamada; token inválido: 401, só a autenticação roda; autenticação que falha: 401, nada é apagado.
+- Sucesso: 200 `{ok: true}` e `apagarUsuario` com o id do token (um id no corpo ou na URL é ignorado); não há `anonimizar`: o gatilho do banco anonimiza a ficha ao apagar o usuário.
+- Falha em `apagarUsuario`: 500 com o marcador fixo no log, sem texto do erro nem id na resposta; uma segunda chamada com o mesmo token chega de novo a `apagarUsuario` (a exclusão pode ser repetida).
+
+## area.spec.ts: "Excluir conta" (4 testes)
+
+Contra a função real (ver o `edge-runtime` acima).
+
+- Excluir pela tela: o aviso (dados apagados, horários futuros cancelados, sem desfazer) recebe o foco e passa no axe; ao confirmar aparece "Conta excluída." na tela de entrada; no banco o usuário sumiu, o agendamento futuro está `cancelado` e a ficha ficou sem nome, e-mail, celular e `user_id`; entrar com a mesma senha dá "E-mail ou senha incorretos." (tela e API: `invalid_credentials`); outra conta, com agendamento, segue intacta.
+- "Cancelar" fecha o aviso, devolve o foco ao botão, não chama a função e a conta continua igual.
+- Token falso, ausente ou a chave anon (que não é de uma pessoa): a função responde 401 `{ok: false}`; `GET` dá 405, `OPTIONS` dá 204; nada muda no banco.
+- Erro 500 e falha de rede: mensagem na tela, sessão mantida, botão volta a funcionar; clique duplo manda um pedido só.
 
 ## leitura.spec.ts
 

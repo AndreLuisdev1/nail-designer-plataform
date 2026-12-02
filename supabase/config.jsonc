@@ -494,5 +494,15 @@
       // and column/key alignment. Set to "null" to emit raw, unformatted SQL.
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     }
+  },
+
+  "functions": {
+    // Exclusão de conta: a função confere o token sozinha (getUser). O gateway não pode barrar antes, senão o
+    // preflight OPTIONS do navegador (sem Authorization) levaria 401.
+    "excluir-conta": {
+      "enabled": true,
+      "verify_jwt": false,
+      "entrypoint": "./functions/excluir-conta/index.ts"
+    }
   }
 }

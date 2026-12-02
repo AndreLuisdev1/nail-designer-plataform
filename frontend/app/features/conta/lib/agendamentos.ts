@@ -1,0 +1,70 @@
+// Linhas da view `meus_agendamentos`; instantes chegam em ISO UTC e são mostrados em São Paulo.
+
+export type LinhaAgendamento = {
+  id: string;
+  servico_nome: string;
+  inicio: string;
+  fim: string;
+  status: string;
+  valor_final_centavos: number;
+};
+
+export type MeuAgendamento = {
+  id: string;
+  servico: string;
+  inicio: string;
+  fim: string;
+  status: string;
+  valorFinal: number;
+};
+
+const ROTULOS: Record<string, string> = {
+  confirmado: 'Confirmado',
+  reagendamento_pendente: 'Aguardando a Rachel',
+  concluido: 'Concluído',
+  faltou: 'Faltou',
+  cancelado: 'Cancelado',
+  reagendado: 'Reagendado',
+  recusado: 'Pedido recusado',
+};
+
+// Só estes ainda valem como horário marcado; cancelado, recusado e reagendado vão para o histórico.
+export const statusAtivo = (s: string) => s === 'confirmado' || s === 'reagendamento_pendente';
+
+const formato = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  weekday: 'short',
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+export const mapearAgendamento = (l: LinhaAgendamento): MeuAgendamento => ({
+  id: l.id,
+  servico: l.servico_nome,
+  inicio: l.inicio,
+  fim: l.fim,
+  status: l.status,
+  valorFinal: l.valor_final_centavos,
+});
+
+export const rotuloStatus = (s: string) => ROTULOS[s] ?? s;
+
+/** `ter, 02/12 às 14:30`. */
+export function formatarInicio(iso: string): string {
+  const p = Object.fromEntries(formato.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${p.weekday!.replace('.', '')}, ${p.day}/${p.month} às ${p.hour}:${p.minute}`;
+}
+
+/** Futuros (ainda no futuro e ativos) do mais próximo ao mais distante; o resto, do mais recente ao mais antigo. */
+export function separar(lista: MeuAgendamento[], agoraISO: string) {
+  const agora = Date.parse(agoraISO);
+  const porInicio = (a: MeuAgendamento, b: MeuAgendamento) => Date.parse(a.inicio) - Date.parse(b.inicio);
+  const ordenada = [...lista].sort(porInicio);
+  const vale = (a: MeuAgendamento) => Date.parse(a.inicio) >= agora && statusAtivo(a.status);
+  const futuros = ordenada.filter(vale);
+  const passados = ordenada.filter((a) => !vale(a)).reverse();
+  return {futuros, passados};
+}
