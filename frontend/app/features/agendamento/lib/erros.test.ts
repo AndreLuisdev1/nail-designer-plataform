@@ -161,3 +161,15 @@ describe('traduzirErro', () => {
     expect(traduzirErro(null).mensagem).toBe(generico);
   });
 });
+
+describe('traduzirErro: código do segundo fator', () => {
+  it.each(['mfa_verification_failed', 'mfa_verification_rejected', 'mfa_challenge_expired', 'mfa_factor_not_found'])(
+    '%s vira a mensagem do código',
+    (code) => {
+      expect(traduzirErro({code, status: 422, message: 'x'})).toEqual({
+        codigo: code,
+        mensagem: 'Código inválido ou vencido. Tente de novo.',
+      });
+    },
+  );
+});

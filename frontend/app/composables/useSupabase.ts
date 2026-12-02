@@ -5,7 +5,7 @@ let cliente: SupabaseClient | null = null;
 const LIMITE_MS = 10_000;
 
 // Conexão pendurada não pode deixar o esqueleto para sempre.
-async function buscarComLimite(entrada: RequestInfo | URL, opcoes?: RequestInit): Promise<Response> {
+export async function buscarComLimite(entrada: RequestInfo | URL, opcoes?: RequestInit): Promise<Response> {
   if (!AbortSignal.timeout) return fetch(entrada, opcoes); // navegador antigo: sem limite, mas funciona
   const limite = AbortSignal.timeout(LIMITE_MS);
   // Sem AbortSignal.any (Safari < 17.4) vale só o limite de tempo.

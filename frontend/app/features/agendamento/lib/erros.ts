@@ -1,5 +1,6 @@
 const REDE = 'Sem conexão com o servidor. Verifique a internet e tente de novo.';
 const LIMITE = 'Muitas tentativas. Espere um pouco e tente de novo.';
+const CODIGO = 'Código inválido ou vencido. Tente de novo.';
 
 const MENSAGENS: Record<string, string> = {
   invalid_credentials: 'E-mail ou senha incorretos.',
@@ -7,6 +8,10 @@ const MENSAGENS: Record<string, string> = {
   weak_password: 'A senha precisa ter de 8 a 72 caracteres.',
   same_password: 'Escolha uma senha diferente da atual.',
   over_request_rate_limit: LIMITE,
+  mfa_verification_failed: CODIGO,
+  mfa_verification_rejected: CODIGO,
+  mfa_challenge_expired: CODIGO,
+  mfa_factor_not_found: CODIGO,
   CADASTRO_INDISPONIVEL: 'Cadastro indisponível no momento.',
   CADASTRO_SEM_DADOS:
     'Sua conta foi criada, mas não salvamos seu nome e celular. Entre na aba “Já tenho conta” e complete em “Meus dados”.',

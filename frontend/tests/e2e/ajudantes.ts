@@ -1,5 +1,6 @@
 import {expect, type Page} from '@playwright/test';
 import pg from 'pg';
+import {codigoTotp} from './totp';
 
 export const SENHA = 'senha-de-teste-123';
 
@@ -95,6 +96,29 @@ export async function criarContaApi() {
   );
   expect(ficha.status).toBe(200);
   return {email, token};
+}
+
+/**
+ * Administradora local: conta nova, linha em private.admins (pelo pg, como no roteiro de produção) e, com fator,
+ * o TOTP já ativado pela API. Sem fator, `segredo` é null e a tela de ativação do painel é que o cria.
+ */
+export async function criarAdminApi(opcoes: {comFator?: boolean} = {}): Promise<{email: string; segredo: string | null}> {
+  const email = emailNovo();
+  const r = await api('/auth/v1/signup', {email, password: SENHA, data: {aceite_termos: true}});
+  const token = r.json.access_token as string;
+  await consultar('insert into private.admins (user_id) values ($1)', [r.json.user.id]);
+  if (opcoes.comFator === false) return {email, segredo: null};
+  const fator = await api('/auth/v1/factors', {factor_type: 'totp', issuer: 'teste'}, token);
+  expect(fator.status).toBe(200);
+  const desafio = await api(`/auth/v1/factors/${fator.json.id}/challenge`, {}, token);
+  const segredo = fator.json.totp.secret as string;
+  const ok = await api(
+    `/auth/v1/factors/${fator.json.id}/verify`,
+    {challenge_id: desafio.json.id, code: codigoTotp(segredo)},
+    token,
+  );
+  expect(ok.status).toBe(200);
+  return {email, segredo};
 }
 
 /** Entrada por senha direto no Auth: o status e o código de erro dizem se a conta ainda existe. */
