@@ -1,8 +1,6 @@
-import {sessaoVencida} from '@/features/painel/lib/sessao';
+import {ENTROU_EM, sessaoVencida} from '@/features/painel/lib/sessao';
 
 type Estado = 'carregando' | 'entrar' | 'codigo' | 'ativar' | 'negado' | 'pronto';
-
-const ENTROU_EM = 'painel-entrou-em';
 
 // Módulo único: o layout e as telas veem o mesmo estado.
 const estado = ref<Estado>('carregando');
@@ -15,7 +13,12 @@ function cliente() {
     assinado = true;
     // Sessão perdida (revogada, refresh falhou, outra aba saiu): volta para a entrada.
     supabase.auth.onAuthStateChange((evento) => {
-      if (evento === 'SIGNED_OUT' && estado.value !== 'negado') estado.value = 'entrar';
+      if (evento === 'SIGNED_OUT') {
+        localStorage.removeItem(ENTROU_EM);
+        if (estado.value !== 'negado') estado.value = 'entrar';
+      }
+      // Aba esquecida aberta: o refresh automático não pode manter a sessão além dos 7 dias. Sem chamar o Auth aqui dentro.
+      if (evento === 'TOKEN_REFRESHED' && sessaoVencida(lerEntrouEm(), Date.now())) setTimeout(() => void sair());
     });
   }
   return supabase;
@@ -26,14 +29,14 @@ const lerEntrouEm = () => {
   return bruto === null ? null : Number(bruto);
 };
 
-export function usePainel() {
-  async function sair(): Promise<void> {
-    localStorage.removeItem(ENTROU_EM);
-    // Escopo local apaga a sessão guardada antes do pedido ao servidor: sair não depende da rede.
-    await cliente().auth.signOut({scope: 'local'});
-    estado.value = 'entrar';
-  }
+async function sair(): Promise<void> {
+  localStorage.removeItem(ENTROU_EM);
+  // Escopo local apaga a sessão guardada antes do pedido ao servidor: sair não depende da rede.
+  await cliente().auth.signOut({scope: 'local'});
+  estado.value = 'entrar';
+}
 
+export function usePainel() {
   // Decide a tela pelo que a sessão já provou: sem aal2 nada de dado; aal2 só conta com linha em private.admins.
   async function avaliar(): Promise<void> {
     const supabase = cliente();
@@ -58,6 +61,12 @@ export function usePainel() {
     estado.value = 'pronto';
   }
 
+  // Só aqui (e não em avaliar, que roda a cada abertura) a sessão vai para o aparelho e os 7 dias começam.
+  async function concluir(): Promise<void> {
+    await avaliar();
+    if (estado.value === 'pronto') guardarNoAparelho();
+  }
+
   // Ao abrir: sessão guardada com mais de 7 dias sai; senão confere aal2 e administradora de novo.
   async function iniciar(): Promise<void> {
     estado.value = 'carregando';
@@ -72,10 +81,17 @@ export function usePainel() {
   }
 
   async function entrar(email: string, senha: string): Promise<void> {
-    const {error} = await cliente().auth.signInWithPassword({email: email.trim().toLowerCase(), password: senha});
+    const supabase = cliente();
+    const {error} = await supabase.auth.signInWithPassword({email: email.trim().toLowerCase(), password: senha});
     if (error) throw error;
-    // Os 7 dias contam da senha: um aal1 esquecido no aparelho também vence.
-    localStorage.setItem(ENTROU_EM, String(Date.now()));
+    // Antes de qualquer pergunta de fator: quem não é administradora não é levada a ativar um código.
+    const cadastrada = await supabase.rpc('e_admin_cadastrada');
+    if (cadastrada.error || cadastrada.data !== true) {
+      await sair();
+      if (cadastrada.error) throw cadastrada.error;
+      estado.value = 'negado';
+      return;
+    }
     await avaliar();
   }
 
@@ -87,7 +103,7 @@ export function usePainel() {
     if (!fator) throw Object.assign(new Error('mfa_factor_not_found'), {code: 'mfa_factor_not_found'});
     const r = await supabase.auth.mfa.challengeAndVerify({factorId: fator.id, code: codigo.replace(/\s/g, '')});
     if (r.error) throw r.error;
-    await avaliar();
+    await concluir();
   }
 
   async function iniciarAtivacao(): Promise<{qrSvg: string; segredo: string}> {
@@ -109,7 +125,7 @@ export function usePainel() {
     const r = await cliente().auth.mfa.challengeAndVerify({factorId: fatorPendente, code: codigo.replace(/\s/g, '')});
     if (r.error) throw r.error;
     fatorPendente = null;
-    await avaliar();
+    await concluir();
   }
 
   return {estado, iniciar, entrar, verificarCodigo, iniciarAtivacao, confirmarAtivacao, sair};

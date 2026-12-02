@@ -75,17 +75,24 @@ test('sessão com 8 dias no aparelho pede a senha de novo e apaga o que guardou'
   expect(await guardado(page)).toEqual([]);
 });
 
-test('cliente comum vê só o aviso e nenhuma agenda é pedida', async ({page}) => {
+test('cliente comum vê o aviso já na senha, sem ser levada a ativar código', async ({page}) => {
   const pedidos: string[] = [];
   page.on('request', (r) => pedidos.push(r.url()));
   const {email} = await criarContaApi();
   await senha(page, email);
-  // Sem aal2 não há como saber se é administradora: a tela de ativação vem antes, e só depois o aviso.
-  await expect(page.getByRole('heading', {name: 'Ativar o código'})).toBeVisible();
-  await digitar(page, (await page.getByTestId('segredo-totp').textContent())!, 'Ativar e entrar');
   await expect(page.getByText('Acesso só da administradora.')).toBeVisible();
   await expect(page.getByRole('navigation', {name: 'Painel'})).toHaveCount(0);
-  expect(pedidos.filter((u) => u.includes('agenda_admin'))).toEqual([]);
+  expect(pedidos.filter((u) => u.includes('/factors') || u.includes('agenda_admin'))).toEqual([]);
+  expect(await guardado(page)).toEqual([]);
+});
+
+test('senha sem o código não deixa nada no aparelho: recarregar no passo do código volta à senha', async ({page}) => {
+  const {email} = await criarAdminApi();
+  await senha(page, email);
+  await expect(page.getByRole('heading', {name: 'Código do aplicativo'})).toBeVisible();
+  expect(await guardado(page)).toEqual([]);
+  await page.reload();
+  await expect(page.getByRole('heading', {name: 'Entrar no painel'})).toBeVisible();
   expect(await guardado(page)).toEqual([]);
 });
 
