@@ -453,11 +453,11 @@ test.describe('Excluir conta', () => {
       ids!.agendamento,
     ]);
     expect(ag!.status).toBe('cancelado');
-    const [ficha] = await consultar<Ficha & {user_id: string | null}>(
-      'select nome, email, celular, user_id from public.clientes where id = $1',
+    const [ficha] = await consultar<Ficha & {user_id: string | null; anonimizada: boolean}>(
+      'select nome, email, celular, user_id, anonimizado_em is not null as anonimizada from public.clientes where id = $1',
       [ids!.cliente],
     );
-    expect(ficha).toEqual({nome: null, email: null, celular: null, user_id: null});
+    expect(ficha).toEqual({nome: null, email: null, celular: null, user_id: null, anonimizada: true});
 
     // pela tela e pela API: a mesma senha já não entra
     await entrar(page, a.email);

@@ -1,17 +1,15 @@
-import {describe, expect, it, vi} from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 import {criarHandler} from '../../supabase/functions/excluir-conta/handler';
 
 const URL_FUNCAO = 'http://localhost/functions/v1/excluir-conta';
 
 function montar(sobre: Partial<Parameters<typeof criarHandler>[0]> = {}) {
-  const chamadas: string[] = [];
   const deps = {
     autenticar: vi.fn(async (token: string) => (token === 'valido' ? {id: 'u-1'} : null)),
-    anonimizar: vi.fn(async (id: string) => void chamadas.push(`anonimizar:${id}`)),
-    apagarUsuario: vi.fn(async (id: string) => void chamadas.push(`apagar:${id}`)),
+    apagarUsuario: vi.fn(async (_id: string) => undefined),
     ...sobre,
   };
-  return {deps, chamadas, tratar: criarHandler(deps)};
+  return {deps, tratar: criarHandler(deps)};
 }
 
 const pedir = (metodo: string, autorizacao?: string, corpo?: string) =>
@@ -23,11 +21,12 @@ const pedir = (metodo: string, autorizacao?: string, corpo?: string) =>
 
 const semChamadas = (deps: ReturnType<typeof montar>['deps']) => {
   expect(deps.autenticar).not.toHaveBeenCalled();
-  expect(deps.anonimizar).not.toHaveBeenCalled();
   expect(deps.apagarUsuario).not.toHaveBeenCalled();
 };
 
 describe('excluir-conta', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('OPTIONS responde 204 com CORS e não chama nada', async () => {
     const {deps, tratar} = montar();
     const r = await tratar(pedir('OPTIONS'));
@@ -65,7 +64,6 @@ describe('excluir-conta', () => {
     const r = await tratar(pedir('POST', 'Bearer falso'));
     expect(r.status).toBe(401);
     expect(deps.autenticar).toHaveBeenCalledWith('falso');
-    expect(deps.anonimizar).not.toHaveBeenCalled();
     expect(deps.apagarUsuario).not.toHaveBeenCalled();
   });
 
@@ -73,48 +71,47 @@ describe('excluir-conta', () => {
     const {deps, tratar} = montar({autenticar: vi.fn(async () => Promise.reject(new Error('rede')))});
     const r = await tratar(pedir('POST', 'Bearer valido'));
     expect(r.status).toBe(401);
-    expect(deps.anonimizar).not.toHaveBeenCalled();
     expect(deps.apagarUsuario).not.toHaveBeenCalled();
   });
 
-  it('sucesso: 200 {ok:true}, com o id do token, anonimizando antes de apagar', async () => {
-    const {chamadas, tratar} = montar();
+  it('sucesso: 200 {ok:true} e apaga só o usuário do token', async () => {
+    const {deps, tratar} = montar();
     const r = await tratar(pedir('POST', 'Bearer valido'));
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ok: true});
     expect(r.headers.get('Access-Control-Allow-Origin')).toBe('*');
-    expect(chamadas).toEqual(['anonimizar:u-1', 'apagar:u-1']);
+    expect(deps.apagarUsuario).toHaveBeenCalledExactlyOnceWith('u-1');
   });
 
   it('ignora um id de usuário mandado no corpo ou na URL: vale só o do token', async () => {
-    const {chamadas, tratar} = montar();
+    const {deps, tratar} = montar();
     const req = new Request(`${URL_FUNCAO}?user_id=u-9`, {
       method: 'POST',
       headers: {Authorization: 'Bearer valido', 'Content-Type': 'application/json'},
       body: JSON.stringify({user_id: 'u-2', p_user_id: 'u-3'}),
     });
     expect((await tratar(req)).status).toBe(200);
-    expect(chamadas).toEqual(['anonimizar:u-1', 'apagar:u-1']);
+    expect(deps.apagarUsuario).toHaveBeenCalledExactlyOnceWith('u-1');
   });
 
-  it('falha em anonimizar: 500, sem apagar o usuário e sem vazar o erro', async () => {
-    const {deps, tratar} = montar({
-      anonimizar: vi.fn(async () => Promise.reject(new Error('permission denied for table clientes'))),
-    });
-    const r = await tratar(pedir('POST', 'Bearer valido'));
-    expect(r.status).toBe(500);
-    expect(r.headers.get('Access-Control-Allow-Origin')).toBe('*');
-    expect(deps.apagarUsuario).not.toHaveBeenCalled();
-    expect(await r.text()).not.toMatch(/permission|clientes|u-1/);
-  });
+  it('falha em apagarUsuario: 500 sem vazar o erro, com marcador fixo no log, e dá para tentar de novo', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const apagarUsuario = vi
+      .fn<(id: string) => Promise<void>>()
+      .mockRejectedValueOnce(new Error('GoTrue 500 user u-1 a@b.com'))
+      .mockResolvedValueOnce(undefined);
+    const {tratar} = montar({apagarUsuario});
 
-  it('falha em apagarUsuario: 500 sem vazar o erro', async () => {
-    const {deps, tratar} = montar({
-      apagarUsuario: vi.fn(async () => Promise.reject(new Error('GoTrue 500 user u-1'))),
-    });
-    const r = await tratar(pedir('POST', 'Bearer valido'));
-    expect(r.status).toBe(500);
-    expect(deps.anonimizar).toHaveBeenCalledWith('u-1');
-    expect(await r.text()).not.toMatch(/GoTrue|u-1/);
+    const falha = await tratar(pedir('POST', 'Bearer valido'));
+    expect(falha.status).toBe(500);
+    expect(falha.headers.get('Access-Control-Allow-Origin')).toBe('*');
+    expect(await falha.text()).not.toMatch(/GoTrue|u-1|a@b/);
+    expect(log).toHaveBeenCalledExactlyOnceWith('excluir-conta: falha ao apagar usuario');
+
+    // o token segue valendo (nada foi banido): a mesma pessoa repete e a exclusão termina
+    const nova = await tratar(pedir('POST', 'Bearer valido'));
+    expect(nova.status).toBe(200);
+    expect(apagarUsuario).toHaveBeenCalledTimes(2);
+    expect(apagarUsuario).toHaveBeenLastCalledWith('u-1');
   });
 });

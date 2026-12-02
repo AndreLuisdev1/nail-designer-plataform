@@ -159,14 +159,14 @@ Confirmação de verdade, contra o banco local. Os dados são conferidos pela AP
 - Sem conexão (`**/rpc/criar_agendamento` abortada): mostra "Sem conexão com o servidor…"; ao liberar a rota, o mesmo botão confirma e a tela diz só "Pronto." (quem entra pela conta não informa o nome).
 - Sessão expirada (`NAO_AUTENTICADA` simulada): volta para "Seus dados" com "Sua sessão expirou. Entre de novo.", o formulário pede a entrada e não há "Confirmar" nem "Continuar".
 
-## excluir-conta.test.ts (13 testes)
+## excluir-conta.test.ts (12 testes)
 
 Testam `supabase/functions/excluir-conta/handler.ts` com dependências falsas (o handler só usa APIs web padrão, por isso roda no vitest).
 
 - `OPTIONS` responde 204 com os cabeçalhos de CORS e não chama nada; `GET`, `PUT` e `DELETE` respondem 405.
 - Sem cabeçalho `Authorization`, sem `Bearer` ou com `Bearer` vazio: 401 e nenhuma dependência é chamada; token inválido: 401, só a autenticação roda; autenticação que falha: 401, nada é apagado.
-- Sucesso: 200 `{ok: true}`, `anonimizar` e depois `apagarUsuario`, ambos com o id do token (um id no corpo ou na URL é ignorado).
-- Falha em `anonimizar`: 500, `apagarUsuario` não roda; falha em `apagarUsuario`: 500; nenhuma resposta traz o texto do erro nem o id.
+- Sucesso: 200 `{ok: true}` e `apagarUsuario` com o id do token (um id no corpo ou na URL é ignorado); não há `anonimizar`: o gatilho do banco anonimiza a ficha ao apagar o usuário.
+- Falha em `apagarUsuario`: 500 com o marcador fixo no log, sem texto do erro nem id na resposta; uma segunda chamada com o mesmo token chega de novo a `apagarUsuario` (a exclusão pode ser repetida).
 
 ## area.spec.ts: "Excluir conta" (4 testes)
 

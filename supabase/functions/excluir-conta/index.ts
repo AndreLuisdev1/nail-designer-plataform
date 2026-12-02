@@ -12,12 +12,6 @@ Deno.serve(
       const {data, error} = await admin.auth.getUser(token);
       return error || !data.user ? null : {id: data.user.id};
     },
-    async anonimizar(userId) {
-      const {error} = await admin.rpc('anonimizar_conta', {
-        p_user_id: userId,
-      });
-      if (error) throw error;
-    },
     async apagarUsuario(userId) {
       const {error} = await admin.auth.admin.deleteUser(userId);
       if (error) throw error;

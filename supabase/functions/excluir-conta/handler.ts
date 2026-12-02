@@ -1,7 +1,6 @@
 // Só APIs web padrão e dependências injetadas: roda no Deno da Supabase e no vitest (node).
 export type Dependencias = {
   autenticar(token: string): Promise<{id: string} | null>;
-  anonimizar(userId: string): Promise<void>;
   apagarUsuario(userId: string): Promise<void>;
 };
 
@@ -18,7 +17,7 @@ const responder = (status: number, corpo?: unknown) =>
     headers: corpo === undefined ? CORS : {...CORS, 'Content-Type': 'application/json'},
   });
 
-export function criarHandler({autenticar, anonimizar, apagarUsuario}: Dependencias) {
+export function criarHandler({autenticar, apagarUsuario}: Dependencias) {
   return async (req: Request): Promise<Response> => {
     if (req.method === 'OPTIONS') return responder(204);
     if (req.method !== 'POST') return responder(405, {ok: false});
@@ -28,11 +27,13 @@ export function criarHandler({autenticar, anonimizar, apagarUsuario}: Dependenci
     const usuario = token ? await autenticar(token).catch(() => null) : null;
     if (!usuario) return responder(401, {ok: false});
 
+    // Só apagar o usuário: o gatilho do banco anonimiza a ficha e cancela os futuros na mesma transação do Auth, e,
+    // se falhar, nada mudou e a mesma pessoa pode tentar de novo (anonimizar antes a baniria e travaria a nova tentativa).
     try {
-      await anonimizar(usuario.id);
-      await apagarUsuario(usuario.id); // se falhar, a conta fica anonimizada e banida: o token passa a dar `user_banned` e não há nova tentativa
+      await apagarUsuario(usuario.id);
     } catch {
-      return responder(500, {ok: false}); // sem detalhe: o erro do banco pode trazer dado pessoal
+      console.error('excluir-conta: falha ao apagar usuario'); // marcador fixo: sem token, e-mail nem id
+      return responder(500, {ok: false}); // sem detalhe: o erro do Auth pode trazer dado pessoal
     }
     return responder(200, {ok: true});
   };
