@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {traduzirErro} from '@/features/agendamento/lib/erros';
 import CartaoAgendamento from '@/features/conta/CartaoAgendamento.vue';
+import ExcluirConta from '@/features/conta/ExcluirConta.vue';
 import MeusDados from '@/features/conta/MeusDados.vue';
 import {
   mapearAgendamento,
@@ -9,7 +10,7 @@ import {
   type MeuAgendamento,
 } from '@/features/conta/lib/agendamentos';
 
-const emit = defineEmits<{expirou: []}>();
+const emit = defineEmits<{expirou: []; excluida: []}>();
 const {usuario, sair} = useSessao();
 
 // A lista vive só neste componente: ao sair, ele desmonta e nada fica para a próxima pessoa.
@@ -104,6 +105,6 @@ onMounted(carregar);
 
     <!-- Fora do v-else da lista: se ela falhar, a cliente ainda alcança os próprios dados. -->
     <MeusDados @expirou="emit('expirou')" />
-    <!-- A exclusão da conta entra aqui (tarefa 12). -->
+    <ExcluirConta @expirou="emit('expirou')" @excluida="emit('excluida')" />
   </div>
 </template>

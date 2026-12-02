@@ -5,6 +5,7 @@ import pg from 'pg';
 import {
   cadastrarNaEtapa,
   consentimentosPromocoes,
+  consultar,
   criarContaApi,
   emailNovo,
   esperarAnimacoes,
@@ -13,6 +14,7 @@ import {
   meusAgendamentos,
   reservarApi,
   SENHA,
+  tentarEntrarApi,
 } from './ajudantes';
 
 const ROTA = '**/rest/v1/meus_agendamentos*';
@@ -40,11 +42,11 @@ async function violacoes(page: Page) {
   return r.violations.map((v) => `${v.id}: ${v.nodes.length}`);
 }
 
-/** Conta nova pela API, com um horário livre do serviço (escolhido na hora: o banco local acumula reservas). */
-async function contaComAgendamento(slug = 'gel') {
+/** Conta nova pela API, com um horário livre do serviço (escolhido na hora: o banco local acumula reservas). `longe` pega o último, para não gastar os primeiros dias que os testes de agendar usam. */
+async function contaComAgendamento(slug = 'gel', longe = false) {
   const conta = await criarContaApi();
-  const [h] = await livres(slug);
-  const r = await reservarApi(conta.token, slug, h!);
+  const horarios = await livres(slug);
+  const r = await reservarApi(conta.token, slug, longe ? horarios.at(-1)! : horarios[0]!);
   expect(r.status).toBe(200);
   return {...conta, servico: (await meusAgendamentos(conta.token))[0]!.servico_nome};
 }
@@ -401,5 +403,151 @@ test.describe('Meus dados', () => {
     await abrir(page, email);
     await esperarAnimacoes(page);
     expect(await violacoes(page)).toEqual([]);
+  });
+});
+
+test.describe('Excluir conta', () => {
+  const FUNCAO = `${process.env.NUXT_PUBLIC_SUPABASE_URL}/functions/v1/excluir-conta`;
+  const secao = (page: Page) => page.getByRole('region', {name: 'Excluir conta'});
+
+  async function abrir(page: Page, email: string) {
+    await page.goto('/meus-agendamentos');
+    await entrar(page, email);
+    await expect(secao(page).getByRole('button', {name: 'Excluir minha conta'})).toBeVisible();
+  }
+
+  type Ficha = {nome: string | null; email: string | null; celular: string | null};
+  const fichaDe = (email: string) =>
+    consultar<Ficha>('select nome, email, celular from public.clientes where email = $1', [email]);
+
+  test('apaga a conta pela tela: agendamento futuro cancelado, ficha sem dados pessoais, entrar não funciona mais, outra conta intacta', async ({
+    page,
+  }) => {
+    const a = await contaComAgendamento('gel', true);
+    const b = await contaComAgendamento('manutencao', true);
+    const [ids] = await consultar<{agendamento: string; cliente: string}>(
+      'select a.id as agendamento, c.id as cliente from public.agendamentos a join public.clientes c on c.id = a.cliente_id where c.email = $1',
+      [a.email],
+    );
+    await abrir(page, a.email);
+
+    const s = secao(page);
+    await s.getByRole('button', {name: 'Excluir minha conta'}).click();
+    const aviso = s.getByRole('alert');
+    await expect(aviso).toContainText('dados pessoais');
+    await expect(aviso).toContainText('horários futuros serão cancelados');
+    await expect(aviso).toContainText('Não dá para desfazer');
+    await expect(aviso.getByText('Excluir minha conta?')).toBeFocused();
+    await esperarAnimacoes(page);
+    expect(await violacoes(page)).toEqual([]);
+
+    await s.getByRole('button', {name: 'Sim, excluir minha conta'}).click();
+    await expect(page.getByRole('status').filter({hasText: 'Conta excluída.'})).toBeVisible();
+    await expect(page.getByRole('tab', {name: 'Já tenho conta'})).toBeVisible();
+    await expect(page.getByText('Você entrou como')).toHaveCount(0);
+    await expect(page.getByText(a.email)).toHaveCount(0);
+
+    // pelo banco: o usuário sumiu, o horário futuro está cancelado e a ficha ficou sem nome, e-mail e celular
+    expect(await consultar('select 1 from auth.users where email = $1', [a.email])).toHaveLength(0);
+    const [ag] = await consultar<{status: string}>('select status from public.agendamentos where id = $1', [
+      ids!.agendamento,
+    ]);
+    expect(ag!.status).toBe('cancelado');
+    const [ficha] = await consultar<Ficha & {user_id: string | null}>(
+      'select nome, email, celular, user_id from public.clientes where id = $1',
+      [ids!.cliente],
+    );
+    expect(ficha).toEqual({nome: null, email: null, celular: null, user_id: null});
+
+    // pela tela e pela API: a mesma senha já não entra
+    await entrar(page, a.email);
+    await expect(page.getByRole('alert').filter({hasText: 'E-mail ou senha incorretos.'})).toBeVisible();
+    expect(await tentarEntrarApi(a.email)).toEqual({status: 400, codigo: 'invalid_credentials'});
+
+    // a outra conta não foi tocada
+    expect((await fichaDe(b.email))[0]).toMatchObject({nome: 'Bia Costa', email: b.email});
+    expect((await meusAgendamentos(b.token)).map((x) => x.status)).toEqual(['confirmado']);
+    expect((await tentarEntrarApi(b.email)).status).toBe(200);
+  });
+
+  test('"Cancelar" fecha o aviso, devolve o foco ao botão e não mexe na conta', async ({page}) => {
+    const conta = await contaComAgendamento('gel', true);
+    let chamou = false;
+    await page.route('**/functions/v1/excluir-conta', (r) => {
+      chamou = true;
+      return r.continue();
+    });
+    await abrir(page, conta.email);
+    const s = secao(page);
+    await s.getByRole('button', {name: 'Excluir minha conta'}).click();
+    await s.getByRole('button', {name: 'Cancelar'}).click();
+
+    await expect(s.getByRole('alert')).toHaveCount(0);
+    await expect(s.getByRole('button', {name: 'Excluir minha conta'})).toBeFocused();
+    await expect(page.getByText(`Você entrou como ${conta.email}`)).toBeVisible();
+    expect(chamou).toBe(false);
+    expect((await fichaDe(conta.email))[0]).toMatchObject({email: conta.email});
+    expect((await meusAgendamentos(conta.token)).map((x) => x.status)).toEqual(['confirmado']);
+    expect((await tentarEntrarApi(conta.email)).status).toBe(200);
+  });
+
+  test('token inválido ou ausente: a função responde 401 e nada muda', async () => {
+    const conta = await contaComAgendamento('gel', true);
+    const chave = process.env.NUXT_PUBLIC_SUPABASE_ANON_KEY!;
+    const respostas = await Promise.all([
+      fetch(FUNCAO, {method: 'POST', headers: {Authorization: 'Bearer token-falso', apikey: chave}}),
+      fetch(FUNCAO, {method: 'POST', headers: {apikey: chave}}),
+      // a chave anon é um JWT válido, mas não é de uma pessoa: getUser a recusa
+      fetch(FUNCAO, {method: 'POST', headers: {Authorization: `Bearer ${chave}`, apikey: chave}}),
+    ]);
+    expect(respostas.map((r) => r.status)).toEqual([401, 401, 401]);
+    expect(await respostas[0]!.json()).toEqual({ok: false});
+
+    expect((await fetch(FUNCAO, {method: 'GET', headers: {apikey: chave}})).status).toBe(405);
+    const opcoes = await fetch(FUNCAO, {method: 'OPTIONS'});
+    expect(opcoes.status).toBe(204);
+    expect(opcoes.headers.get('access-control-allow-origin')).toBe('*');
+
+    expect((await fichaDe(conta.email))[0]).toMatchObject({email: conta.email});
+    expect((await meusAgendamentos(conta.token)).map((x) => x.status)).toEqual(['confirmado']);
+    expect((await tentarEntrarApi(conta.email)).status).toBe(200);
+  });
+
+  test('erro do servidor ou da rede mostra a mensagem, mantém a sessão e o botão volta a funcionar; clique duplo manda um pedido só', async ({
+    page,
+  }) => {
+    const conta = await contaComAgendamento('gel', true);
+    await abrir(page, conta.email);
+    const s = secao(page);
+    await s.getByRole('button', {name: 'Excluir minha conta'}).click();
+    const confirmar = s.getByRole('button', {name: 'Sim, excluir minha conta'});
+
+    let pedidos = 0;
+    let liberar!: () => void;
+    const segura = new Promise<void>((ok) => (liberar = ok));
+    await page.route('**/functions/v1/excluir-conta', async (r) => {
+      pedidos++;
+      await segura;
+      await r.fulfill({status: 500, contentType: 'application/json', body: '{"ok":false}'});
+    });
+    await confirmar.dblclick();
+    await expect(confirmar).toHaveAttribute('aria-busy', 'true');
+    liberar();
+    await expect(
+      s.getByText('Não foi possível excluir sua conta agora. Tente de novo em instantes.'),
+    ).toBeVisible();
+    expect(pedidos).toBe(1);
+    await expect(confirmar).toHaveAttribute('aria-busy', 'false');
+    await expect(page.getByText(`Você entrou como ${conta.email}`)).toBeVisible();
+
+    await page.unroute('**/functions/v1/excluir-conta');
+    await page.route('**/functions/v1/excluir-conta', (r) => r.abort());
+    await confirmar.click();
+    await expect(
+      s.getByText('Sem conexão com o servidor. Verifique a internet e tente de novo.'),
+    ).toBeVisible();
+    await expect(page.getByText('Conta excluída.')).toHaveCount(0);
+    await expect(page.getByText(`Você entrou como ${conta.email}`)).toBeVisible();
+    expect((await tentarEntrarApi(conta.email)).status).toBe(200);
   });
 });

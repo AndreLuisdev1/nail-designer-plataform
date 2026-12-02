@@ -16,6 +16,7 @@ const MENSAGENS: Record<string, string> = {
   HORARIO_INDISPONIVEL: 'Esse horário acabou de ser ocupado. Escolha outro.',
   NOME_INVALIDO: 'Digite seu nome, com pelo menos 2 letras.',
   CELULAR_INVALIDO: 'Digite o celular com DDD, por exemplo 11 91234-5678.',
+  EXCLUSAO_FALHOU: 'Não foi possível excluir sua conta agora. Tente de novo em instantes.',
 };
 
 // PostgREST recusa o token vencido (301) ou fora do padrão (303) antes de chegar às funções do banco; o Auth fala

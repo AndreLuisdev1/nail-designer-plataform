@@ -268,7 +268,6 @@ onMounted(carregar);
           >
         </div>
       </div>
-      <!-- A exclusão da conta entra aqui (tarefa 12). -->
     </div>
   </section>
 </template>

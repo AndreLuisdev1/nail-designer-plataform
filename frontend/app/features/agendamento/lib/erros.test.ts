@@ -74,6 +74,11 @@ describe('traduzirErro', () => {
     [banco('NOME_INVALIDO'), 'NOME_INVALIDO', 'Digite seu nome, com pelo menos 2 letras.'],
     [banco('CELULAR_INVALIDO'), 'CELULAR_INVALIDO', 'Digite o celular com DDD, por exemplo 11 91234-5678.'],
     [
+      Object.assign(new Error('EXCLUSAO_FALHOU'), {code: 'EXCLUSAO_FALHOU'}),
+      'EXCLUSAO_FALHOU',
+      'Não foi possível excluir sua conta agora. Tente de novo em instantes.',
+    ],
+    [
       new TypeError('Failed to fetch'),
       'REDE',
       'Sem conexão com o servidor. Verifique a internet e tente de novo.',

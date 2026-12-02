@@ -1,4 +1,5 @@
 import {expect, type Page} from '@playwright/test';
+import pg from 'pg';
 
 export const SENHA = 'senha-de-teste-123';
 
@@ -50,6 +51,17 @@ async function api(caminho: string, corpo?: unknown, token?: string) {
   return {status: r.status, json: await r.json().catch(() => null)};
 }
 
+/** Consulta direto no banco local (o que a API não mostra: conta apagada, ficha anonimizada). */
+export async function consultar<T extends pg.QueryResultRow>(sql: string, params: unknown[] = []) {
+  const db = new pg.Client({connectionString: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'});
+  await db.connect();
+  try {
+    return (await db.query<T>(sql, params)).rows;
+  } finally {
+    await db.end();
+  }
+}
+
 export type Livre = {data: string; hora: string; inicio: string};
 
 /** Horários livres de um serviço, do mais cedo ao mais tarde: o primeiro é o que a tela mostra de início. */
@@ -68,6 +80,12 @@ export async function criarContaApi() {
     data: {nome: 'Bia Costa', celular: '12996579458', aceite_termos: true},
   });
   return {email, token: r.json.access_token as string};
+}
+
+/** Entrada por senha direto no Auth: o status e o código de erro dizem se a conta ainda existe. */
+export async function tentarEntrarApi(email: string, senha = SENHA) {
+  const r = await api('/auth/v1/token?grant_type=password', {email, password: senha});
+  return {status: r.status, codigo: r.json?.error_code as string | undefined};
 }
 
 export async function entrarApi(email: string) {

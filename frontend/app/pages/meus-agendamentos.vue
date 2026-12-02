@@ -10,12 +10,17 @@ const {usuario} = useSessao();
 // Só na memória da página; sair (ou a sessão expirar) leva embora o que foi digitado.
 const dados = reactive<Dados>({nome: '', email: '', celular: '', aceite: false});
 const aviso = ref('');
+const excluida = ref(false);
 
 watch(usuario, (u) => {
   if (u) return;
   Object.assign(dados, {nome: '', email: '', celular: '', aceite: false});
 });
 
+const entrou = () => {
+  aviso.value = '';
+  excluida.value = false;
+};
 const expirou = () => (aviso.value = traduzirErro({message: 'NAO_AUTENTICADA'}).mensagem);
 </script>
 
@@ -26,14 +31,17 @@ const expirou = () => (aviso.value = traduzirErro({message: 'NAO_AUTENTICADA'}).
       <p class="text-muted-foreground">Veja os horários que você marcou.</p>
     </div>
     <ClientOnly>
-      <MeusAgendamentos v-if="usuario" @expirou="expirou" />
+      <MeusAgendamentos v-if="usuario" @expirou="expirou" @excluida="excluida = true" />
       <Card v-else class="py-0">
         <div class="flex flex-col gap-5 p-4 md:p-6">
           <h2>Entrar</h2>
           <Alert v-if="aviso" variant="warning" class="entrada">
             <AlertDescription>{{ aviso }}</AlertDescription>
           </Alert>
-          <FormularioConta v-model:dados="dados" @entrou="aviso = ''" />
+          <Alert v-if="excluida" variant="success" role="status" class="entrada">
+            <AlertDescription>Conta excluída.</AlertDescription>
+          </Alert>
+          <FormularioConta v-model:dados="dados" @entrou="entrou" />
         </div>
       </Card>
       <template #fallback><Skeleton class="h-96" /></template>
