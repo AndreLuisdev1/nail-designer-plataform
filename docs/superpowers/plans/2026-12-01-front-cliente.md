@@ -51,7 +51,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 1: Auth local sem confirmação de e-mail e prova do cadastro por senha
+### Task 1: Auth local sem confirmação de e-mail e prova do cadastro por senha
 
 **Arquivos:**
 - Modificar: `supabase/config.jsonc` (`auth.email.enable_confirmations` → `false`; `auth.minimum_password_length` → `8`; `auth.rate_limit.sign_in_sign_ups` → `200`, só para o local)
@@ -74,7 +74,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 2: Cliente Supabase, variáveis de ambiente e CSP
+### Task 2: Cliente Supabase, variáveis de ambiente e CSP
 
 **Arquivos:**
 - Modificar: `frontend/package.json` (dependência `@supabase/supabase-js`; script `generate` → `nuxt generate && node scripts/aplicar-csp.mjs`; script `db:env` → `node scripts/db-env.mjs`)
@@ -105,7 +105,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 3: Serviços lidos do banco e e2e com o banco local
+### Task 3: Serviços lidos do banco e e2e com o banco local
 
 **Arquivos:**
 - Criar: `frontend/app/features/agendamento/lib/servicos.ts`, `frontend/app/composables/useServicos.ts`
@@ -117,6 +117,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 - Produz: `type LinhaServico = {id: string; slug: string; nome: string; nome_curto: string; descricao: string; duracao_min: number; preco_centavos: number; categorias_servico: {nome: string} | null}`.
 - Produz: `mapearServico(l: LinhaServico): Servico`, `buscarPorSlug(lista: Servico[], slug: string | null | undefined): Servico | undefined`.
 - Produz: `useServicos(): {servicos: Ref<Servico[] | null>; erro: Ref<boolean>; carregar(): Promise<void>}` (estado compartilhado via `useState`, carrega no `onMounted` uma vez por visita; `null` = ainda carregando).
+- **Identidade do serviço no assistente:** o `servicoId` do `Agendamento.vue` e o `servicoId` do seletor de `ProximosHorarios.vue` guardam o **slug** (`Servico.slug`), e o serviço escolhido é achado com `buscarPorSlug`. O uuid (`Servico.id`) só é usado nas chamadas ao banco (`useHorarios` na tarefa 4, `criar_agendamento` na tarefa 8). Assim `?servico=gel` e o `lerParametros` ainda estático continuam valendo até a tarefa 4.
 
 - [ ] **Passo 1: Testes de `servicos.test.ts` (falhando):** `mapearServico` converte `nome_curto`→`nomeCurto`, `duracao_min`→`duracaoMin`, `preco_centavos`→`preco` e `categorias_servico.nome`→`categoria`; categoria ausente vira `''`. `buscarPorSlug` acha `'gel'`, devolve `undefined` para `'nao-existe'`, `null` e `undefined`.
 - [ ] **Passo 2: Implementar `servicos.ts`** e **`useServicos`**: `supabase.from('servicos').select('id,slug,nome,nome_curto,descricao,duracao_min,preco_centavos,categorias_servico(nome)').eq('ativo', true).order('ordem')`. Erro de rede ou de resposta: `erro = true`, `servicos` continua `null`.
@@ -128,7 +129,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 4: Horários lidos do banco
+### Task 4: Horários lidos do banco
 
 **Arquivos:**
 - Criar: `frontend/app/features/agendamento/lib/horarios.ts`, `frontend/app/composables/useHorarios.ts`
@@ -139,7 +140,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 - Produz: `type Horario = {data: string; hora: string; inicio: string}`.
 - Produz: `agruparPorDia(h: Horario[]): Map<string, string[]>` (dias em ordem cronológica, horas em ordem).
 - Produz: `useHorarios(servicoId: Ref<string | null>): {horarios: Ref<Horario[] | null>; erro: Ref<boolean>; recarregar(): Promise<void>}`. Chama `rpc('horarios_disponiveis', {p_servico_id})` sem `p_de`/`p_ate`. Respostas fora de ordem são descartadas (vale a da última chamada).
-- Produz: `type Pedido = {slug: string | null; data: string | null; hora: string | null}` e `resolverInicial(p: Pedido, servicos: Servico[], horarios: Horario[] | null): Inicial` (mantém `Inicial = {passo, servicoId, data, hora}`).
+- Produz: `type Pedido = {slug: string | null; data: string | null; hora: string | null}` e `resolverInicial(p: Pedido, servicos: Servico[], horarios: Horario[] | null): Inicial` (mantém `Inicial = {passo, servicoId, data, hora}`; `Inicial.servicoId` continua sendo o **slug**). Os horários só podem ser buscados depois de achar o serviço pelo slug: primeiro `useServicos`, depois `useHorarios(servico.id)`.
 
 - [ ] **Passo 1: Testes de `horarios.test.ts`:** `agruparPorDia` agrupa e ordena; lista vazia devolve mapa vazio; `data` vem como `'2026-12-02'` e não sofre deslocamento de fuso.
 - [ ] **Passo 2: Testes de `parametros.test.ts` para `resolverInicial`:** slug inexistente → `{passo: 0, servicoId: '', data: null, hora: ''}`; slug válido sem data → passo 1; data sem horário livre → passo 1 sem data; data e hora livres → passo 2 com os dois; hora que não está livre → passo 1 com a data; todos os valores vindos da URL com lixo (`'<script>'`, texto longo) são ignorados.
@@ -152,7 +153,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 5: Expediente do banco e remoção do que era de exemplo
+### Task 5: Expediente do banco e remoção do que era de exemplo
 
 **Arquivos:**
 - Criar: `frontend/app/features/agendamento/lib/expediente.ts`, `frontend/app/composables/useExpediente.ts`
@@ -172,7 +173,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 6: Mensagens de erro, validação e sessão
+### Task 6: Mensagens de erro, validação e sessão
 
 **Arquivos:**
 - Criar: `frontend/app/features/agendamento/lib/erros.ts`, `frontend/app/composables/useSessao.ts`
@@ -182,17 +183,17 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 **Interfaces:**
 - Produz: `traduzirErro(e: unknown): {codigo: string; mensagem: string}`. Reconhece erro do Auth (`code`/`error_code`: `invalid_credentials`, `user_already_exists`, `weak_password`, `over_request_rate_limit`, e status 429), erro das funções do banco (`message` igual a `NAO_AUTENTICADA`, `DADOS_INCOMPLETOS`, `ACEITE_PENDENTE`, `SERVICO_INDISPONIVEL`, `LIMITE_AGENDAMENTOS`, `HORARIO_INDISPONIVEL`, `NOME_INVALIDO`, `CELULAR_INVALIDO`) e falha de rede (`TypeError`, "Failed to fetch"). Desconhecido: usa `details` do banco se houver, senão "Algo deu errado. Tente de novo."
 - Produz: `normalizarEmail(s: string): string` (`trim` + minúsculas).
-- Modifica: `Dados` ganha `senha: string`; `validarDados` valida `senha` (8 a 72); novo `validarEntrada(d: {email: string; senha: string}): Partial<Record<'email' | 'senha', string>>`.
-- Produz: `useSessao(): {usuario: Ref<{email: string} | null>; cadastrar(d: Dados, promocoes: boolean): Promise<void>; entrar(email: string, senha: string): Promise<void>; sair(): Promise<void>}`. `cadastrar` chama `auth.signUp` com `options.data = {nome, celular, aceite_termos: true, aceite_promocoes}`; se não vier sessão, lança erro "Cadastro indisponível no momento." (sinal de confirmação ligada). `entrar` chama `signInWithPassword` e depois `rpc('aceitar_termos_vigentes')`. `usuario` acompanha `onAuthStateChange`.
+- Produz (sem mudar `Dados` nem `validarDados`, para o formulário atual continuar funcionando até a tarefa 7): `validarSenha(s: string): string | undefined` (mensagem se fora de 8 a 72 caracteres) e `validarEntrada(d: {email: string; senha: string}): Partial<Record<'email' | 'senha', string>>` (e-mail válido, senha preenchida). O formulário novo (tarefa 7) combina `validarDados` e `validarSenha`.
+- Produz: `useSessao(): {usuario: Ref<{email: string} | null>; cadastrar(d: Dados & {senha: string}, promocoes: boolean): Promise<void>; entrar(email: string, senha: string): Promise<void>; sair(): Promise<void>}`. `cadastrar` chama `auth.signUp` com `options.data = {nome, celular, aceite_termos: true, aceite_promocoes}`; se não vier sessão, lança erro "Cadastro indisponível no momento." (sinal de confirmação ligada). `entrar` chama `signInWithPassword` e depois `rpc('aceitar_termos_vigentes')`. `usuario` acompanha `onAuthStateChange`.
 
 - [ ] **Passo 1: Testes de `erros.test.ts`:** uma asserção por código acima, com a mensagem em português exata (as do bloco "Restrições globais" para login e e-mail repetido; `HORARIO_INDISPONIVEL` → "Esse horário acabou de ser ocupado. Escolha outro."; `LIMITE_AGENDAMENTOS` → "Você já tem o máximo de horários futuros. Fale com a Rachel para marcar mais."; `NAO_AUTENTICADA` → "Sua sessão expirou. Entre de novo."; rede → "Sem conexão com o servidor. Verifique a internet e tente de novo."; `DADOS_INCOMPLETOS` → "Faltam seu nome ou celular. Complete em “Meus dados”."), mais o caso desconhecido com e sem `details`.
-- [ ] **Passo 2: Testes de `validacao.test.ts`:** senha de 7 e de 73 caracteres recusadas, de 8 aceita; `normalizarEmail('  Ana@Exemplo.COM ')` → `'ana@exemplo.com'`; `validarEntrada` recusa e-mail inválido e senha vazia.
+- [ ] **Passo 2: Testes de `validacao.test.ts`:** `validarSenha` recusa 7 e 73 caracteres e aceita 8 e 72; `normalizarEmail('  Ana@Exemplo.COM ')` → `'ana@exemplo.com'`; `validarEntrada` recusa e-mail inválido e senha vazia.
 - [ ] **Passo 3: Rodar e ver falhar; implementar `erros.ts`, as mudanças de `validacao.ts` e `useSessao.ts`; rodar e ver passar.** (`useSessao` não tem teste unitário: é coberto pelos e2e das tarefas 7 e 8.)
 - [ ] **Passo 4: Commit.**
 
 ---
 
-### Tarefa 7: Etapa "Seus dados" com cadastro e entrada
+### Task 7: Etapa "Seus dados" com cadastro e entrada
 
 **Arquivos:**
 - Criar: `frontend/app/features/conta/FormularioConta.vue`
@@ -213,7 +214,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 8: Confirmar de verdade e tela "Pronto"
+### Task 8: Confirmar de verdade e tela "Pronto"
 
 **Arquivos:**
 - Modificar: `frontend/app/features/agendamento/Agendamento.vue` (`confirmar`, tela de conclusão, etapa de revisão), `frontend/app/pages/agendar.vue`
@@ -230,7 +231,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 9: Textos legais e rodapé
+### Task 9: Textos legais e rodapé
 
 **Arquivos:**
 - Modificar: `frontend/app/components/layout/SiteFooter.vue`, `frontend/app/pages/privacidade.vue`, `frontend/app/pages/termos.vue`
@@ -242,7 +243,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 10: `/meus-agendamentos`: entrada e lista
+### Task 10: `/meus-agendamentos`: entrada e lista
 
 **Arquivos:**
 - Criar: `frontend/app/pages/meus-agendamentos.vue`, `frontend/app/features/conta/MeusAgendamentos.vue`, `frontend/app/features/conta/lib/agendamentos.ts`
@@ -260,7 +261,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 11: Meus dados: editar, promoções, senha e baixar
+### Task 11: Meus dados: editar, promoções, senha e baixar
 
 **Arquivos:**
 - Criar: `frontend/app/features/conta/MeusDados.vue`
@@ -278,7 +279,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 12: Excluir a conta (Edge Function e tela)
+### Task 12: Excluir a conta (Edge Function e tela)
 
 **Arquivos:**
 - Criar: `supabase/functions/excluir-conta/handler.ts`, `supabase/functions/excluir-conta/index.ts`, `frontend/app/features/conta/ExcluirConta.vue`
@@ -298,7 +299,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 13: Backup gratuito e rotina que mantém o projeto ativo
+### Task 13: Backup gratuito e rotina que mantém o projeto ativo
 
 **Arquivos:**
 - Criar: `.github/workflows/backup.yml`, `supabase/backup/restaurar-teste.mjs`
@@ -316,7 +317,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 14: Roteiro para o dono criar o projeto real e documentação final
+### Task 14: Roteiro para o dono criar o projeto real e documentação final
 
 **Arquivos:**
 - Criar: `docs/ops/projeto-supabase.md`
@@ -329,7 +330,7 @@ Entradas e condições que a spec implica e nenhuma tarefa exercita por si só; 
 
 ---
 
-### Tarefa 15: Revisões de fechamento da fase
+### Task 15: Revisões de fechamento da fase
 
 **Arquivos:** os que as revisões apontarem.
 

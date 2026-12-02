@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "nuxt dev",
-    "generate": "nuxt generate",
+    "generate": "nuxt generate && node --env-file-if-exists=.env scripts/aplicar-csp.mjs",
     "build": "nuxt build",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
@@ -17,14 +17,17 @@
     "check:tokens": "node scripts/check-tokens.mjs",
     "test:e2e": "playwright test",
     "db:start": "supabase --workdir .. start",
+    "db:env": "node scripts/db-env.mjs",
     "db:reset": "node scripts/db-test.mjs --reset --seed",
     "db:reset:vazio": "node scripts/db-test.mjs --reset",
     "db:test": "node scripts/db-test.mjs",
-    "db:concorrencia": "node ../supabase/tests/concorrencia/concorrencia.mjs"
+    "db:concorrencia": "node ../supabase/tests/concorrencia/concorrencia.mjs",
+    "db:cadastro": "node ../supabase/tests/auth/cadastro-senha.mjs"
   },
   "dependencies": {
     "@internationalized/date": "^3.12.4",
     "@lucide/vue": "^1.83.0",
+    "@supabase/supabase-js": "^2.120.0",
     "@vueuse/core": "^15.1.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
@@ -49,5 +52,8 @@
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
     "vue-tsc": "^3.3.14"
+  },
+  "overrides": {
+    "tar": "^8.0.4"
   }
 }

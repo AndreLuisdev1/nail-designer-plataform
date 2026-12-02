@@ -34,6 +34,13 @@ jobs:
       - run: npm run check:contrast
       - run: npm run check:tokens
       - run: npx playwright install --with-deps chromium
+      # Os e2e leem o banco local: sobe só o necessário (Postgres, Auth, PostgREST e a porta de entrada) com os dados de exemplo.
+      - name: Subir o Supabase local para os e2e
+        run: |
+          npm run db:start -- -x storage-api,imgproxy,mailpit,studio,postgres-meta,logflare,vector,supavisor,edge-runtime
+          npm run db:reset
+          npm run db:env
+          npm run db:cadastro
       # O test:e2e roda o nuxt generate (build estático) antes de abrir o navegador.
       - name: Build e testes no navegador (inclui acessibilidade com axe)
         run: npm run test:e2e
