@@ -12,16 +12,15 @@ Dentro de `frontend/`:
 npm test
 ```
 
-São 108 testes de unidade em 14 arquivos, todos em `vitest`:
+São 132 testes de unidade em 13 arquivos, todos em `vitest`:
 
 | Arquivo | Testes |
 |---|---|
 | `app/features/agendamento/lib/agenda.test.ts` | 3 |
 | `app/features/agendamento/lib/erros.test.ts` | 25 |
-| `app/features/agendamento/lib/expediente.test.ts` | 3 |
 | `app/features/agendamento/lib/horarios.test.ts` | 3 |
 | `app/features/agendamento/lib/parametros.test.ts` | 6 |
-| `app/features/agendamento/lib/servicos.test.ts` | 4 |
+| `app/features/agendamento/lib/servicos.test.ts` | 5 |
 | `app/features/agendamento/lib/validacao.test.ts` | 13 |
 | `app/features/conta/lib/agendamentos.test.ts` | 19 |
 | `app/lib/utils.test.ts` | 2 |
@@ -38,14 +37,6 @@ Formatação
 - Preço: mostra "R$ 180" sem centavos, "R$ 162,50" com centavos e "R$ 1.234,56" com milhar.
 - Duração: 150 minutos vira "2 h 30", 60 vira "1 h", 45 vira "45 min".
 - Data curta: "2026-12-01" vira "ter, 01/12".
-
-## expediente.test.ts (3 testes)
-
-`faixasPorDia` agrupa as linhas da tabela `expediente` por dia da semana (0 = domingo).
-
-- A hora do banco (`09:00:00`) vira `09:00`.
-- Duas faixas no mesmo dia saem em ordem, mesmo chegando fora dela.
-- Dia sem linha não aparece (a página de contato mostra "Fechado").
 
 ## parametros.test.ts (6 testes)
 
@@ -296,7 +287,8 @@ Além dos três casos abaixo, quatro testes cobrem os horários: falha de rede n
 
 - Serviços com a rede falhando: com a rota `**/rest/v1/servicos*` abortada, `/servicos` mostra "Tentar de novo" (sem esqueleto eterno); depois de liberar a rota e clicar, aparecem as categorias e os serviços. O `supabase-js` repete a leitura que falha na rede, então o erro leva alguns segundos para aparecer.
 - Serviços vazios (`[]` em `**/rest/v1/servicos*`): início, `/servicos` e `/agendar` mostram "Nenhum serviço disponível no momento." com o link do WhatsApp e nenhum esqueleto.
-- Expediente com a rede falhando: `/contato` mostra "Tentar de novo" (sem esqueleto); depois de tentar, aparecem as faixas do seed e "Fechado" em domingo e segunda.
+- Contato: sem cartão de horários fixos, com o link "Ver horários livres" para `/agendar`.
+- Duração escondida (`mostrar_duracao = false`): `/servicos`, início, resumo e "Pronto" não mostram a duração do serviço; outro serviço continua mostrando.
 
 ## servidor.test.ts (5 testes)
 

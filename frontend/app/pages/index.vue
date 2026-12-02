@@ -53,7 +53,7 @@ const passos = [
                   <ItemDescription class="line-clamp-2">{{ s.descricao }}</ItemDescription>
                 </ItemContent>
                 <ItemActions class="self-start">
-                  <PrecoDuracao :preco="s.preco" :duracao-min="s.duracaoMin" />
+                  <PrecoDuracao :preco="s.preco" :duracao-min="s.duracaoMin" :mostrar-duracao="s.mostrarDuracao" />
                 </ItemActions>
               </NuxtLink>
             </Item>

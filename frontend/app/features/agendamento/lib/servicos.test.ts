@@ -8,6 +8,7 @@ const linha: LinhaServico = {
   nome_curto: 'Gel',
   descricao: 'Aplicado sobre a unha natural.',
   duracao_min: 150,
+  mostrar_duracao: true,
   preco_centavos: 18000,
   categorias_servico: {nome: 'Alongamento'},
 };
@@ -21,9 +22,13 @@ describe('mapearServico', () => {
       nomeCurto: 'Gel',
       descricao: 'Aplicado sobre a unha natural.',
       duracaoMin: 150,
+      mostrarDuracao: true,
       preco: 18000,
       categoria: 'Alongamento',
     });
+  });
+  it('mostrar_duracao falso vira mostrarDuracao falso', () => {
+    expect(mapearServico({...linha, mostrar_duracao: false}).mostrarDuracao).toBe(false);
   });
   it('categoria ausente vira texto vazio', () => {
     expect(mapearServico({...linha, categorias_servico: null}).categoria).toBe('');

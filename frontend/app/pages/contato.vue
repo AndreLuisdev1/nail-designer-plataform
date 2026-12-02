@@ -1,19 +1,9 @@
 <script setup lang="ts">
 import {ExternalLink} from '@lucide/vue';
-import {faixasPorDia} from '@/features/agendamento/lib/expediente';
 import {linkTelefone, linkWhatsApp, marca} from '@/data/marca';
 
-useSeoMeta({title: 'Contato', description: 'Endereço, horários de atendimento e como falar com a Rachel.'});
+useSeoMeta({title: 'Contato', description: 'Endereço e como falar com a Rachel.'});
 
-const nomesDias = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-const {expediente, erro, carregar} = useExpediente();
-const horarios = computed(() => {
-  const dias = faixasPorDia(expediente.value ?? []);
-  return nomesDias.map((nome, i) => ({
-    nome,
-    faixas: (dias[i] ?? []).map((j) => `${j.inicio} às ${j.fim}`).join(' e ') || 'Fechado',
-  }));
-});
 const {endereco} = marca;
 </script>
 
@@ -85,24 +75,8 @@ const {endereco} = marca;
 
       <Card class="h-full px-6">
         <div class="flex flex-col gap-4">
-          <h2>Horários de atendimento</h2>
-          <ErroServicos v-if="erro" assunto="os horários de atendimento" @tentar="carregar" />
-          <div v-else-if="!expediente" aria-busy="true">
-            <span class="sr-only">Carregando…</span>
-            <Skeleton class="h-64" />
-          </div>
-          <ul v-else class="flex flex-col">
-            <li
-              v-for="h in horarios"
-              :key="h.nome"
-              class="flex flex-wrap items-center justify-between gap-x-4 py-2"
-            >
-              <span>{{ h.nome }}</span>
-              <span :class="['tabular-nums', h.faixas === 'Fechado' && 'text-muted-foreground']">
-                {{ h.faixas }}
-              </span>
-            </li>
-          </ul>
+          <h2>Horários</h2>
+          <p>Os horários mudam a cada semana. Veja os que estão livres e marque online.</p>
           <div>
             <Button size="lg" as-child><NuxtLink to="/agendar">Ver horários livres</NuxtLink></Button>
           </div>

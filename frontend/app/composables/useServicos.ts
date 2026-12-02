@@ -1,6 +1,6 @@
 import {mapearServico, type LinhaServico, type Servico} from '@/features/agendamento/lib/servicos';
 
-const COLUNAS = 'id,slug,nome,nome_curto,descricao,duracao_min,preco_centavos,categorias_servico(nome)';
+const COLUNAS = 'id,slug,nome,nome_curto,descricao,duracao_min,mostrar_duracao,preco_centavos,categorias_servico(nome)';
 let pendente: Promise<void> | null = null;
 
 /** Serviços ativos lidos do banco no navegador (nada vem do build). `null` = ainda carregando. */

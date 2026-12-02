@@ -1,5 +1,5 @@
 import {expect, test} from '@playwright/test';
-import {esperarAnimacoes} from './ajudantes';
+import {cadastrarNaEtapa, consultar, esperarAnimacoes, irParaOsDados} from './ajudantes';
 
 test('serviços: falha de rede mostra "Tentar de novo" e, ao tentar, mostra os serviços', async ({page}) => {
   const rota = '**/rest/v1/servicos*';
@@ -125,20 +125,42 @@ test('serviços: lista vazia mostra o aviso com o WhatsApp, sem esqueleto, nas t
   await expect(page.getByText('Nenhum serviço disponível no momento.')).toHaveCount(2); // chooser e lista da página inicial
 });
 
-test('contato: falha de rede no expediente mostra "Tentar de novo" e, ao tentar, mostra os horários', async ({
+test('contato: sem cartão de horários fixos e com o link para os horários livres', async ({page}) => {
+  await page.goto('/contato');
+  await expect(page.getByRole('heading', {name: 'Horários de atendimento'})).toHaveCount(0);
+  await expect(page.getByText('Fechado')).toHaveCount(0);
+  await page.getByRole('link', {name: 'Ver horários livres'}).click();
+  await expect(page).toHaveURL(/\/agendar/);
+});
+
+test('duração escondida: some em /servicos, no assistente, no resumo e na página inicial; o outro serviço continua', async ({
   page,
 }) => {
-  const rota = '**/rest/v1/expediente*';
-  await page.route(rota, (r) => r.abort());
-  await page.goto('/contato');
-  const tentar = page.getByRole('button', {name: 'Tentar de novo'});
-  await expect(tentar).toBeVisible({timeout: 20_000});
-  await expect(page.locator('[data-slot=skeleton]')).toHaveCount(0);
+  await consultar("update public.servicos set mostrar_duracao = false where slug = 'gel'");
+  try {
+    await page.goto('/servicos');
+    await expect(page.getByText('Alongamento em gel')).toBeVisible();
+    await expect(page.getByText('3 h', {exact: true})).toBeVisible(); // fibra
+    await expect(page.getByText('2 h 30')).toHaveCount(0);
 
-  await page.unroute(rota);
-  await tentar.click();
-  await expect(page.getByText('09:00 às 12:00 e 13:00 às 19:00').first()).toBeVisible();
-  await expect(page.getByText('Fechado')).toHaveCount(2); // domingo e segunda
+    await page.goto('/');
+    await expect(page.getByText('Alongamento em gel', {exact: true})).toBeVisible();
+    await expect(page.getByText('2 h 30')).toHaveCount(0);
+
+    await irParaOsDados(page, 'gel');
+    await cadastrarNaEtapa(page);
+    await expect(page.getByText('Serviço', {exact: true})).toBeVisible();
+    await expect(page.getByText('Duração', {exact: true})).toHaveCount(0);
+    await expect(page.getByText('2 h 30')).toHaveCount(0);
+    await page.getByRole('button', {name: 'Confirmar agendamento'}).click();
+    await expect(page.getByRole('heading', {name: /^Pronto/})).toBeVisible();
+    await expect(page.getByText('2 h 30')).toHaveCount(0);
+
+    await page.goto('/agendar');
+    await expect(page.getByText('3 h', {exact: true})).toBeVisible();
+  } finally {
+    await consultar("update public.servicos set mostrar_duracao = true where slug = 'gel'");
+  }
 });
 
 test('leitura pendurada: o esqueleto diz "Carregando…" e em poucos segundos vira "Tentar de novo"', async ({
