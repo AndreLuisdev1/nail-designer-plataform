@@ -1,6 +1,8 @@
 # Guia dos testes
 
-Registro do que cada teste garante. Há testes de unidade (testam uma função isolada) em `frontend/app/features/agendamento/lib/` (26), do `cn` em `frontend/app/lib/` (2), do servidor dos e2e (5) e de regras do código-fonte em `frontend/tests/` (movimento e classes do Tailwind, 7), mais os testes no navegador, no fim deste arquivo.
+Registro do que cada teste garante. Os testes de unidade (testam uma função isolada, sem navegador e sem banco) rodam com `npm test`; os testes no navegador (Playwright) e os do banco (pgTAP) têm seções próprias mais abaixo.
+
+As contagens deste arquivo foram feitas lendo os arquivos de teste em 01/12/2026 (cada `it`, mais uma linha por item de `it.each`; cada `test`, mais um por item dos laços que geram testes). Não são a saída de uma execução. Se um número destoar do que o `npm test` mostra, vale o `npm test`.
 
 ## Como rodar
 
@@ -9,6 +11,25 @@ Dentro de `frontend/`:
 ```
 npm test
 ```
+
+São 108 testes de unidade em 14 arquivos, todos em `vitest`:
+
+| Arquivo | Testes |
+|---|---|
+| `app/features/agendamento/lib/agenda.test.ts` | 3 |
+| `app/features/agendamento/lib/erros.test.ts` | 25 |
+| `app/features/agendamento/lib/expediente.test.ts` | 3 |
+| `app/features/agendamento/lib/horarios.test.ts` | 3 |
+| `app/features/agendamento/lib/parametros.test.ts` | 6 |
+| `app/features/agendamento/lib/servicos.test.ts` | 4 |
+| `app/features/agendamento/lib/validacao.test.ts` | 13 |
+| `app/features/conta/lib/agendamentos.test.ts` | 19 |
+| `app/lib/utils.test.ts` | 2 |
+| `tests/classes.test.ts` | 3 |
+| `tests/csp.test.ts` | 6 |
+| `tests/e2e/servidor.test.ts` | 5 |
+| `tests/excluir-conta.test.ts` | 12 |
+| `tests/movimento.test.ts` | 4 |
 
 ## agenda.test.ts (3 testes)
 
@@ -26,26 +47,60 @@ Formatação
 - Duas faixas no mesmo dia saem em ordem, mesmo chegando fora dela.
 - Dia sem linha não aparece (a página de contato mostra "Fechado").
 
-## parametros.test.ts (4 testes)
+## parametros.test.ts (6 testes)
 
-`lerParametros` lê o endereço da página (`?servico=...&data=...&hora=...`). Qualquer pessoa pode digitar outra coisa ali, então só vale o que a agenda mesma geraria.
+`resolverInicial` decide onde o assistente de agendamento abre, a partir do endereço da página (`?servico=...&data=...&hora=...`). Qualquer pessoa pode digitar outra coisa ali, então só vale o que os serviços e horários lidos do banco confirmam.
 
-- Ignora serviço que não existe (inclusive texto malicioso como `<script>`) e volta ao primeiro passo.
-- Quando a data não é válida, vai para a escolha de horário, sem data.
-- Ignora hora que não está livre e deixa a hora vazia.
-- Quando serviço, dia e hora são válidos, pula direto para o passo dos dados da cliente.
+- Ignora serviço que não existe e volta ao primeiro passo.
+- Com só o serviço, vai para a escolha de horário.
+- Ignora data sem horário livre.
+- Quando serviço, dia e hora estão livres, pula direto para o passo dos dados da cliente.
+- Ignora hora que não está livre, mas guarda o dia.
+- Ignora lixo em qualquer parâmetro (`<script>`, `__proto__`, texto de 5.000 caracteres).
 
-## validacao.test.ts (7 testes)
+## validacao.test.ts (13 testes)
 
-`validarDados` confere os dados da cliente.
+- `validarDados`: aceita dados completos; para cada campo errado devolve uma mensagem que diz como corrigir (nome, e-mail com exemplo, celular com DDD, aceite da política de privacidade); aceita celular com +55 e telefone fixo com DDD.
+- `validarNomeCelular`: aceita nome e celular com DDD; recusa nome de 1 letra e celular sem DDD.
+- `validarSenha`: exige de 8 a 72 caracteres.
+- `normalizarEmail`: tira espaços e põe em minúsculas.
+- `validarEntrada`: aceita e-mail válido com senha preenchida; recusa e-mail inválido e senha vazia.
+- `primeiroNome`: pega a primeira palavra do nome; pula emoji e símbolos no começo; devolve vazio quando não há letra; limita nomes muito longos a 20 caracteres, com reticências.
 
-- Aceita dados completos, sem nenhum erro.
-- Para cada campo errado, devolve uma mensagem que diz como corrigir (nome, e-mail com exemplo, celular com DDD, aceite da política de privacidade).
-- Aceita celular com +55 e telefone fixo com DDD.
-- `primeiroNome` pega a primeira palavra do nome.
-- `primeiroNome` pula emoji e símbolos no começo.
-- `primeiroNome` devolve vazio quando não há letra.
-- `primeiroNome` limita nomes muito longos a 20 caracteres, com reticências.
+## erros.test.ts (25 testes)
+
+`traduzirErro` transforma o erro que chega do Supabase (Auth, banco ou rede) em um código e uma mensagem em português.
+
+- 22 casos de tabela: credenciais erradas, e-mail já cadastrado, senha fraca, limite de tentativas (com o código e só com o status 429), senha igual à atual, sessão expirada (`session_not_found`, `bad_jwt`, `Auth session missing!`, `NAO_AUTENTICADA`, `PGRST301`, `PGRST303`), os erros do banco (`DADOS_INCOMPLETOS`, `ACEITE_PENDENTE`, `SERVICO_INDISPONIVEL`, `LIMITE_AGENDAMENTOS`, `HORARIO_INDISPONIVEL`, `NOME_INVALIDO`, `CELULAR_INVALIDO`), `EXCLUSAO_FALHOU` e falta de conexão (`TypeError` e a mesma mensagem como texto).
+- O erro de cadastro sem sessão lançado por `useSessao` mantém o código `CADASTRO_INDISPONIVEL`.
+- Erro desconhecido usa o `details` do banco quando há e, sem ele, a mensagem genérica.
+
+## horarios.test.ts (3 testes)
+
+`agruparPorDia` organiza a lista de horários que o banco devolve.
+
+- Agrupa por dia e ordena dias e horas.
+- Lista vazia devolve mapa vazio.
+- Mantém a data como veio, sem deslocamento de fuso.
+
+## agendamentos.test.ts (19 testes)
+
+Em `app/features/conta/lib/`, para a página `/meus-agendamentos`.
+
+- `formatarInicio` mostra dia da semana, data e hora em São Paulo, inclusive quando o dia vira no fuso de São Paulo (2 testes).
+- `separar` põe os futuros do mais próximo ao mais distante e os passados do mais recente ao mais antigo; o instante exato do início conta como futuro; futuro `cancelado`, `recusado` ou `reagendado` vai para o histórico; futuro `confirmado` ou `reagendamento_pendente` fica em próximos; lista vazia (1 + 1 + 3 + 2 + 1 = 8 testes).
+- `rotuloStatus` traduz os 7 status e devolve o texto de um status desconhecido como veio (8 testes).
+- `mapearAgendamento` converte os nomes do banco (1 teste).
+
+## csp.test.ts (6 testes)
+
+`aplicarCsp` (`frontend/scripts/aplicar-csp.mjs`) coloca a origem do Supabase no `connect-src` do `_headers`.
+
+- Troca o marcador pela origem; com a URL vazia, o `connect-src` fica só `'self'`.
+- Aceita o ambiente local (`http://127.0.0.1`).
+- Recusa `http` fora do local e esquemas perigosos.
+- Recusa host com caractere que injeta diretiva, coringa ou substituição (`;`, `$&`, `*`, `,`).
+- Só a origem entra (o caminho da URL não).
 
 ## servicos.test.ts (4 testes)
 
@@ -98,7 +153,7 @@ O comando gera o site (`npm run generate`) e o serve em `http://127.0.0.1:3100` 
 Os serviços vêm do banco no navegador, então os e2e precisam do Supabase local no ar, com os dados de exemplo. Antes do primeiro `npm run test:e2e` (Docker ligado), dentro de `frontend/`:
 
 ```
-npm run db:start -- -x storage-api,imgproxy,mailpit,studio,postgres-meta,logflare,vector,supavisor,edge-runtime
+npm run db:start -- -x storage-api,imgproxy,mailpit,studio,postgres-meta,logflare,vector,supavisor
 npm run db:reset
 npm run db:env
 npm run test:e2e
@@ -106,13 +161,28 @@ npm run test:e2e
 
 `db:env` grava `frontend/.env` (fora do git) com a URL e a chave pública do banco local; o Playwright o lê e passa ao `generate`. Sem o banco, as telas de serviço mostram o erro "Tentar de novo" e os testes falham. Os testes rodam um de cada vez (`workers: 1`) porque agendamentos reais ocupam horários do mesmo banco. Se um teste criar agendamentos, `npm run db:reset` devolve o banco ao estado inicial.
 
-No CI, o job `verificar` sobe o mesmo banco (os quatro comandos acima mais `npm run db:cadastro`) antes dos e2e.
+O `edge-runtime` fica ligado de propósito: ele serve a Edge Function `excluir-conta` (`supabase/functions/`) em `<URL>/functions/v1/excluir-conta`, e os e2e de "Excluir conta" chamam essa função de verdade. O `supabase start` já a serve sozinho (não precisa de `supabase functions serve`); a declaração está em `supabase/config.jsonc` (`verify_jwt: false`, porque a função confere o token por conta própria e o preflight do navegador não leva `Authorization`). Mudou o código da função com o banco no ar: o runtime recarrega no próximo pedido.
 
-São 25 testes, 50 execuções (cada teste em celular e desktop; 2 são puladas por projeto), além dos 47 de unidade.
+No CI, o job `verificar` (`.github/workflows/ci.yml`) sobe o mesmo banco com `db:start`, `db:reset` e `db:env`, roda `npm run db:cadastro` e chama a função uma vez com `curl` para aquecê-la (a primeira chamada baixa o `supabase-js` e atrasaria o primeiro e2e de exclusão), e só então roda `npm run test:e2e`.
 
-## site.spec.ts (24 testes)
+Os 5 arquivos `*.spec.ts` somam 72 testes, que o Playwright roda em celular e desktop: 144 execuções, 2 delas puladas (o menu só existe no celular, e o resumo lateral só no desktop). Os testes de `agendar.spec.ts` criam agendamentos de verdade e ocupam horários: o primeiro horário livre é lido na hora, e a suíte inteira roda duas vezes seguidas (cada rodada ocupa umas 30 h da agenda de exemplo). Se os horários acabarem, rode `npm run db:reset` antes dos e2e. Cada rodada também cria dezenas de contas; o limite local de cadastros é de 200 a cada 5 minutos por IP.
 
-Para cada um dos 8 caminhos (`/`, `/servicos`, `/portfolio`, `/agendar`, `/sobre`, `/contato`, `/privacidade`, `/termos`), um teste confere:
+| Arquivo | Testes |
+|---|---|
+| `site.spec.ts` | 28 |
+| `agendar.spec.ts` | 6 |
+| `conta.spec.ts` | 9 |
+| `area.spec.ts` | 22 |
+| `leitura.spec.ts` | 7 |
+
+### Outros comandos de apoio
+
+- `npm run db:cadastro` (`supabase/tests/auth/cadastro-senha.mjs`): 5 casos contra a API do Supabase local, sem navegador: o cadastro por e-mail e senha devolve sessão e e-mail já confirmado, e a conta consegue agendar sem confirmar e-mail (casos 1 e 2); e-mail repetido dá 422 `user_already_exists` (caso 3), senha de 7 caracteres dá 422 `weak_password` (caso 4) e senha errada no login dá 400 `invalid_credentials` (caso 5). Apaga no fim o que criou. Precisa do banco no ar e com o seed. Só roda contra o Supabase local.
+- `npm run db:restaurar-teste`: prova que o backup restaura (ver "Restauração do backup", abaixo). Apaga o banco local e termina com `npm run db:reset`.
+
+## site.spec.ts (28 testes)
+
+Para cada um dos 9 caminhos (`/`, `/servicos`, `/portfolio`, `/agendar`, `/sobre`, `/contato`, `/meus-agendamentos`, `/privacidade`, `/termos`), um teste confere:
 
 - Há um único `h1`.
 - O axe não acha violação das regras WCAG 2.2 AA.
@@ -124,7 +194,7 @@ Para cada um dos 8 caminhos (`/`, `/servicos`, `/portfolio`, `/agendar`, `/sobre
 Os outros 9 testes:
 
 - Rota inexistente responde 404 com a página de erro e o layout.
-- Agendamento a partir de um horário da página inicial: o fluxo inteiro até "Pronto, Ana.", com erros de campo e resumo com o preço. Confere que nenhum dado digitado vai para `localStorage`, `sessionStorage` nem para a URL. O armazenamento não precisa estar vazio: o Vue Router grava posições de rolagem no `sessionStorage` (só caminhos de página).
+- Agendamento a partir de um horário da página inicial: o fluxo inteiro até a tela "Pronto, Ana." (agora com o agendamento criado no banco e sem selo de demonstração), com erros de campo e resumo com o preço. Confere que nenhum dado digitado vai para `localStorage`, `sessionStorage` nem para a URL. O armazenamento não precisa estar vazio: o Vue Router grava posições de rolagem no `sessionStorage` (só caminhos de página).
 - Trocar de serviço desmarca o horário e dia sem vaga não pode ser escolhido: escolhe dia e horário; procura um dia desativado de hoje em diante no mês atual e, se não houver, no seguinte (falha se não achar nenhum); confere que ele tem `aria-disabled="true"` e que clicar nele não o marca nem desfaz o horário escolhido. Depois volta, troca o serviço, confere que nenhum horário continua marcado e que "Continuar" mostra o alerta "Escolha o dia e o horário para continuar.", ou seja, o horário saiu do estado e não só da tela.
 - Parâmetros de URL inválidos são ignorados: serviço, data e hora estranhos voltam ao primeiro passo, e continuar sem serviço mostra o alerta.
 - Passo de horários em 320 px: o calendário cabe na tela, cada horário ocupa uma linha só (48 px de altura) e o horário escolhido fica marcado.
@@ -146,7 +216,83 @@ Marcação (1 teste):
 
 - Rádio e caixa marcados mudam de cor. O Reka só emite `data-state=checked`; classes `data-checked:` nunca casavam e o controle marcado ficava branco.
 
-## leitura.spec.ts
+Textos (3 testes):
+
+- Em `/` e em `/agendar` (2 testes), o rodapé não diz que o site é uma demonstração nem que "nada do que você preenche é enviado".
+- `/privacidade` informa a retenção (24 meses e 30 dias de cópias de segurança), e `/termos` não fala de cupom, nem de "aguardando a aprovação", nem de "pelo site".
+
+## agendar.spec.ts (6 testes)
+
+Confirmação de verdade, contra o banco local. Os dados são conferidos pela API (`meus_agendamentos`) com o token da própria conta.
+
+- Fluxo completo (serviço, horário, cadastro, revisão, confirmar): mostra "Pronto, Ana.", o serviço, o horário, o endereço, "Guarde este horário: não enviamos e-mail de confirmação." e os links "Ver meus agendamentos" e "Voltar ao início"; o banco tem uma linha com o serviço e o horário escolhidos. O link "Ver meus agendamentos" aponta para `/meus-agendamentos`.
+- Disputa: outra conta (criada pela API) reserva o mesmo horário antes da confirmação; aparece "Esse horário acabou de ser ocupado. Escolha outro.", a tela volta aos horários, esse horário some da lista e escolher outro e confirmar funciona.
+- Duplo clique em "Confirmar" (com a resposta atrasada): `aria-busy` fica ligado, só uma requisição sai e o banco tem um agendamento.
+- Quarta reserva: com 3 horários já marcados pela API, entrar pela aba "Já tenho conta" e confirmar mostra a mensagem do limite, mantém a revisão e o botão volta a ficar disponível.
+- Sem conexão (`**/rpc/criar_agendamento` abortada): mostra "Sem conexão com o servidor…"; ao liberar a rota, o mesmo botão confirma e a tela diz só "Pronto." (quem entra pela conta não informa o nome).
+- Sessão expirada (`NAO_AUTENTICADA` simulada): volta para "Seus dados" com "Sua sessão expirou. Entre de novo.", o formulário pede a entrada e não há "Confirmar" nem "Continuar".
+
+## conta.spec.ts (9 testes)
+
+A etapa "Seus dados" do assistente, contra o Supabase local (cadastro e login por e-mail e senha).
+
+- Cadastro novo avança para a revisão.
+- E-mail já cadastrado avisa, e a aba "Já tenho conta" entra com a senha certa.
+- Senha errada mostra a mensagem única de login.
+- E-mail com espaços e maiúsculas entra igual ao e-mail normal.
+- Recarregar volta ao passo 1 e pede e-mail e senha; nada fica no navegador.
+- Com sessão aberta, a etapa mostra o e-mail, e "Sair" limpa os dados e mantém serviço e horário.
+- Campos inválidos mostram o erro e levam o foco ao primeiro.
+- Sem conexão com o Auth, mostra a mensagem de falta de conexão.
+- A etapa é acessível (axe) nas duas abas, com erros à mostra.
+
+## area.spec.ts: "Meus agendamentos" (9 testes)
+
+A página `/meus-agendamentos` (lista), contra o banco local.
+
+- Sem sessão pede e-mail e senha; entrar mostra o agendamento em "Próximos".
+- Horário futuro cancelado vai para o histórico, com o status legível, e "Próximos" fica vazio.
+- Conta sem agendamento vê o texto de lista vazia, com link para agendar.
+- Uma conta não vê o agendamento de outra, nem no mesmo computador depois de "Sair".
+- Indo de `/agendar` pelo menu, sem recarregar, a sessão continua; recarregar pede a senha.
+- Sessão expirada ao carregar a lista volta ao formulário com a mensagem.
+- Falha ao carregar a lista mostra o erro, e "Tentar de novo" recarrega.
+- A página é acessível (axe) sem sessão e com a lista.
+- Na navegação larga, o link novo cabe numa linha, marca a página atual e não gera rolagem.
+
+## area.spec.ts: "Meus dados" (9 testes)
+
+- Editar nome e celular persiste ao recarregar e entrar de novo.
+- Nome inválido mostra a mensagem no campo, foca nele e não envia.
+- Desligar e ligar as promoções diz o estado em texto e grava duas linhas novas.
+- Ligar, desligar e ligar de novo: ao entrar em outra página, o estado carregado é o da última linha.
+- Alterar a senha: a nova entra e a antiga falha.
+- "Baixar meus dados" entrega um `.json` com a conta e sem agendamentos de outra.
+- Sessão que expira ao salvar volta ao formulário com a mensagem.
+- Resposta atrasada de uma conta não desloga nem preenche a conta seguinte.
+- A página com "Meus dados" é acessível (axe).
+
+## excluir-conta.test.ts (12 testes)
+
+Testam `supabase/functions/excluir-conta/handler.ts` com dependências falsas (o handler só usa APIs web padrão, por isso roda no vitest).
+
+- `OPTIONS` responde 204 com os cabeçalhos de CORS e não chama nada; `GET`, `PUT` e `DELETE` respondem 405.
+- Sem cabeçalho `Authorization`, sem `Bearer` ou com `Bearer` vazio: 401 e nenhuma dependência é chamada; token inválido: 401, só a autenticação roda; autenticação que falha: 401, nada é apagado.
+- Sucesso: 200 `{ok: true}` e `apagarUsuario` com o id do token (um id no corpo ou na URL é ignorado); não há `anonimizar`: o gatilho do banco anonimiza a ficha ao apagar o usuário.
+- Falha em `apagarUsuario`: 500 com o marcador fixo no log, sem texto do erro nem id na resposta; uma segunda chamada com o mesmo token chega de novo a `apagarUsuario` (a exclusão pode ser repetida).
+
+## area.spec.ts: "Excluir conta" (4 testes)
+
+Contra a função real (ver o `edge-runtime` acima).
+
+- Excluir pela tela: o aviso (dados apagados, horários futuros cancelados, sem desfazer) recebe o foco e passa no axe; ao confirmar aparece "Conta excluída." na tela de entrada; no banco o usuário sumiu, o agendamento futuro está `cancelado` e a ficha ficou sem nome, e-mail, celular e `user_id`; entrar com a mesma senha dá "E-mail ou senha incorretos." (tela e API: `invalid_credentials`); outra conta, com agendamento, segue intacta.
+- "Cancelar" fecha o aviso, devolve o foco ao botão, não chama a função e a conta continua igual.
+- Token falso, ausente ou a chave anon (que não é de uma pessoa): a função responde 401 `{ok: false}`; `GET` dá 405, `OPTIONS` dá 204; nada muda no banco.
+- Erro 500 e falha de rede: mensagem na tela, sessão mantida, botão volta a funcionar; clique duplo manda um pedido só.
+
+## leitura.spec.ts (7 testes)
+
+Além dos três casos abaixo, quatro testes cobrem os horários: falha de rede na etapa de horários mostra "Tentar de novo" e, ao tentar, o calendário; link com horário e falha de rede mostra o erro (não esqueleto) e, ao tentar, abre nos dados; link com serviço, dia e horário reais abre direto nos dados; sem nenhum horário livre, aparece o aviso com o link do WhatsApp.
 
 - Serviços com a rede falhando: com a rota `**/rest/v1/servicos*` abortada, `/servicos` mostra "Tentar de novo" (sem esqueleto eterno); depois de liberar a rota e clicar, aparecem as categorias e os serviços. O `supabase-js` repete a leitura que falha na rede, então o erro leva alguns segundos para aparecer.
 - Serviços vazios (`[]` em `**/rest/v1/servicos*`): início, `/servicos` e `/agendar` mostram "Nenhum serviço disponível no momento." com o link do WhatsApp e nenhum esqueleto.
@@ -161,6 +307,18 @@ Testam o servidor dos e2e (`tests/e2e/servidor.mjs`).
 - Responde 404 com o `404.html` (e os cabeçalhos) para rota inexistente.
 - Não entrega arquivo fora da pasta (`/../`, `%2e%2e` e `..%5c`).
 - Lê só o bloco `/*` do `_headers` e traz os 5 cabeçalhos esperados.
+
+## Restauração do backup (`npm run db:restaurar-teste`)
+
+Script `supabase/backup/restaurar-teste.mjs`, dentro de `frontend/`, com o Supabase local no ar e o banco com os dados de exemplo (ele procura o serviço `gel`). Não é um teste do `vitest` nem do Playwright: é um script que termina com erro se algo falhar. Roda só contra o banco local (confere que a URL é `127.0.0.1`) e apaga esse banco no meio do caminho. Termina com `npm run db:reset`.
+
+1. Cria uma conta com promoções aceitas e um agendamento, pela API.
+2. Gera o dump com o mesmo `supabase/backup/dump.sh` do workflow de backup, dentro do container do banco (que traz o cliente do Postgres 17).
+3. Recria o banco só com as migrações (`db reset --no-seed`) e confere que a ficha sumiu.
+4. Restaura com o `supabase/backup/restaurar.sh`, como `supabase_admin`.
+5. Confere que ficha, agendamento e consentimentos voltaram iguais e sem duplicar, e que o login com a mesma senha funciona (mesmo `user_id`).
+
+Como restaurar uma cópia de verdade: [docs/ops/backup.md](../../docs/ops/backup.md).
 
 ## Banco (pgTAP)
 

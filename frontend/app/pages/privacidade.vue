@@ -8,46 +8,56 @@ const secoes: Secao[] = [
   {
     titulo: 'Quem cuida dos seus dados',
     paragrafos: [
-      `A controladora dos dados é ${marca.nomeCompleto}, nail designer. Para qualquer pedido sobre seus dados, escreva para ${marca.email.endereco} (endereço de exemplo, a definir).`,
+      `A controladora dos dados é ${marca.nomeCompleto}, nail designer. Para qualquer pedido sobre seus dados, chame no WhatsApp ${marca.telefone.exibicao} ou escreva para ${marca.email.endereco} (e-mail de exemplo, a definir).`,
     ],
   },
   {
     titulo: 'Quais dados coletamos',
     paragrafos: [
-      'Só nome, e-mail e celular, informados por você ao agendar, além do histórico dos seus agendamentos. Não pedimos CPF, endereço nem dados de saúde.',
+      'Para criar sua conta, pedimos nome, e-mail, celular e senha. A senha é guardada só como hash, um código que não dá para desfazer: nem a Rachel consegue ver a sua.',
+      'Depois, guardamos os seus agendamentos. Também registramos o seu aceite dos termos de uso e desta política e, se você marcar, o consentimento para receber promoções por e-mail, cada um com data, hora e a versão do texto aceito.',
+      'Não pedimos CPF, endereço nem dados de saúde.',
     ],
   },
   {
     titulo: 'Para que usamos',
     paragrafos: [
-      'Para marcar, confirmar, lembrar, remarcar e cancelar seus horários, e para falar com você sobre eles. A base legal é a execução do serviço que você contratou (LGPD, art. 7º, V).',
-      'Promoções por e-mail só com o seu consentimento, pedido à parte e desmarcado por padrão (art. 7º, I). Você pode retirar esse consentimento a qualquer momento, sem custo, na área "Meus dados" ou pelo e-mail acima.',
+      'Para confirmar e gerenciar seus agendamentos e para falar com você sobre eles. A base legal é a execução do serviço que você contratou (LGPD, art. 7º, V).',
+      'Promoções por e-mail só com o seu consentimento, pedido à parte e desmarcado por padrão (art. 7º, I). Você pode retirar esse consentimento quando quiser, sem custo, em "Meus agendamentos" ou falando com a Rachel.',
+      'O e-mail que você informa não é verificado, e o site não envia e-mails, nem de confirmação. Confira se digitou certo.',
     ],
   },
   {
     titulo: 'Com quem compartilhamos',
     paragrafos: [
-      'Não vendemos nem cedemos seus dados. Eles ficam com os serviços que fazem o site funcionar: hospedagem e envio de e-mail (fornecedores a definir). Se algum deles guardar dados fora do Brasil, esta política vai dizer onde e com qual garantia (art. 33).',
-      'Seu celular nunca aparece em páginas públicas. Em avaliações publicadas, só o seu primeiro nome.',
+      'Não vendemos seus dados. Três empresas prestam serviço para o site funcionar. O Supabase opera o banco de dados e o login, com o banco na região de São Paulo. O GitHub guarda as cópias de segurança por 30 dias: elas são criptografadas, e a chave que as abre não fica no GitHub. A Cloudflare entrega as páginas do site e registra os acessos, com o endereço de internet (IP) de quem visita.',
+      'Transferência internacional de dados: em revisão jurídica.',
+      'Seu celular é visto por você, pela Rachel e pela pessoa que cuida do sistema, quando precisa para dar suporte, a pedido da Rachel. Nunca aparece em páginas públicas.',
+      'Para as cópias de segurança e os registros de acesso, a base legal é o legítimo interesse em manter o site seguro e recuperar os dados se algo der errado (LGPD, art. 7º, IX), junto com o dever de protegê-los (art. 46).',
     ],
   },
   {
     titulo: 'Por quanto tempo guardamos',
     paragrafos: [
-      'Enquanto você tiver conta e pelo tempo necessário para cumprir obrigações legais. O prazo exato para contas inativas ainda será definido e publicado aqui.',
+      'Enquanto você continuar agendando. Nossa intenção é anonimizar os dados de quem passar 24 meses sem nenhum agendamento. A rotina para isso ainda está em preparação, então hoje isso não acontece sozinho.',
+      `A qualquer momento você pode excluir a conta ou pedir à ${marca.profissional} que anonimize ou apague seus dados.`,
+      'Quando a conta é excluída, nome, e-mail e celular são apagados da conta e da ficha, e o histórico de agendamentos fica sem identificação. Registros técnicos de cadastro e de acesso guardam o e-mail, e podem ter o endereço de internet. Eles não são apagados junto com a conta e podem continuar guardados por um tempo, por segurança. Esse prazo ainda está sendo definido.',
+      'Cópias de segurança do banco são apagadas em até 30 dias. Por isso, o que você excluir ou o que for anonimizado pode continuar nelas por esse tempo.',
     ],
   },
   {
     titulo: 'Seus direitos',
     paragrafos: [
-      'Você pode confirmar se tratamos seus dados, acessá-los, corrigi-los, pedir a portabilidade, a eliminação dos dados tratados com consentimento, saber com quem foram compartilhados e revogar o consentimento (art. 18). Responderemos em até 15 dias.',
-      'Também é possível reclamar à Autoridade Nacional de Proteção de Dados (ANPD).',
+      'Você pode acessar e baixar seus dados, corrigi-los, excluir a conta e retirar o consentimento de promoções (LGPD, art. 18). Em "Meus agendamentos", depois de entrar com e-mail e senha, você baixa os dados, corrige o nome e o celular, exclui a conta e retira o consentimento.',
+      `O e-mail não pode ser trocado ali. Para corrigi-lo, fale com a ${marca.profissional}.`,
+      `Se preferir, peça direto à ${marca.profissional}, pelos contatos acima. Também é possível reclamar à Autoridade Nacional de Proteção de Dados (ANPD).`,
     ],
   },
   {
-    titulo: 'Segurança e cookies',
+    titulo: 'Segurança e navegador',
     paragrafos: [
-      'O site usa conexão segura (HTTPS), não carrega scripts de terceiros e não usa cookies de publicidade ou de análise. Nenhum dado pessoal fica guardado no seu navegador além da sessão de login.',
+      'O site usa conexão segura (HTTPS), não carrega scripts de terceiros e não usa cookies de publicidade ou de análise.',
+      'Nada sobre você fica guardado no navegador além da sessão, que vive só na memória da página: ao recarregar, você entra de novo.',
     ],
   },
   {
@@ -58,5 +68,5 @@ const secoes: Secao[] = [
 </script>
 
 <template>
-  <TextoLegal titulo="Política de privacidade" atualizado="26/11/2026" :secoes="secoes" />
+  <TextoLegal titulo="Política de privacidade" atualizado="02/12/2026" :secoes="secoes" />
 </template>

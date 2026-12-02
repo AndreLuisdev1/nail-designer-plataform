@@ -304,7 +304,7 @@ supabase-js: `error.message` / `error.details`. Acesso negado: SQLSTATE `42501`,
 
 | função | quem |
 |---|---|
-| `anonimizar_conta(p_user_id uuid) → jsonb` | só `service_role` (Edge Function `excluir-conta`); devolve os caminhos de imagens a apagar. |
+| `anonimizar_conta(p_user_id uuid) → jsonb` | só `service_role`, para uso administrativo. A Edge Function `excluir-conta` não a chama (só faz `deleteUser`; ver seção 11). Devolve os caminhos de imagens a apagar. |
 | `private.expirar_solicitacoes()` | pg_cron. |
 
 ---
@@ -319,7 +319,7 @@ supabase-js: `error.message` / `error.details`. Acesso negado: SQLSTATE `42501`,
 | `feedbacks_moderado_em` | feedbacks | carimba `moderado_em` |
 | `ao_criar_usuario` | `auth.users` (AFTER INSERT) | cria `clientes` a partir de `raw_user_meta_data` **saneado** (o usuário controla esse campo: `nome`, `celular`, `aceite_termos`, `aceite_promocoes`); grava os aceites com a versão vigente; ignora login anônimo; nunca derruba o cadastro (testado com metadados hostis) |
 | `ao_atualizar_email` | `auth.users` | copia e-mail confirmado para `clientes` |
-| `clientes_desvinculado` | clientes | rede de segurança: se a usuária for apagada direto no painel do Auth (FK `set null`), anonimiza a ficha |
+| `clientes_desvinculado` | clientes | quando a usuária é apagada do Auth (pela Edge Function `excluir-conta` ou direto no painel), a FK `ON DELETE SET NULL` zera o `user_id` e o gatilho anonimiza a ficha e cancela os agendamentos futuros, na mesma transação |
 
 ---
 
@@ -344,13 +344,17 @@ Edge Function apaga os arquivos antes.
 
 ---
 
-## 11. Edge Functions (desenho; não implementadas aqui)
+## 11. Edge Functions (`excluir-conta` está implementada; as outras são desenho)
 
-1. **`excluir-conta`** (RF-16): valida o JWT → `rpc('anonimizar_conta', {p_user_id})` com a
-   chave secreta → apaga `feedback-recebidas/<uid>/` e as imagens devolvidas →
-   `auth.admin.deleteUser(uid)`. Observação da doc: o JWT já emitido continua válido até
-   expirar; depois da anonimização ele não acha mais ficha (`meu_cliente_id()` = NULL), o que
-   foi testado.
+1. **`excluir-conta`** (RF-16), em `supabase/functions/excluir-conta/`: confere o JWT
+   (`auth.getUser`) e chama `auth.admin.deleteUser(uid)`. Só isso. A FK `ON DELETE SET NULL`
+   de `clientes.user_id` dispara o gatilho `clientes_desvinculado`, que anonimiza a ficha e
+   cancela os agendamentos futuros na mesma transação do Auth. Se o `deleteUser` falhar, nada
+   mudou e a cliente pode tentar de novo (chamar `anonimizar_conta` antes baniria a conta e
+   travaria a nova tentativa). `anonimizar_conta` fica no banco para uso administrativo.
+   Quando existir Storage de feedback, a função terá de apagar `feedback-recebidas/<uid>/` e as
+   imagens devolvidas **antes** do `deleteUser`. Observação da doc: o JWT já emitido continua
+   válido até expirar; sem a ficha vinculada, `meu_cliente_id()` devolve NULL.
 2. **`processar-imagens-feedback`** (RNF-10): descrita acima.
 3. **Notificações por e-mail** (em aberto): quando decidirem, trigger + `pg_net` ou webhook
    do banco chamando uma função que envia pelo SMTP próprio. Nenhuma tabela foi criada para
@@ -386,7 +390,7 @@ inativas: **sem job** até o dono decidir (pergunta 6).
 | RF-13 | view `meus_agendamentos` + RLS | 030 |
 | RF-14 | `solicitar_cancelamento/reagendamento`, `prazo_cancelamento_horas` fotografado, `pode_solicitar` | 050 |
 | RF-15 | `enviar_feedback`, `feedback_imagens`, buckets, Edge Function | 060 |
-| RF-16 | `atualizar_meus_dados`, Auth (e-mail), `definir_consentimento_promocoes`, `exportar_meus_dados`, `anonimizar_conta` + Edge Function | 030, 060 |
+| RF-16 | `atualizar_meus_dados`, Auth (e-mail), `definir_consentimento_promocoes`, `exportar_meus_dados`, Edge Function `excluir-conta` (+ gatilho `clientes_desvinculado`) | 030, 060 |
 | RF-20 | `expediente`, `configuracoes.intervalo_min/passo_min`; agendamentos guardam a fotografia | 020, 070 |
 | RF-21 | `bloqueios` + `slots_livres` (efeito imediato: a consulta é feita na hora) | 020 |
 | RF-22 | `servicos`, `categorias_servico` (RLS admin) | 070 |
@@ -439,10 +443,15 @@ inativas: **sem job** até o dono decidir (pergunta 6).
    documentos divergem. O modelo funciona com ambos (só depende de `auth.users`).
    *Recomendo* código/link por e-mail (sem senha para vazar; o rate limit do Auth cuida de
    RNF-07) e atualizar RF-11. A admin continua com senha forte + TOTP.
+   **Decidido em 01/12/2026 (substitui a recomendação):** e-mail e senha, sem confirmação de
+   e-mail e sem SMTP, para o site não depender de envio de e-mail. O e-mail da cliente não é
+   verificado (riscos na spec `2026-12-01-front-cliente-design.md`).
 2. **Sessão no navegador**: o supabase-js guarda a sessão no `localStorage` por padrão;
    DESIGN §7 pede cookie HttpOnly e nada em localStorage. Num site estático sem servidor não
    há como emitir cookie HttpOnly. *Recomendo* aceitar a sessão do supabase-js (RNF-04 já
    diz "além da sessão") e registrar a decisão, ou prever um proxy (deixa de ser só estático).
+   **Decidido em 01/12/2026:** a sessão fica só na memória (`persistSession: false`); recarregar
+   a página pede e-mail e senha de novo.
 3. **`dias_abertos` = 30 dias com expediente** (igual ao front) **ou 30 dias corridos?**
    *Recomendo* corridos (mais fácil de explicar), mas mantive a paridade com o front.
 4. **Cupom + promoção acumulam?** Hoje: não; o código digitado substitui a promoção.
@@ -458,6 +467,8 @@ inativas: **sem job** até o dono decidir (pergunta 6).
 11. **CAPTCHA**: a doc do Supabase recomenda; o projeto evita terceiros. Sem CAPTCHA, o que
     segura abuso é: e-mail confirmado obrigatório, rate limit do Auth e limite de 3 horários.
     *Recomendo* começar sem e ligar Turnstile/hCaptcha se houver abuso.
+    (Desde 01/12/2026 não há e-mail confirmado: o que segura abuso é o rate limit do Auth e o
+    limite de 3 horários.)
 12. **Prazo de cancelamento**: o modelo usa o prazo **vigente na hora do agendamento**
     (fotografado). Se a Rachel aumentar o prazo, vale só para os novos. Confirmar.
 13. **Reagendar para um horário dentro do prazo** (ex.: amanhã): hoje é permitido se estiver
@@ -466,10 +477,15 @@ inativas: **sem job** até o dono decidir (pergunta 6).
 15. **Plano do Supabase**: no Free não há backup e o projeto pausa após 1 semana sem uso.
     *Recomendo* Pro em produção ou, no mínimo, `supabase db dump` diário por GitHub Actions
     (o "Backup do banco" em aberto nos requisitos).
+    **Decidido em 01/12/2026:** custo R$ 0, só planos gratuitos. O backup diário é um workflow
+    do GitHub Actions, que também mantém o projeto ativo (`docs/ops/backup.md`).
 16. **Configuração do projeto** (checklist, não é decisão de modelagem): confirmação de e-mail
     **ligada**, login anônimo **desligado**, SMTP próprio (o SMTP embutido manda 2 e-mails/h),
     MFA TOTP ligado, Realtime/GraphQL desligados para estas tabelas, CSP com a URL do
     Supabase em `connect-src`/`img-src`.
+    **Substituído em 01/12/2026:** confirmação de e-mail **desligada** e sem SMTP (item 1);
+    login anônimo desligado, TOTP ligado e CSP com a URL em `connect-src` continuam. O passo a
+    passo atual está em `docs/ops/projeto-supabase.md`, seção 5.
 
 ---
 
@@ -523,7 +539,8 @@ criado sem superusuário e com `BYPASSRLS`, como no Supabase; o direito de criar
 - Base legal: execução de contrato (agendar) e consentimento (promoções), com histórico.
 - Direitos do titular (art. 18): acesso/portabilidade (`exportar_meus_dados`), correção
   (`atualizar_meus_dados`, e-mail pelo Auth), revogação (`definir_consentimento_promocoes`),
-  eliminação (`excluir-conta` → `anonimizar_conta`).
+  eliminação (`excluir-conta` apaga o usuário no Auth; o gatilho `clientes_desvinculado`
+  anonimiza a ficha).
 - Na exclusão ficam só dados não pessoais necessários ao negócio: data, serviço e valor do
   atendimento (faturamento, RF-30). Motivos digitados pela cliente são apagados.
 - Logs: erros não carregam dado pessoal (mensagens fixas). Logs do Supabase/PostgREST

@@ -7,7 +7,7 @@ const {servicos, erro, carregar} = useServicos();
 
 const passos = [
   ['Escolha o serviço e um horário livre', 'Você vê a duração e o valor antes de decidir.'],
-  ['Informe nome, e-mail e celular', 'Só o necessário para confirmar o horário.'],
+  ['Crie sua conta e confirme', 'Na etapa de dados, use e-mail e senha. Só o necessário.'],
   ['Pronto, horário marcado', 'A confirmação aparece na hora, com dia, horário e endereço.'],
 ] as const;
 </script>
@@ -38,7 +38,10 @@ const passos = [
     <Faixa fundo="marca" label="servicos-titulo">
       <h2 id="servicos-titulo">Serviços e valores</h2>
       <ErroServicos v-if="erro" @tentar="carregar" />
-      <Skeleton v-else-if="!servicos" class="h-64" />
+      <div v-else-if="!servicos" aria-busy="true">
+        <span class="sr-only">Carregando…</span>
+        <Skeleton class="h-64" />
+      </div>
       <SemServicos v-else-if="!servicos.length" />
       <Card v-else class="py-2">
         <ItemGroup as="ul" class="gap-0 divide-y divide-border">

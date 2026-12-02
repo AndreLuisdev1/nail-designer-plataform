@@ -20,7 +20,10 @@ const categorias = computed(() => [...new Set((servicos.value ?? []).map((s) => 
     </div>
 
     <ErroServicos v-if="erro" @tentar="carregar" />
-    <Skeleton v-else-if="!servicos" class="h-64" />
+    <div v-else-if="!servicos" aria-busy="true">
+      <span class="sr-only">Carregando…</span>
+      <Skeleton class="h-64" />
+    </div>
     <SemServicos v-else-if="!servicos.length" />
     <section
       v-for="cat in categorias"

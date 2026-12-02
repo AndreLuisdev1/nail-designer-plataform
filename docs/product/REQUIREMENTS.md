@@ -47,6 +47,7 @@ A cliente escolhe o serviço, depois um horário livre, e confirma.
 **RF-13 — Meus agendamentos**
 Lista os agendamentos futuros e passados da própria cliente, com status.
 - Aceite: a cliente nunca vê agendamentos de outra pessoa.
+- Entregue em `/meus-agendamentos`: agendamentos futuros confirmados ou aguardando a Rachel aparecem em "Próximos", e o restante (passados, cancelados, recusados, reagendados) em "Histórico", cada um com o status. Sem sessão, a página pede e-mail e senha.
 
 **RF-14 — Solicitar cancelamento ou reagendamento**
 A cliente pede cancelamento ou reagendamento (escolhendo um novo horário livre) até o prazo definido pela Rachel (padrão: 48h antes).
@@ -62,8 +63,11 @@ Após um atendimento com status "concluído", a cliente pode enviar um feedback:
 - Aceite: o feedback só aparece no site depois que a Rachel aprova (RF-28).
 
 **RF-16 — Meus dados**
-A cliente edita nome, e-mail e celular, altera o consentimento de promoções, baixa seus dados e exclui a conta (LGPD, art. 18).
+A cliente edita nome, e-mail e celular (o e-mail ainda não, ver abaixo), altera o consentimento de promoções, baixa seus dados e exclui a conta (LGPD, art. 18).
 - Aceite: ao excluir a conta, os dados pessoais são apagados ou anonimizados; feedbacks publicados são removidos ou anonimizados.
+- Entregue em "Meus dados", na página `/meus-agendamentos`: editar nome e celular, ligar e desligar o consentimento de promoções, alterar a senha, baixar os dados (arquivo JSON) e excluir a conta.
+- Exclusão: a Edge Function `excluir-conta` apaga o usuário no Auth; o banco anonimiza a ficha (nome, e-mail e celular viram nulos) e cancela os agendamentos futuros. Os passados ficam sem identificação. Ainda não existem feedbacks, então não há o que remover.
+- **Ainda não entregue:** trocar o e-mail. Sem confirmação por e-mail, mudá-lo livremente pioraria o risco de e-mail não verificado (ver "Em aberto").
 
 ## Rachel (Admin)
 
@@ -151,7 +155,7 @@ Métricas por período selecionável:
 
 - **Verificação de e-mail e recuperação automática de senha:** dependem de SMTP; adiadas por decisão do dono (01/12/2026). Enquanto isso, o e-mail da cliente não é verificado.
 - **Notificações:** canal para avisar a cliente (confirmação, resultado de cancelamento, lembrete) e a Rachel (novo agendamento, pedido pendente). WhatsApp tem custo e burocracia; e-mail é a alternativa.
-- **Retenção de dados:** decidido em 30/11/2026: 24 meses sem agendar, aviso por e-mail e anonimização.
+- **Retenção de dados:** decidido em 30/11/2026: 24 meses sem agendar, aviso por e-mail e anonimização. Nada disso está implementado, e o aviso por e-mail depende de SMTP. A política de privacidade diz que a rotina está em preparação e que a anonimização ou exclusão pode ser pedida à Rachel. Antes de haver dado real, o dono decide: implementar a rotina (SQL rodado à mão, ou `pg_cron` se o plano gratuito permitir, a confirmar) ou mudar o texto.
 - **Desempenho:** metas a definir.
 - **Backup do banco:** a custo zero, por workflow agendado no GitHub Actions com dump criptografado (decisão de 01/12/2026); precisa funcionar, com restauração testada, antes de guardar dados reais de clientes.
 - **Hospedagem/stack:** será registrada no CLAUDE.md.

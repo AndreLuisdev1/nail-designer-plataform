@@ -1,0 +1,188 @@
+import {expect, test, type Page} from '@playwright/test';
+import {
+  cadastrarNaEtapa,
+  criarContaApi,
+  emailNovo,
+  entrarApi,
+  irParaOsDados,
+  irPeloMenu,
+  livres,
+  meusAgendamentos,
+  reservarApi,
+  SENHA,
+} from './ajudantes';
+
+// Estes testes criam agendamentos de verdade no banco local. Serviços curtos gastam pouca agenda; o primeiro
+// horário livre é lido na hora (os anteriores já foram ocupados), então nenhum teste depende de um dia fixo.
+const confirmar = (page: Page) => page.getByRole('button', {name: 'Confirmar agendamento'});
+
+async function entrarPelaAba(page: Page, email: string) {
+  await page.getByRole('tab', {name: 'Já tenho conta'}).click();
+  await page.getByRole('textbox', {name: /^E-mail/}).fill(email);
+  await page.getByLabel(/^Senha/).fill(SENHA);
+  await page.getByRole('button', {name: 'Entrar e continuar'}).click();
+  await expect(page.getByRole('heading', {name: 'Confira e confirme'})).toBeVisible();
+}
+
+test('fluxo completo cria o agendamento e mostra "Pronto"', async ({page}) => {
+  const [esperado] = await livres('remocao');
+  const email = emailNovo();
+  await irParaOsDados(page, 'remocao');
+  await cadastrarNaEtapa(page, {email});
+  await confirmar(page).click();
+
+  await expect(page.getByRole('heading', {name: 'Pronto, Ana.'})).toBeVisible();
+  await expect(page.getByText('Remoção:')).toBeVisible();
+  await expect(page.getByText(`às ${esperado!.hora}`)).toBeVisible();
+  await expect(page.getByText('Rua José Bonifácio, 422')).toBeVisible();
+  await expect(
+    page.getByText('Guarde este horário: não enviamos e-mail de confirmação.', {exact: true}),
+  ).toBeVisible();
+  await expect(page.getByText('demonstração')).toHaveCount(0);
+  await expect(page.getByRole('link', {name: 'Ver meus agendamentos'})).toHaveAttribute(
+    'href',
+    '/meus-agendamentos',
+  );
+  await expect(page.getByRole('link', {name: 'Voltar ao início'})).toHaveAttribute('href', '/');
+
+  const linhas = await meusAgendamentos(await entrarApi(email));
+  expect(linhas).toHaveLength(1);
+  expect(linhas[0]!.servico_nome).toBe('Remoção');
+  expect(new Date(linhas[0]!.inicio).getTime()).toBe(new Date(esperado!.inicio).getTime());
+
+  // computador emprestado: sair aqui mesmo, e a área da cliente abre sem nada
+  await page.getByRole('button', {name: 'Sair desta conta'}).click();
+  await expect(page.getByRole('status').filter({hasText: 'Você saiu desta conta.'})).toBeVisible();
+  await expect(page.getByRole('button', {name: 'Sair desta conta'})).toHaveCount(0);
+  await irPeloMenu(page, 'Meus agendamentos');
+  await expect(page.getByRole('tab', {name: 'Já tenho conta'})).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('textbox', {name: /^E-mail/})).toHaveValue('');
+  await expect(page.getByText('Você entrou como')).toHaveCount(0);
+  await expect(page.getByText('Situação:')).toHaveCount(0);
+});
+
+test('outra cliente leva o horário antes: avisa, recarrega os horários e deixa escolher outro', async ({
+  page,
+}) => {
+  const [alvo] = await livres('remocao');
+  const outra = await criarContaApi();
+  await irParaOsDados(page, 'remocao');
+  await cadastrarNaEtapa(page);
+  expect((await reservarApi(outra.token, 'remocao', alvo!)).status).toBe(200);
+
+  await confirmar(page).click();
+  await expect(
+    page.getByRole('alert').filter({hasText: 'Esse horário acabou de ser ocupado. Escolha outro.'}),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'Escolha o dia e o horário'})).toBeVisible();
+  await expect(page.locator('[data-slot=skeleton]')).toHaveCount(0);
+  await expect(
+    page
+      .getByRole('group', {name: /Horários livres em/})
+      .getByRole('button', {name: alvo!.hora, exact: true}),
+  ).toHaveCount(0);
+
+  // A hora foi limpa: sem escolher outra não dá para seguir; escolhendo, a confirmação funciona.
+  await page.getByRole('button', {name: 'Continuar'}).click();
+  await expect(page.getByRole('alert').filter({hasText: 'Escolha o dia e o horário'})).toBeVisible();
+  await page
+    .getByRole('group', {name: /Horários livres em/})
+    .getByRole('button')
+    .first()
+    .click();
+  await page.getByRole('button', {name: 'Continuar'}).click(); // "Seus dados": a sessão continua
+  await page.getByRole('button', {name: 'Continuar'}).click();
+  await confirmar(page).click();
+  await expect(page.getByRole('heading', {name: 'Pronto, Ana.'})).toBeVisible();
+});
+
+test('duplo clique em "Confirmar" cria um só agendamento', async ({page}) => {
+  const email = emailNovo();
+  await irParaOsDados(page, 'esmaltacao');
+  await cadastrarNaEtapa(page, {email});
+  let envios = 0;
+  page.on('request', (r) => r.method() === 'POST' && r.url().includes('/rpc/criar_agendamento') && envios++);
+  // A resposta demora, para o segundo clique cair enquanto o primeiro ainda espera.
+  await page.route('**/rpc/criar_agendamento', async (r) => {
+    await new Promise((ok) => setTimeout(ok, 1500));
+    await r.continue();
+  });
+  await confirmar(page).dblclick();
+  await expect(confirmar(page)).toHaveAttribute('aria-busy', 'true');
+  // o envio se vê (opacidade e cursor) e se ouve, sem desativar o botão (que perderia o foco)
+  await expect(confirmar(page)).toHaveCSS('opacity', '0.7');
+  await expect(confirmar(page)).toHaveCSS('cursor', 'progress');
+  await expect(page.getByRole('status').filter({hasText: 'Enviando…'})).toHaveCount(1);
+  await expect(page.getByRole('heading', {name: 'Pronto, Ana.'})).toBeVisible();
+
+  expect(envios).toBe(1);
+  expect(await meusAgendamentos(await entrarApi(email))).toHaveLength(1);
+});
+
+test('quarta reserva da mesma conta mostra o limite e o botão continua disponível', async ({page}) => {
+  const conta = await criarContaApi();
+  for (let i = 0; i < 3; i++) {
+    const [primeiro] = await livres('remocao');
+    expect((await reservarApi(conta.token, 'remocao', primeiro!)).status).toBe(200);
+  }
+  await irParaOsDados(page, 'remocao');
+  await entrarPelaAba(page, conta.email);
+  await confirmar(page).click();
+
+  await expect(
+    page
+      .getByRole('alert')
+      .filter({hasText: 'Você já tem o máximo de horários futuros. Fale com a Rachel para marcar mais.'}),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'Confira e confirme'})).toBeVisible();
+  await expect(confirmar(page)).toBeEnabled();
+  await expect(confirmar(page)).not.toHaveAttribute('aria-busy', 'true');
+  expect(await meusAgendamentos(conta.token)).toHaveLength(3);
+});
+
+test('sem conexão, mostra o erro e o botão volta a funcionar; entrando pela conta, o cumprimento não tem nome', async ({
+  page,
+}) => {
+  const conta = await criarContaApi();
+  await irParaOsDados(page, 'remocao');
+  await entrarPelaAba(page, conta.email);
+
+  await page.route('**/rpc/criar_agendamento', (r) => r.abort());
+  await confirmar(page).click();
+  await expect(
+    page
+      .getByRole('alert')
+      .filter({hasText: 'Sem conexão com o servidor. Verifique a internet e tente de novo.'}),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'Confira e confirme'})).toBeVisible();
+  await expect(confirmar(page)).not.toHaveAttribute('aria-busy', 'true');
+
+  await page.unroute('**/rpc/criar_agendamento');
+  await confirmar(page).click();
+  await expect(page.getByRole('heading', {name: 'Pronto.', exact: true})).toBeVisible();
+  expect(await meusAgendamentos(conta.token)).toHaveLength(1);
+});
+
+test('sessão que acabou na hora de confirmar volta aos dados, sem "Confirmar"', async ({page}) => {
+  await irParaOsDados(page, 'remocao');
+  await cadastrarNaEtapa(page);
+  await page.route('**/rpc/criar_agendamento', (r) =>
+    r.fulfill({
+      status: 400,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        code: 'P0001',
+        message: 'NAO_AUTENTICADA',
+        details: 'Entre na sua conta.',
+        hint: null,
+      }),
+    }),
+  );
+  await confirmar(page).click();
+
+  await expect(page.getByRole('alert').filter({hasText: 'Sua sessão expirou. Entre de novo.'})).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'Seus dados'})).toBeVisible();
+  await expect(page.getByRole('tab', {name: 'Primeira vez'})).toBeVisible();
+  await expect(confirmar(page)).toHaveCount(0);
+  await expect(page.getByRole('button', {name: 'Continuar', exact: true})).toHaveCount(0);
+});

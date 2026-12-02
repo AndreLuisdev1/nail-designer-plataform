@@ -1,6 +1,6 @@
 # Agenda da Rachel
 
-Site e agendamento online da Rachel, nail designer. Nesta fase o site é uma **demonstração**: dados de exemplo, sem backend, nada do que se preenche é enviado ou guardado.
+Site e agendamento online da Rachel, nail designer. O site lê serviços, horários e expediente de um banco Supabase e grava cadastros e agendamentos nele. O projeto Supabase real ainda não foi criado: o roteiro está em [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md). Até lá, o site publicado é uma demonstração, e o desenvolvimento usa o Supabase local (Docker).
 
 - O que o produto faz e para quem: [PRODUCT.md](PRODUCT.md) e [docs/product/](docs/product/)
 - Visual, tom de voz, componentes e regras: [DESIGN.md](DESIGN.md)
@@ -17,10 +17,12 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
+O site precisa do banco. Antes do `npm run dev`, suba o Supabase local (Docker ligado) com `npm run db:start`, `npm run db:reset` e `npm run db:env`. Os detalhes estão no [DESIGN.md](DESIGN.md), em "Como rodar tudo no computador".
+
 | Comando | Para quê |
 |---|---|
-| `npm test` | Testes unitários (regras de agenda, cupom, validação, servidor dos e2e) |
-| `npm run test:e2e` | Testes no navegador: acessibilidade, celular, fluxo de agendamento. Gera o site antes |
+| `npm test` | Testes unitários (regras de agenda, validação, tradução de erros, função de exclusão de conta, servidor dos e2e) |
+| `npm run test:e2e` | Testes no navegador: acessibilidade, celular, fluxo de agendamento. Gera o site antes e precisa do Supabase local no ar |
 | `npm run generate` | Gera o site estático em `frontend/.output/public` |
 | `npm run lint` / `npm run typecheck` | Qualidade do código |
 | `npm run tokens` | Gera `design-system/tokens.css` a partir de `design-system/tokens.json` |
@@ -39,12 +41,13 @@ O guia do que cada teste garante está em [frontend/tests/README.md](frontend/te
 │  ├─ app/
 │  │  ├─ pages/            uma página por endereço (/servicos, /agendar…)
 │  │  ├─ features/
-│  │  │  └─ agendamento/   fluxo de agendamento, horários livres e suas regras (lib/ + testes)
+│  │  │  ├─ agendamento/   fluxo de agendamento, horários livres e suas regras (lib/ + testes)
+│  │  │  └─ conta/         Meus agendamentos, Meus dados e exclusão de conta
 │  │  ├─ components/
 │  │  │  ├─ layout/        cabeçalho, rodapé e faixa de página
 │  │  │  └─ ui/            componentes do shadcn-vue, copiados pela CLI; as variantes ficam aqui
-│  │  ├─ data/             dados de exemplo: marca, serviços, agenda, portfólio
-│  │  ├─ composables/      lógica com estado compartilhada (useAgora)
+│  │  ├─ data/             dados fixos: marca e portfólio (de exemplo)
+│  │  ├─ composables/      lógica com estado compartilhada (Supabase, sessão, serviços, horários, expediente)
 │  │  └─ assets/css/       main.css: liga os tokens ao shadcn e ao Tailwind
 │  ├─ public/              fontes (auto-hospedadas) e _headers (cabeçalhos de segurança)
 │  └─ tests/e2e/           testes no navegador (os unitários ficam ao lado do código, *.test.ts)
@@ -56,8 +59,8 @@ O guia do que cada teste garante está em [frontend/tests/README.md](frontend/te
 │  └─ scripts/             verificação de contraste
 │
 ├─ docs/                   requisitos, notas de produto e design, planos
-├─ supabase/               futuro: banco e login (ainda não existe)
-└─ .github/workflows/      CI: roda as verificações em cada PR
+├─ supabase/               banco, login e a função excluir-conta: migrações, testes, backup e config local
+└─ .github/workflows/      CI (verificações e deploy) e backup diário do banco
 ```
 
 Pastas que começam com ponto (`.claude`, `.impeccable`, `.obsidian`) são de ferramentas. `node_modules`, `.nuxt` e `.output` são geradas e não vão para o git.
@@ -75,4 +78,4 @@ A `main` só recebe mudança por PR com o check `verificar` verde. Push direto �
 
 ## Trocar dados de exemplo pelos reais
 
-Tudo o que é fictício está em `frontend/app/data/` (e marcado no site com o selo "Exemplo"). A logo (reconstruída até chegar o arquivo oficial) está em `design-system/brand/`: veja o [README da marca](design-system/brand/README.md).
+O que ainda é fictício está em `frontend/app/data/` (e marcado no site com o selo "Exemplo"); serviços e horários vêm do banco e se cadastram como descreve [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md), passo 11. A logo (reconstruída até chegar o arquivo oficial) está em `design-system/brand/`: veja o [README da marca](design-system/brand/README.md).

@@ -87,7 +87,10 @@ const {endereco} = marca;
         <div class="flex flex-col gap-4">
           <h2>Horários de atendimento</h2>
           <ErroServicos v-if="erro" assunto="os horários de atendimento" @tentar="carregar" />
-          <Skeleton v-else-if="!expediente" class="h-64" />
+          <div v-else-if="!expediente" aria-busy="true">
+            <span class="sr-only">Carregando…</span>
+            <Skeleton class="h-64" />
+          </div>
           <ul v-else class="flex flex-col">
             <li
               v-for="h in horarios"
