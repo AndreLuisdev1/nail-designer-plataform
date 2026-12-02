@@ -52,6 +52,9 @@ async function fotografia(userId) {
   }
 }
 
+// os scripts vão por stdin ao sh do container; o CRLF do checkout no Windows é removido
+const lerSh = (nome) => readFileSync(new URL(nome, import.meta.url), 'utf8').replaceAll('\r', '')
+
 const pasta = mkdtempSync(join(tmpdir(), 'restaurar-teste-'))
 const email = `restaurar-${Date.now()}@teste.local`
 const senha = 'senha-segura-123'
@@ -73,12 +76,21 @@ try {
   assert.equal(antes.agendamentos.length, 1, 'antes: um agendamento')
   assert(antes.consentimentos.length >= 3, 'antes: termos, privacidade e promoções')
 
-  // 2. dump pelo mesmo dump.sh do workflow (o script vai por stdin; CRLF do checkout no Windows é removido)
-  const dumpSh = readFileSync(new URL('./dump.sh', import.meta.url), 'utf8').replaceAll('\r', '')
-  docker(['exec', '-i', container, 'sh', '-s', '--', URL_NO_CONTAINER, '/tmp/backup.dump'], { input: dumpSh })
+  // 2. dump pelo mesmo dump.sh do workflow
+  docker(['exec', '-i', container, 'sh', '-s', '--', URL_NO_CONTAINER, '/tmp/backup.dump'], { input: lerSh('./dump.sh') })
   const local = join(pasta, 'backup.dump')
   docker(['cp', `${container}:/tmp/backup.dump`, local])
-  console.log('ok 1: conta, agendamento e dump criados')
+  // o arquivo não leva sessões vivas, tokens de uso único nem o log de auditoria (IP e e-mail)
+  const indice = docker(['exec', container, 'pg_restore', '-l', '/tmp/backup.dump'])
+  assert.match(indice, /TABLE DATA auth users /, 'o dump perdeu as contas')
+  const proibidas = ['refresh_tokens', 'sessions', 'mfa_amr_claims', 'mfa_challenges', 'flow_state', 'one_time_tokens', 'audit_log_entries']
+  assert.deepEqual(proibidas.filter((t) => indice.includes(`TABLE DATA auth ${t} `)), [], 'dados de sessão ou log no dump')
+  console.log('ok 1: conta, agendamento e dump criados, sem sessões nem log')
+
+  // restaurar.sh recusa banco que não seja local, antes de tocar em qualquer coisa
+  const recusa = spawnSync('docker', ['exec', '-i', container, 'sh', '-s', '--', 'postgresql://postgres.abc:senha@aws-0-sa-east-1.pooler.supabase.com:5432/postgres', '/nao/existe.dump'], { input: lerSh('./restaurar.sh'), encoding: 'utf8' })
+  assert.equal(recusa.status, 1, `restaurar.sh devia recusar banco hospedado: ${recusa.status} ${recusa.stderr}`)
+  assert.equal(recusa.stderr.trim(), 'só banco local', 'recusa com outra mensagem: o script passou da guarda')
 
   // 3. recria o banco (migrações, sem seed) como numa conta Supabase nova
   supabase('db', 'reset', '--no-seed')
@@ -87,9 +99,8 @@ try {
 
   // 4. restaura pelo restaurar.sh (a receita do dono; as opções e o porquê estão nele), como supabase_admin
   const URL_ADMIN = 'postgresql://supabase_admin:postgres@127.0.0.1:5432/postgres'
-  const restaurarSh = readFileSync(new URL('./restaurar.sh', import.meta.url), 'utf8').replaceAll('\r', '')
   docker(['cp', local, `${container}:/tmp/backup.dump`])
-  const r = spawnSync('docker', ['exec', '-i', container, 'sh', '-s', '--', URL_ADMIN, '/tmp/backup.dump'], { input: restaurarSh, encoding: 'utf8' })
+  const r = spawnSync('docker', ['exec', '-i', container, 'sh', '-s', '--', URL_ADMIN, '/tmp/backup.dump'], { input: lerSh('./restaurar.sh'), encoding: 'utf8' })
   docker(['exec', container, 'rm', '-f', '/tmp/backup.dump'])
   assert.equal(r.status, 0, `pg_restore falhou: ${r.stderr}`)
   console.log('ok 2: restaurado')

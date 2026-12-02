@@ -27,6 +27,8 @@ jobs:
       SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
       AGE_PUBLIC_KEY: ${{ vars.AGE_PUBLIC_KEY }}
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      # psql e pg_dump só conectam com TLS, sem precisar mexer no segredo.
+      PGSSLMODE: require
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
