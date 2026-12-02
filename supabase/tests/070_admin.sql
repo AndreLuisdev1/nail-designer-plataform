@@ -1,5 +1,5 @@
 begin;
-select plan(150);
+select plan(166);
 
 -- Nenhuma data é fixa: futuras saem de testes.proxima_data, passadas de pg_temp.passado (hoje em São Paulo menos N dias),
 -- então tudo vale em qualquer dia e nos dois fusos do banco.
@@ -107,7 +107,8 @@ insert into chamadas (funcao, sql) values
   ('admin_criar_agendamento', $q$select public.admin_criar_agendamento('5e000000-0000-0000-0000-000000000001', testes.proxima_data(2, 1), '10:00', null, 'Fulana Teste')$q$),
   ('admin_alterar_status', $q$select public.admin_alterar_status('aa000000-0000-0000-0000-0000000000ff', 'cancelado')$q$),
   ('admin_atualizar_cliente_manual', $q$select public.admin_atualizar_cliente_manual('c1000000-0000-0000-0000-000000000001', 'Outro Nome', null, null)$q$),
-  ('admin_vincular_cliente', $q$select public.admin_vincular_cliente('c1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000002')$q$);
+  ('admin_vincular_cliente', $q$select public.admin_vincular_cliente('c1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000002')$q$),
+  ('admin_anonimizar_ficha_manual', $q$select public.admin_anonimizar_ficha_manual('c1000000-0000-0000-0000-000000000001')$q$);
 
 -- ---------- Quem não é admin ----------
 select testes.como(pg_temp.uid('ana@teste.local'), 'aal2');
@@ -403,6 +404,34 @@ select is((select cliente_id from public.agendamentos where id = current_setting
 select is(pg_temp.hist(current_setting('teste.m1')::uuid) || '#' || pg_temp.hist(current_setting('teste.m2')::uuid), '->confirmado|~#->confirmado|~',
   'o histórico dos agendamentos movidos fica como estava');
 
+-- ---------- admin_anonimizar_ficha_manual ----------
+select set_config('teste.o1', pg_temp.nova(testes.proxima_data(2, 1), '18:00', p_nome => 'Olga Manual', p_celular => '11912345600', p_email => 'olga@exemplo.com')::text, true);
+select set_config('teste.olga', (select cliente_id::text from public.agendamentos where id = current_setting('teste.o1')::uuid), true);
+select set_config('teste.o2', pg_temp.nova(testes.proxima_data(3, 1), '18:00', p_cliente => current_setting('teste.olga')::uuid)::text, true);
+select set_config('teste.o3', pg_temp.nova(pg_temp.passado(6), '18:00', p_cliente => current_setting('teste.olga')::uuid)::text, true);
+select set_config('teste.o4', pg_temp.nova(testes.proxima_data(2, 1), '19:30', p_cliente => current_setting('teste.nina')::uuid)::text, true);
+
+select is(pg_temp.erro(format($q$select public.admin_anonimizar_ficha_manual(%L::uuid)$q$, v.id)), v.esperado, v.caso)
+from (values
+  ('c1ffffff-0000-0000-0000-000000000001', 'P0001|CLIENTE_NAO_ENCONTRADO|Não encontramos essa cliente.', 'ficha que não existe'),
+  (current_setting('teste.zoe_cli'), 'P0001|CLIENTE_NAO_ENCONTRADO|Não encontramos essa cliente.', 'ficha já anonimizada'),
+  (current_setting('teste.bia_cli'), 'P0001|FICHA_COM_CONTA|Esta cliente tem conta e só ela exclui os próprios dados.', 'ficha com conta')
+) v(id, esperado, caso);
+select is(pg_temp.erro($q$select public.admin_anonimizar_ficha_manual(null)$q$),
+  'P0001|CLIENTE_NAO_ENCONTRADO|Não encontramos essa cliente.', 'anonimizar com id nulo');
+
+select is(pg_temp.erro(format($q$select public.admin_anonimizar_ficha_manual(%L::uuid)$q$, current_setting('teste.olga'))),
+  'sem erro', 'anonimizar a ficha manual funciona');
+select is((select concat_ws('|', nome is null, email is null, celular is null, anonimizado_em is not null)
+           from public.clientes where id = current_setting('teste.olga')::uuid), 't|t|t|t', 'a ficha fica sem dados pessoais e anonimizada');
+select is((select string_agg(status::text, ',' order by inicio) from public.agendamentos where id in (current_setting('teste.o1')::uuid, current_setting('teste.o2')::uuid)),
+  'cancelado,cancelado', 'as reservas futuras da ficha foram canceladas');
+select is(pg_temp.ult(current_setting('teste.o1')::uuid), 'confirmado>cancelado|ficha apagada a pedido', 'o histórico registra o motivo');
+select is((select status::text from public.agendamentos where id = current_setting('teste.o3')::uuid), 'confirmado', 'a reserva passada da ficha fica intacta');
+select is((select status::text from public.agendamentos where id = current_setting('teste.o4')::uuid), 'confirmado', 'reserva de outra ficha não é tocada');
+select is(pg_temp.erro(format($q$select public.admin_anonimizar_ficha_manual(%L::uuid)$q$, current_setting('teste.olga'))),
+  'P0001|CLIENTE_NAO_ENCONTRADO|Não encontramos essa cliente.', 'a segunda chamada dá CLIENTE_NAO_ENCONTRADO');
+
 -- ---------- Admin removida: o mesmo JWT aal2 perde o acesso na hora ----------
 select testes.voltar();
 select testes.como(pg_temp.uid('sonia@teste.local'), 'aal2');
@@ -424,29 +453,31 @@ select is(
      'public.admin_alterar_status(uuid,public.status_agendamento,text)', 'private.admin_alterar_status(uuid,public.status_agendamento,text)',
      'public.admin_atualizar_cliente_manual(uuid,text,text,text)', 'private.admin_atualizar_cliente_manual(uuid,text,text,text)',
      'public.admin_vincular_cliente(uuid,uuid)', 'private.admin_vincular_cliente(uuid,uuid)',
+     'public.admin_anonimizar_ficha_manual(uuid)', 'private.admin_anonimizar_ficha_manual(uuid)',
      'private.validar_ficha_manual(text,text,text)']) with ordinality t(fn, n)),
   array['public.admin_criar_agendamento(uuid,date,time,uuid,text,text,text,int)=010', 'private.admin_criar_agendamento(uuid,date,time,uuid,text,text,text,int)=010',
         'public.admin_alterar_status(uuid,public.status_agendamento,text)=010', 'private.admin_alterar_status(uuid,public.status_agendamento,text)=010',
         'public.admin_atualizar_cliente_manual(uuid,text,text,text)=010', 'private.admin_atualizar_cliente_manual(uuid,text,text,text)=010',
         'public.admin_vincular_cliente(uuid,uuid)=010', 'private.admin_vincular_cliente(uuid,uuid)=010',
+        'public.admin_anonimizar_ficha_manual(uuid)=010', 'private.admin_anonimizar_ficha_manual(uuid)=010',
         'private.validar_ficha_manual(text,text,text)=000'],
   'as 4 funções e os 4 envelopes: só authenticated executa (anon e service_role não); o validador interno não é de ninguém');
 select is(
   (select array_agg(p.proname || '=' || p.prosecdef::text || '|' || coalesce(p.proconfig::text, '-') order by p.proname)
    from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'admin\_%'),
-  array['admin_alterar_status=false|{"search_path=\"\""}', 'admin_atualizar_cliente_manual=false|{"search_path=\"\""}',
+  array['admin_alterar_status=false|{"search_path=\"\""}', 'admin_anonimizar_ficha_manual=false|{"search_path=\"\""}', 'admin_atualizar_cliente_manual=false|{"search_path=\"\""}',
         'admin_criar_agendamento=false|{"search_path=\"\""}', 'admin_vincular_cliente=false|{"search_path=\"\""}'],
   'os envelopes são SECURITY INVOKER com search_path vazio');
 select is(
   (select array_agg(p.proname || '=' || p.prosecdef::text || '|' || coalesce(p.proconfig::text, '-') order by p.proname)
    from pg_proc p where p.pronamespace = 'private'::regnamespace and p.proname like 'admin\_%'),
-  array['admin_alterar_status=true|{"search_path=\"\""}', 'admin_atualizar_cliente_manual=true|{"search_path=\"\""}',
+  array['admin_alterar_status=true|{"search_path=\"\""}', 'admin_anonimizar_ficha_manual=true|{"search_path=\"\""}', 'admin_atualizar_cliente_manual=true|{"search_path=\"\""}',
         'admin_criar_agendamento=true|{"search_path=\"\""}', 'admin_vincular_cliente=true|{"search_path=\"\""}'],
   'as 4 funções de private são SECURITY DEFINER com search_path vazio');
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
    where p.pronamespace = 'private'::regnamespace and has_function_privilege('authenticated', p.oid, 'EXECUTE') and p.proname like 'admin\_%'),
-  array['admin_alterar_status', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento', 'admin_vincular_cliente'],
+  array['admin_alterar_status', 'admin_anonimizar_ficha_manual', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento', 'admin_vincular_cliente'],
   'authenticated executa as 4 funções admin_* de private e nenhuma outra com esse prefixo');
 
 select * from finish();

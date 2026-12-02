@@ -387,7 +387,7 @@ select is(
 select is(
   (select array_agg(proname::text order by proname) from pg_proc
    where pronamespace = 'private'::regnamespace and has_function_privilege('authenticated', oid, 'EXECUTE')),
-  array['aceitar_termos_vigentes', 'admin_alterar_status', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento',
+  array['aceitar_termos_vigentes', 'admin_alterar_status', 'admin_anonimizar_ficha_manual', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento',
         'admin_vincular_cliente', 'atualizar_meus_dados', 'criar_agendamento', 'definir_consentimento_promocoes', 'eh_admin',
         'exportar_meus_dados', 'hoje', 'horarios_disponiveis_impl', 'meu_cliente_id'],
   'authenticated executa só as funções de private que o site, a admin e as políticas usam');
@@ -403,7 +403,7 @@ select set_eq(
      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')$q$,
   array['horarios_disponiveis', 'faixa_horario', 'faixa_horario_multirange',
         'aceitar_termos_vigentes', 'atualizar_meus_dados', 'definir_consentimento_promocoes', 'exportar_meus_dados', 'criar_agendamento',
-        'admin_alterar_status', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento', 'admin_vincular_cliente', 'sou_admin'],
+        'admin_alterar_status', 'admin_anonimizar_ficha_manual', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento', 'admin_vincular_cliente', 'sou_admin'],
   'authenticated executa em public só os envelopes do site e da admin, horarios_disponiveis e os construtores do tipo de faixa (anonimizar_conta fica de fora)');
 select is(
   (select array_agg(fn || '=' || has_function_privilege('anon', fn, 'EXECUTE')::int || has_function_privilege('authenticated', fn, 'EXECUTE')::int
