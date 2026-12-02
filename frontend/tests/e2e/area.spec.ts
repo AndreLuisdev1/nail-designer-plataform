@@ -285,7 +285,32 @@ test.describe('Meus dados', () => {
 
     await page.reload();
     await entrar(page, email);
+    // as linhas são true, false: ler a mais antiga (ou a primeira) mostraria "ligado"
     await expect(s.getByText('Receber promoções por e-mail: desligado')).toBeVisible();
+  });
+
+  test('ligar, desligar e ligar de novo: ao entrar em outra página o estado carregado é o da última linha', async ({
+    page,
+  }) => {
+    const {email, token} = await criarContaApi();
+    const antes = (await consentimentosPromocoes(token)).length;
+    await abrir(page, email);
+    const s = secao(page);
+    await s.getByRole('button', {name: 'Ligar promoções'}).click();
+    await expect(s.getByText('Receber promoções por e-mail: ligado')).toBeVisible();
+    await s.getByRole('button', {name: 'Desligar promoções'}).click();
+    await expect(s.getByText('Receber promoções por e-mail: desligado')).toBeVisible();
+    await s.getByRole('button', {name: 'Ligar promoções'}).click();
+    await expect(s.getByText('Receber promoções por e-mail: ligado')).toBeVisible();
+
+    const linhas = (await consentimentosPromocoes(token)).slice(antes);
+    expect(linhas.map((l) => l.concedido)).toEqual([true, false, true]);
+
+    const outra = await page.context().newPage();
+    await outra.goto('/meus-agendamentos');
+    await entrar(outra, email);
+    await expect(secao(outra).getByText('Receber promoções por e-mail: ligado', {exact: true})).toBeVisible();
+    await expect(secao(outra).getByRole('button', {name: 'Desligar promoções'})).toBeVisible();
   });
 
   test('alterar a senha: a nova entra e a antiga falha', async ({page}) => {
