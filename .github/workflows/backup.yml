@@ -1,0 +1,73 @@
+# Backup diário e atividade do projeto Supabase Free (que pausa após cerca de uma semana parado). Custo zero.
+# Precisa de: variáveis do repositório SUPABASE_URL, SUPABASE_ANON_KEY e AGE_PUBLIC_KEY (chave pública age1...);
+# segredo SUPABASE_DB_URL (conexão do pooler em modo sessão, que aceita IPv4). Sem SUPABASE_URL o job nem começa.
+# Gere o par com `age-keygen -pq=false` (chave clássica age1...): o age do Ubuntu não lê a chave pós-quântica age1pq1...
+# Ler um backup (a chave privada fica só com o dono, nunca no repositório nem no GitHub):
+#   age -d -i chave-privada.txt agenda-AAAA-MM-DD.dump.age > agenda.dump
+#   depois: pg_restore --data-only --disable-triggers ... agenda.dump (opções exatas e prova: supabase/backup/restaurar-teste.mjs)
+name: Backup
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  backup:
+    # Repositório sem o projeto real ainda: não roda (e não falha).
+    if: vars.SUPABASE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+      AGE_PUBLIC_KEY: ${{ vars.AGE_PUBLIC_KEY }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Repositório público: nada de conexão, dado ou lista do dump no log (sem set -x, sem eco de variável).
+      - name: Mascarar as URLs
+        run: |
+          echo "::add-mask::$SUPABASE_URL"
+          echo "::add-mask::$SUPABASE_DB_URL"
+      # O pg_dump precisa ser da versão do banco (17); o repositório oficial do PostgreSQL traz o cliente 17.
+      - name: Instalar postgresql-client-17 e age
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common age
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+      # Atividade na API e no banco: é o que impede a pausa do projeto.
+      - name: Manter o projeto ativo
+        run: |
+          curl --silent --show-error --fail --retry 3 --retry-all-errors --output /dev/null \
+            -H "apikey: $SUPABASE_ANON_KEY" "$SUPABASE_URL/rest/v1/servicos?select=id&limit=1"
+          psql "$SUPABASE_DB_URL" --quiet --no-psqlrc --command 'select 1' > /dev/null
+      # Dump e criptografia no mesmo passo: o arquivo sem criptografia é apagado mesmo se algo falhar.
+      - name: Dump criptografado
+        id: dump
+        run: |
+          arquivo="agenda-$(date -u +%F).dump.age"
+          trap 'rm -f "$RUNNER_TEMP/agenda.dump"' EXIT
+          bash supabase/backup/dump.sh "$SUPABASE_DB_URL" "$RUNNER_TEMP/agenda.dump"
+          age -r "$AGE_PUBLIC_KEY" -o "$RUNNER_TEMP/$arquivo" "$RUNNER_TEMP/agenda.dump"
+          echo "caminho=$RUNNER_TEMP/$arquivo" >> "$GITHUB_OUTPUT"
+      # Só o .age sobe; 30 dias de retenção casam com a política de privacidade (LGPD).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backup-${{ github.run_id }}
+          path: ${{ steps.dump.outputs.caminho }}
+          retention-days: 30
+          if-no-files-found: error
+      # O GitHub desativa agendamento de repositório público após 60 dias sem atividade; reativar reinicia a contagem.
+      - name: Reativar o próprio workflow
+        if: ${{ !cancelled() }}
+        run: gh workflow enable backup.yml --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

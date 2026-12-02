@@ -22,7 +22,8 @@
     "db:reset:vazio": "node scripts/db-test.mjs --reset",
     "db:test": "node scripts/db-test.mjs",
     "db:concorrencia": "node ../supabase/tests/concorrencia/concorrencia.mjs",
-    "db:cadastro": "node ../supabase/tests/auth/cadastro-senha.mjs"
+    "db:cadastro": "node ../supabase/tests/auth/cadastro-senha.mjs",
+    "db:restaurar-teste": "node ../supabase/backup/restaurar-teste.mjs && npm run db:reset"
   },
   "dependencies": {
     "@internationalized/date": "^3.12.4",
