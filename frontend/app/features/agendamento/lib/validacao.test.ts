@@ -27,6 +27,28 @@ describe('validarDados', () => {
   });
 });
 
+// mesma regra do banco (atualizar_meus_dados e ao_criar_usuario)
+describe('celular igual ao do banco', () => {
+  const mensagem = 'Digite o celular com DDD, por exemplo 11 91234-5678.';
+  it.each(['(11) 91234-5678', '+55 11 91234-5678', '55 11 3123-4567', '(55) 91234-5678'])(
+    'aceita %s',
+    (celular) => {
+      expect(validarDados({...ok, celular}).celular).toBeUndefined();
+      expect(validarNomeCelular({nome: 'Ana', celular}).celular).toBeUndefined();
+    },
+  );
+  it.each(['011 91234-5678', '011 3123-4567', '912345678', '44 11 91234-567', '+55 011 91234-5678'])(
+    'recusa %s',
+    (celular) => {
+      expect(validarDados({...ok, celular}).celular).toBe(mensagem);
+      expect(validarNomeCelular({nome: 'Ana', celular}).celular).toBe(mensagem);
+    },
+  );
+  it('conta o nome em letras, como o banco: um emoji só não vale', () => {
+    expect(validarNomeCelular({nome: '😀', celular: '11912345678'}).nome).toBe('Digite seu nome.');
+  });
+});
+
 describe('validarNomeCelular', () => {
   it('aceita nome e celular com DDD', () => {
     expect(validarNomeCelular({nome: 'Ana Souza', celular: '(11) 91234-5678'})).toEqual({});

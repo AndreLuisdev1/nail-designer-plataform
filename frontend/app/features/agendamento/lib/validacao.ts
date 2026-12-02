@@ -2,16 +2,20 @@ export type Dados = {nome: string; email: string; celular: string; aceite: boole
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+/** Mesma regra do banco: só dígitos, sem o 55 quando são 12 ou 13, e DDD que não começa com zero. */
+function celularValido(celular: string): boolean {
+  const digitos = celular.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+  return /^[1-9][0-9]{9,10}$/.test(digitos);
+}
+
 /** Mensagens dizem o que fazer (DESIGN.md, tom de voz). Vazio = tudo certo. */
 export function validarNomeCelular(d: {
   nome: string;
   celular: string;
 }): Partial<Record<'nome' | 'celular', string>> {
   const e: Partial<Record<'nome' | 'celular', string>> = {};
-  if (d.nome.trim().length < 2) e.nome = 'Digite seu nome.';
-  const digitos = d.celular.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
-  if (digitos.length < 10 || digitos.length > 11)
-    e.celular = 'Digite o celular com DDD, por exemplo 11 91234-5678.';
+  if ([...d.nome.trim()].length < 2) e.nome = 'Digite seu nome.';
+  if (!celularValido(d.celular)) e.celular = 'Digite o celular com DDD, por exemplo 11 91234-5678.';
   return e;
 }
 

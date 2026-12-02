@@ -8,6 +8,8 @@ const MENSAGENS: Record<string, string> = {
   same_password: 'Escolha uma senha diferente da atual.',
   over_request_rate_limit: LIMITE,
   CADASTRO_INDISPONIVEL: 'Cadastro indisponível no momento.',
+  CADASTRO_SEM_DADOS:
+    'Sua conta foi criada, mas não salvamos seu nome e celular. Entre na aba “Já tenho conta” e complete em “Meus dados”.',
   NAO_AUTENTICADA: 'Sua sessão expirou. Entre de novo.',
   DADOS_INCOMPLETOS: 'Faltam seu nome ou celular. Complete em “Meus dados”.',
   ACEITE_PENDENTE: 'Aceite os termos de uso e a política de privacidade para continuar.',
@@ -29,13 +31,22 @@ const PGRST_SESSAO: Record<string, string> = {
   'Auth session missing!': 'NAO_AUTENTICADA',
 };
 
-type Bruto = {code?: unknown; message?: unknown; details?: unknown; status?: unknown};
+// O fetch falha com um texto diferente em cada navegador; o postgrest-js o repassa como "TypeError: ..." em `message`.
+const TIPO_DE_REDE = /^(TypeError|FetchError|AbortError|TimeoutError)\b/;
+const TEXTO_DE_REDE = /failed to fetch|load failed|networkerror|network request failed/i;
+
+type Bruto = {code?: unknown; name?: unknown; message?: unknown; details?: unknown; status?: unknown};
 
 /** Erro do Auth (`code`), de função do banco (`message` = código P0001) ou de rede, em mensagem para a cliente. */
 export function traduzirErro(e: unknown): {codigo: string; mensagem: string} {
   const b: Bruto = typeof e === 'object' && e !== null ? e : {};
   const msg = typeof b.message === 'string' ? b.message : '';
-  if (e instanceof TypeError || msg.includes('Failed to fetch')) return {codigo: 'REDE', mensagem: REDE};
+  const nome = typeof b.name === 'string' ? b.name : '';
+  const semRede =
+    b.status === 0 ||
+    nome === 'AuthRetryableFetchError' ||
+    [nome, msg].some((t) => TIPO_DE_REDE.test(t) || TEXTO_DE_REDE.test(t));
+  if (semRede) return {codigo: 'REDE', mensagem: REDE};
   // Auth manda o código em `code`; as funções do banco mandam em `message` (`code` ali é só P0001)
   const codigo = [b.code, msg].find(
     (c): c is string => typeof c === 'string' && (c in MENSAGENS || c in PGRST_SESSAO),
@@ -45,6 +56,10 @@ export function traduzirErro(e: unknown): {codigo: string; mensagem: string} {
     return {codigo: canonico, mensagem: MENSAGENS[canonico]!};
   }
   if (b.status === 429) return {codigo: 'over_request_rate_limit', mensagem: LIMITE};
-  const detalhe = typeof b.details === 'string' && b.details ? b.details : 'Algo deu errado. Tente de novo.';
+  // Só o P0001 (regra do banco) traz texto feito para a cliente; nos outros, `details` é texto interno.
+  const detalhe =
+    b.code === 'P0001' && typeof b.details === 'string' && b.details
+      ? b.details
+      : 'Algo deu errado. Tente de novo.';
   return {codigo: msg || 'DESCONHECIDO', mensagem: detalhe};
 }

@@ -100,6 +100,52 @@ describe('traduzirErro', () => {
     });
   });
 
+  // objetos como o postgrest-js e o auth-js os entregam de verdade (a pilha vai em `details`)
+  it.each([
+    {
+      message: 'TypeError: Load failed',
+      details: 'TypeError: Load failed\n    at https://site/_nuxt/a.js:1:1',
+      hint: '',
+      code: '',
+    },
+    {message: 'TypeError: NetworkError when attempting to fetch resource.', details: 'a@b', code: ''},
+    {message: 'AbortError: signal is aborted without reason', details: 'x', code: ''},
+    {message: 'TimeoutError: signal timed out', details: 'x', code: ''},
+    {name: 'AuthRetryableFetchError', status: 0, message: 'Load failed'},
+    {name: 'AuthRetryableFetchError', status: 503, message: '{}'},
+    new TypeError('Load failed'),
+    new TypeError('NetworkError when attempting to fetch resource.'),
+    new DOMException('signal timed out', 'TimeoutError'),
+    new DOMException('The operation was aborted.', 'AbortError'),
+    {status: 0, message: ''},
+    {message: 'Network request failed'},
+  ])('falha de rede de qualquer navegador: %o', (erro) => {
+    expect(traduzirErro(erro)).toEqual({
+      codigo: 'REDE',
+      mensagem: 'Sem conexão com o servidor. Verifique a internet e tente de novo.',
+    });
+  });
+
+  it.each([
+    {
+      code: 'PGRST001',
+      message: 'Database client error. Retrying the connection.',
+      details:
+        'connection to server at "db.exemplo.co" (10.0.0.1), port 5432 failed: postgres://user:senha@db',
+      hint: null,
+    },
+    {code: '42501', message: 'permission denied for table clientes', details: 'Pilha interna'},
+    {code: '', message: 'qualquer', details: 'Error: qualquer\n    at x.js:1'},
+  ])('fora do P0001 nunca mostra details: %o', (erro) => {
+    expect(traduzirErro(erro).mensagem).toBe('Algo deu errado. Tente de novo.');
+  });
+
+  it('traduz a falha ao gravar a ficha depois de criar a conta', () => {
+    expect(traduzirErro({code: 'CADASTRO_SEM_DADOS'}).mensagem).toBe(
+      'Sua conta foi criada, mas não salvamos seu nome e celular. Entre na aba “Já tenho conta” e complete em “Meus dados”.',
+    );
+  });
+
   it('desconhecido usa details do banco quando há', () => {
     expect(traduzirErro(banco('OUTRA', 'Detalhe do banco.'))).toEqual({
       codigo: 'OUTRA',
