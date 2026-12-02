@@ -1,12 +1,55 @@
 import {expect, test} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import {cadastrarNaEtapa, emailNovo, esperarAnimacoes, irParaOsDados, SENHA} from './ajudantes';
+import {cadastrarNaEtapa, consultar, emailNovo, esperarAnimacoes, irParaOsDados, SENHA} from './ajudantes';
 
 test('cadastro novo avança para a revisão', async ({page}) => {
   await irParaOsDados(page);
   // Sem conta, quem avança é o formulário: não há "Continuar" solto.
   await expect(page.getByRole('button', {name: 'Continuar', exact: true})).toHaveCount(0);
   await cadastrarNaEtapa(page);
+});
+
+test('o cadastro não deixa nome nem celular nos metadados da conta; eles vão para a ficha', async ({
+  page,
+}) => {
+  const email = emailNovo();
+  await irParaOsDados(page);
+  await cadastrarNaEtapa(page, {email, nome: '  Ana Souza ', celular: '+55 12 99657-9458'});
+
+  const [usuario] = await consultar<{meta: Record<string, unknown>}>(
+    'select raw_user_meta_data as meta from auth.users where email = $1',
+    [email],
+  );
+  expect(usuario!.meta).toMatchObject({aceite_termos: true, aceite_promocoes: false});
+  expect(usuario!.meta).not.toHaveProperty('nome');
+  expect(usuario!.meta).not.toHaveProperty('celular');
+  expect(
+    await consultar(
+      `select c.nome, c.celular, (select array_agg(s.tipo::text order by s.tipo::text) from public.consentimentos s
+          where s.cliente_id = c.id) as aceites from public.clientes c where c.email = $1`,
+      [email],
+    ),
+  ).toEqual([{nome: 'Ana Souza', celular: '12996579458', aceites: ['politica_privacidade', 'termos_uso']}]);
+});
+
+test('se a ficha não grava depois de criar a conta, não fica sessão, o digitado continua e a tela diz o que fazer', async ({
+  page,
+}) => {
+  await irParaOsDados(page);
+  await page.route('**/rest/v1/rpc/atualizar_meus_dados', (r) => r.abort());
+  await page.getByRole('textbox', {name: /^Nome/}).fill('Ana Souza');
+  await page.getByRole('textbox', {name: /^E-mail/}).fill(emailNovo());
+  await page.getByRole('textbox', {name: /^Celular/}).fill('12 99657-9458');
+  await page.getByLabel(/^Senha/).fill(SENHA);
+  await page.getByRole('checkbox', {name: /Li e aceito/}).check();
+  await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
+
+  await expect(
+    page.getByRole('alert').filter({hasText: 'Sua conta foi criada, mas não salvamos seu nome e celular.'}),
+  ).toBeVisible();
+  await expect(page.getByRole('textbox', {name: /^Nome/})).toHaveValue('Ana Souza');
+  await expect(page.getByText('Você entrou como')).toHaveCount(0);
+  await expect(page.getByRole('button', {name: 'Continuar', exact: true})).toHaveCount(0);
 });
 
 test('e-mail já cadastrado avisa, e a aba "Já tenho conta" entra com a senha certa', async ({page}) => {
@@ -119,6 +162,13 @@ test('campos inválidos mostram o erro e levam o foco ao primeiro', async ({page
   await page.getByRole('tab', {name: 'Já tenho conta'}).click();
   await page.getByRole('button', {name: 'Entrar e continuar'}).click();
   await expect(page.getByText('Digite sua senha.')).toBeVisible();
+  const painel = page.getByRole('tabpanel');
+  await expect(painel.getByText('Ao entrar, você aceita a versão atual dos termos de uso')).toBeVisible();
+  await expect(painel.getByRole('link', {name: 'termos de uso'})).toHaveAttribute('href', '/termos');
+  await expect(painel.getByRole('link', {name: 'política de privacidade'})).toHaveAttribute(
+    'href',
+    '/privacidade',
+  );
   await expect(page.getByRole('link', {name: 'Esqueci minha senha'})).toHaveAttribute(
     'href',
     /^https:\/\/wa\.me\/\d+\?text=/,

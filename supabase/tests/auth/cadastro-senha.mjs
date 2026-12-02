@@ -28,7 +28,8 @@ async function chamar(caminho, { metodo = 'POST', corpo, token } = {}) {
 
 const email = `cadastro-${Date.now()}@teste.local`
 const senha = 'senha-segura-123'
-const dados = { nome: 'Cliente Prova', celular: '11912345678', aceite_termos: true }
+// como o site: no cadastro só os aceites; nome e celular vão direto para a ficha
+const dados = { aceite_termos: true, aceite_promocoes: false }
 
 try {
   // 1. cadastro devolve sessão na hora, com e-mail já confirmado
@@ -38,6 +39,24 @@ try {
   assert(c1.json.user?.email_confirmed_at, 'caso 1: email_confirmed_at vazio')
   const token = c1.json.access_token
   console.log('ok 1: signup devolve sessão e e-mail confirmado')
+
+  const f = await chamar('/rest/v1/rpc/atualizar_meus_dados', { token, corpo: { p_nome: 'Cliente Prova', p_celular: '+55 11 91234-5678' } })
+  assert.equal(f.status, 200, `caso 1: atualizar_meus_dados devolveu ${f.status} ${JSON.stringify(f.json)}`)
+  const conferir = new pg.Client({ connectionString: DB_URL })
+  await conferir.connect()
+  try {
+    const { rows: [linha] } = await conferir.query(
+      `select u.raw_user_meta_data as meta, c.nome, c.celular,
+              (select count(*)::int from public.consentimentos s where s.cliente_id = c.id) as aceites
+         from auth.users u join public.clientes c on c.user_id = u.id where u.email = $1`,
+      [email],
+    )
+    assert(!('nome' in linha.meta) && !('celular' in linha.meta), `caso 1: metadados com dado pessoal: ${Object.keys(linha.meta)}`)
+    assert.deepEqual([linha.nome, linha.celular, linha.aceites], ['Cliente Prova', '11912345678', 2], 'caso 1: ficha ou aceites')
+  } finally {
+    await conferir.end()
+  }
+  console.log('ok 1b: metadados sem nome nem celular; ficha e aceites gravados')
 
   // 2. a conta serve para agendar (criar_agendamento exige e-mail confirmado e aceite)
   const sv = await chamar('/rest/v1/servicos?slug=eq.gel&select=id', { metodo: 'GET', token })

@@ -52,6 +52,7 @@ const carregando = computed(
         <SemHorarios v-else-if="horarios?.length === 0" />
         <div v-else-if="!erro && !semServicos" class="grid gap-5 sm:grid-cols-2">
           <template v-if="carregando">
+            <span class="sr-only">Carregando…</span>
             <Skeleton v-for="i in 4" :key="i" class="h-24" />
           </template>
           <section

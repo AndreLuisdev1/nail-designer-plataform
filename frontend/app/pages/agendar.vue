@@ -21,7 +21,7 @@ const pedido = computed(() => ({slug: texto('servico'), data: texto('data'), hor
     </div>
     <ClientOnly>
       <Agendamento :pedido="pedido" />
-      <template #fallback><Skeleton class="h-96" /></template>
+      <template #fallback><span class="sr-only">Carregando…</span><Skeleton class="h-96" /></template>
     </ClientOnly>
   </Faixa>
 </template>

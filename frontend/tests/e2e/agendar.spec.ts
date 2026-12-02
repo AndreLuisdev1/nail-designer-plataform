@@ -5,6 +5,7 @@ import {
   emailNovo,
   entrarApi,
   irParaOsDados,
+  irPeloMenu,
   livres,
   meusAgendamentos,
   reservarApi,
@@ -48,6 +49,16 @@ test('fluxo completo cria o agendamento e mostra "Pronto"', async ({page}) => {
   expect(linhas).toHaveLength(1);
   expect(linhas[0]!.servico_nome).toBe('Remoção');
   expect(new Date(linhas[0]!.inicio).getTime()).toBe(new Date(esperado!.inicio).getTime());
+
+  // computador emprestado: sair aqui mesmo, e a área da cliente abre sem nada
+  await page.getByRole('button', {name: 'Sair desta conta'}).click();
+  await expect(page.getByRole('status').filter({hasText: 'Você saiu desta conta.'})).toBeVisible();
+  await expect(page.getByRole('button', {name: 'Sair desta conta'})).toHaveCount(0);
+  await irPeloMenu(page, 'Meus agendamentos');
+  await expect(page.getByRole('tab', {name: 'Já tenho conta'})).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('textbox', {name: /^E-mail/})).toHaveValue('');
+  await expect(page.getByText('Você entrou como')).toHaveCount(0);
+  await expect(page.getByText('Situação:')).toHaveCount(0);
 });
 
 test('outra cliente leva o horário antes: avisa, recarrega os horários e deixa escolher outro', async ({
@@ -93,11 +104,15 @@ test('duplo clique em "Confirmar" cria um só agendamento', async ({page}) => {
   page.on('request', (r) => r.method() === 'POST' && r.url().includes('/rpc/criar_agendamento') && envios++);
   // A resposta demora, para o segundo clique cair enquanto o primeiro ainda espera.
   await page.route('**/rpc/criar_agendamento', async (r) => {
-    await new Promise((ok) => setTimeout(ok, 600));
+    await new Promise((ok) => setTimeout(ok, 1500));
     await r.continue();
   });
   await confirmar(page).dblclick();
   await expect(confirmar(page)).toHaveAttribute('aria-busy', 'true');
+  // o envio se vê (opacidade e cursor) e se ouve, sem desativar o botão (que perderia o foco)
+  await expect(confirmar(page)).toHaveCSS('opacity', '0.7');
+  await expect(confirmar(page)).toHaveCSS('cursor', 'progress');
+  await expect(page.getByRole('status').filter({hasText: 'Enviando…'})).toHaveCount(1);
   await expect(page.getByRole('heading', {name: 'Pronto, Ana.'})).toBeVisible();
 
   expect(envios).toBe(1);

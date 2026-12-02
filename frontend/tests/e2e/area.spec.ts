@@ -10,6 +10,7 @@ import {
   emailNovo,
   esperarAnimacoes,
   irParaOsDados,
+  irPeloMenu,
   livres,
   meusAgendamentos,
   reservarApi,
@@ -18,6 +19,11 @@ import {
 } from './ajudantes';
 
 const ROTA = '**/rest/v1/meus_agendamentos*';
+const sessaoVencida = {
+  status: 401,
+  contentType: 'application/json',
+  body: JSON.stringify({code: 'PGRST303', details: null, hint: null, message: 'JWT expired'}),
+};
 
 async function entrar(page: Page, email: string) {
   await page.getByRole('tab', {name: 'Já tenho conta'}).click();
@@ -56,7 +62,15 @@ test('sem sessão pede e-mail e senha; entrar mostra o agendamento em "Próximos
   await page.goto('/meus-agendamentos');
   await expect(page.getByRole('heading', {level: 1, name: 'Meus agendamentos'})).toBeVisible();
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex');
-  await expect(page.getByRole('tab', {name: 'Já tenho conta'})).toBeVisible();
+  await expect(page.getByRole('tab', {name: 'Já tenho conta'})).toHaveAttribute('aria-selected', 'true');
+  // entrar grava o aceite dos termos vigentes: o texto e os links têm de estar à vista antes
+  const painel = page.getByRole('tabpanel');
+  await expect(painel.getByText('Ao entrar, você aceita a versão atual dos termos de uso')).toBeVisible();
+  await expect(painel.getByRole('link', {name: 'termos de uso'})).toHaveAttribute('href', '/termos');
+  await expect(painel.getByRole('link', {name: 'política de privacidade'})).toHaveAttribute(
+    'href',
+    '/privacidade',
+  );
 
   await entrar(page, conta.email);
   const proximos = page.getByRole('region', {name: 'Próximos'});
@@ -146,24 +160,84 @@ test('indo de /agendar pelo menu, sem recarregar, a sessão continua; recarregar
   await expect(page.getByText('Você entrou como')).toHaveCount(0);
 });
 
+test('"Sair" não depende da rede, e nada da conta volta ao navegar pelo menu', async ({page}) => {
+  const a = await contaComAgendamento();
+  await page.goto('/meus-agendamentos');
+  await entrar(page, a.email);
+  await expect(page.getByText('Situação: Confirmado')).toBeVisible();
+  await expect(page.getByRole('textbox', {name: 'Nome'})).toHaveValue('Bia Costa');
+  await page.evaluate(() => ((window as unknown as {marca: boolean}).marca = true));
+
+  await page.route(`${process.env.NUXT_PUBLIC_SUPABASE_URL}/**`, (r) => r.abort());
+  await page.getByRole('button', {name: 'Sair', exact: true}).click();
+  const semDados = async () => {
+    await expect(page.getByRole('tab', {name: 'Já tenho conta'})).toBeVisible();
+    await expect(page.getByText('Você entrou como')).toHaveCount(0);
+    await expect(page.getByText('Situação:')).toHaveCount(0);
+    await expect(page.getByText(a.email)).toHaveCount(0);
+  };
+  await semDados();
+
+  await irPeloMenu(page, 'Serviços');
+  await expect(page.getByRole('heading', {level: 1, name: 'Serviços e valores'})).toBeVisible();
+  await irPeloMenu(page, 'Meus agendamentos');
+  await semDados();
+  expect(await page.evaluate(() => (window as unknown as {marca?: boolean}).marca)).toBe(true);
+});
+
+test('lista que responde tarde, de uma conta que já saiu, não desloga a seguinte', async ({page}) => {
+  const a = await criarContaApi();
+  const b = await criarContaApi();
+  let liberar!: () => void;
+  const segura = new Promise<void>((ok) => (liberar = ok));
+  let primeira = true;
+  await page.route(ROTA, async (r) => {
+    if (!primeira) return r.continue();
+    primeira = false;
+    await segura;
+    await r.fulfill(sessaoVencida);
+  });
+  await page.goto('/meus-agendamentos');
+  await entrar(page, a.email);
+  await page.getByRole('button', {name: 'Sair', exact: true}).click();
+  await entrar(page, b.email);
+  await expect(page.getByText('Você não tem horários marcados.')).toBeVisible();
+
+  const atrasada = page.waitForResponse((r) => r.status() === 401);
+  liberar();
+  await atrasada;
+  await page.waitForTimeout(500);
+  await expect(page.getByText(`Você entrou como ${b.email}`)).toBeVisible();
+  await expect(page.getByText('Sua sessão expirou')).toHaveCount(0);
+});
+
 test('sessão expirada ao carregar a lista volta ao formulário com a mensagem', async ({page}) => {
   const {email} = await criarContaApi();
   await page.goto('/meus-agendamentos');
-  await page.route(ROTA, (r) =>
-    r.fulfill({
-      status: 401,
-      contentType: 'application/json',
-      body: JSON.stringify({code: 'PGRST303', details: null, hint: null, message: 'JWT expired'}),
-    }),
+  await page.route(
+    ROTA,
+    (r) =>
+      r.fulfill({
+        status: 401,
+        contentType: 'application/json',
+        body: JSON.stringify({code: 'PGRST303', details: null, hint: null, message: 'JWT expired'}),
+      }),
+    {times: 1},
   );
+  // aceite lento: o fim da entrada não pode reabrir uma sessão que a lista já encerrou
+  await page.route('**/rpc/aceitar_termos_vigentes', async (r) => {
+    await new Promise((ok) => setTimeout(ok, 800));
+    await r.continue();
+  });
+  const aceito = page.waitForResponse('**/rpc/aceitar_termos_vigentes');
   await entrar(page, email);
+  await aceito;
 
   await expect(page.getByRole('alert').filter({hasText: 'Sua sessão expirou. Entre de novo.'})).toBeVisible();
   await expect(page.getByRole('tab', {name: 'Já tenho conta'})).toBeVisible();
   await expect(page.locator('[data-slot=skeleton]')).toHaveCount(0);
   await expect(page.getByText('Você entrou como')).toHaveCount(0);
 
-  await page.unroute(ROTA);
   await entrar(page, email);
   await expect(page.getByText(`Você entrou como ${email}`)).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
@@ -226,12 +300,6 @@ test.describe('Meus dados', () => {
     await entrar(page, email);
     await expect(secao(page).getByRole('textbox', {name: 'Nome'})).toHaveValue('Bia Costa');
   }
-
-  const sessaoVencida = {
-    status: 401,
-    contentType: 'application/json',
-    body: JSON.stringify({code: 'PGRST303', details: null, hint: null, message: 'JWT expired'}),
-  };
 
   test('editar nome e celular persiste ao recarregar e entrar de novo', async ({page}) => {
     const {email} = await criarContaApi();
@@ -446,6 +514,17 @@ test.describe('Excluir conta', () => {
     await expect(page.getByRole('tab', {name: 'Já tenho conta'})).toBeVisible();
     await expect(page.getByText('Você entrou como')).toHaveCount(0);
     await expect(page.getByText(a.email)).toHaveCount(0);
+
+    // Observação para a política de privacidade (sem asserção): o log de auditoria do Auth guarda o e-mail?
+    const [rastros] = await consultar<{por_ator: string; em_qualquer_campo: string}>(
+      `select count(*) filter (where payload->>'actor_username' = $1) as por_ator,
+              count(*) filter (where payload::text like '%' || $1 || '%') as em_qualquer_campo
+         from auth.audit_log_entries`,
+      [a.email],
+    );
+    console.log(
+      `audit_log_entries depois da exclusão: actor_username=${rastros!.por_ator}, em qualquer campo=${rastros!.em_qualquer_campo}`,
+    );
 
     // pelo banco: o usuário sumiu, o horário futuro está cancelado e a ficha ficou sem nome, e-mail e celular
     expect(await consultar('select 1 from auth.users where email = $1', [a.email])).toHaveLength(0);

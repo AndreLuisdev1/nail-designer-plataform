@@ -6,9 +6,10 @@ import {validarDados, validarEntrada, validarSenha, type Dados} from '@/features
 const emit = defineEmits<{entrou: []}>();
 // O assistente é dono dos dados pessoais (para limpá-los ao sair); a senha nunca sai daqui.
 const dados = defineModel<Dados>('dados', {required: true});
+const {abaInicial = 'cadastro'} = defineProps<{abaInicial?: 'cadastro' | 'entrada'}>();
 const {usuario, cadastrar, entrar, sair} = useSessao();
 
-const aba = ref<'cadastro' | 'entrada'>('cadastro');
+const aba = ref(abaInicial);
 // E-mail e senha valem nas duas abas: quem descobre que já tem conta não digita tudo de novo.
 const senha = ref('');
 const promo = ref(false);
@@ -63,12 +64,8 @@ const entrarNaConta = () =>
 
 async function trocarConta() {
   erroServidor.value = '';
-  try {
-    await sair();
-    promo.value = false;
-  } catch (e) {
-    erroServidor.value = traduzirErro(e).mensagem;
-  }
+  await sair();
+  promo.value = false;
 }
 </script>
 
@@ -77,9 +74,6 @@ async function trocarConta() {
     <p>
       Você entrou como <strong class="font-semibold wrap-anywhere">{{ usuario.email }}</strong>.
     </p>
-    <Alert v-if="erroServidor" variant="warning">
-      <AlertDescription>{{ erroServidor }}</AlertDescription>
-    </Alert>
     <div>
       <Button variant="secondary" size="lg" @click="trocarConta">Sair e usar outra conta</Button>
     </div>
@@ -124,7 +118,7 @@ async function trocarConta() {
               id="email"
               type="email"
               :model-value="dados.email"
-              autocomplete="email"
+              autocomplete="username"
               inputmode="email"
               autocapitalize="off"
               required
@@ -209,6 +203,7 @@ async function trocarConta() {
           </Alert>
           <div>
             <Button type="submit" size="lg" :aria-busy="enviando">Criar conta e continuar</Button>
+            <AvisoEnvio :ativo="enviando" />
           </div>
         </form>
       </TabsContent>
@@ -260,8 +255,17 @@ async function trocarConta() {
           <Alert v-if="erroServidor" variant="warning">
             <AlertDescription>{{ erroServidor }}</AlertDescription>
           </Alert>
+          <p class="text-muted-foreground">
+            Ao entrar, você aceita a versão atual dos
+            <NuxtLink to="/termos" class="link text-link hover:text-link-hover">termos de uso</NuxtLink> e
+            declara estar ciente da
+            <NuxtLink to="/privacidade" class="link text-link hover:text-link-hover"
+              >política de privacidade</NuxtLink
+            >.
+          </p>
           <div>
             <Button type="submit" size="lg" :aria-busy="enviando">Entrar e continuar</Button>
+            <AvisoEnvio :ativo="enviando" />
           </div>
         </form>
       </TabsContent>

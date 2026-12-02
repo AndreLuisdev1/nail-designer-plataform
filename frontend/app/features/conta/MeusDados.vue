@@ -34,7 +34,7 @@ async function tratar(e: unknown): Promise<string> {
   const {codigo, mensagem} = traduzirErro(e);
   if (codigo === 'NAO_AUTENTICADA') {
     emit('expirou'); // antes de sair: ao sair o componente desmonta e o evento se perderia
-    await sair().catch(() => (usuario.value = null)); // o token já não vale: zera a sessão local
+    await sair(); // o token já não vale: zera a sessão local
   }
   return mensagem;
 }
@@ -145,6 +145,7 @@ onMounted(carregar);
 
     <ErroServicos v-if="falhaAoCarregar" assunto="seus dados" @tentar="carregar" />
     <div v-else-if="!carregado" aria-busy="true" class="flex flex-col gap-3">
+      <span class="sr-only">Carregando…</span>
       <Skeleton class="h-24" />
       <Skeleton class="h-24" />
     </div>
@@ -202,6 +203,7 @@ onMounted(carregar);
         </Alert>
         <div>
           <Button type="submit" :aria-busy="ocupado.dados">Salvar dados</Button>
+          <AvisoEnvio :ativo="ocupado.dados" />
         </div>
       </form>
 
@@ -221,6 +223,7 @@ onMounted(carregar);
           <Button variant="secondary" :aria-busy="ocupado.promo" @click="trocarPromocoes">
             {{ promo ? 'Desligar promoções' : 'Ligar promoções' }}
           </Button>
+          <AvisoEnvio :ativo="ocupado.promo" />
         </div>
       </div>
 
@@ -248,6 +251,7 @@ onMounted(carregar);
         </Alert>
         <div>
           <Button type="submit" :aria-busy="ocupado.senha">Alterar senha</Button>
+          <AvisoEnvio :ativo="ocupado.senha" />
         </div>
       </form>
 
@@ -266,6 +270,7 @@ onMounted(carregar);
           <Button variant="secondary" :aria-busy="ocupado.baixar" @click="baixarDados"
             >Baixar meus dados</Button
           >
+          <AvisoEnvio :ativo="ocupado.baixar" />
         </div>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {esperarAnimacoes} from './ajudantes';
 
 test('serviços: falha de rede mostra "Tentar de novo" e, ao tentar, mostra os serviços', async ({page}) => {
   const rota = '**/rest/v1/servicos*';
@@ -138,4 +139,37 @@ test('contato: falha de rede no expediente mostra "Tentar de novo" e, ao tentar,
   await tentar.click();
   await expect(page.getByText('09:00 às 12:00 e 13:00 às 19:00').first()).toBeVisible();
   await expect(page.getByText('Fechado')).toHaveCount(2); // domingo e segunda
+});
+
+test('leitura pendurada: o esqueleto diz "Carregando…" e em poucos segundos vira "Tentar de novo"', async ({
+  page,
+}) => {
+  await page.route('**/rest/v1/servicos*', () => {}); // nunca responde
+  await page.goto('/servicos');
+  await expect(page.getByText('Carregando…')).toHaveCount(1);
+  await expect(page.getByRole('button', {name: 'Tentar de novo'})).toBeVisible({timeout: 15_000});
+  await expect(page.getByText('Carregando…')).toHaveCount(0);
+});
+
+test('calendário: hoje desativado tem as mesmas cores dos outros dias desativados', async ({page}) => {
+  const dia = (n: number) => new Intl.DateTimeFormat('en-CA').format(Date.now() + n * 86_400_000);
+  test.skip(dia(0).slice(0, 7) !== dia(1).slice(0, 7), 'no último dia do mês hoje não aparece no calendário');
+  // só amanhã tem vaga: hoje fica desativado qualquer que seja a hora em que o teste rode
+  await page.route('**/rpc/horarios_disponiveis', (r) =>
+    r.fulfill({json: [{data: dia(1), hora: '10:00', inicio: `${dia(1)}T10:00:00-03:00`}]}),
+  );
+  await page.goto('/agendar');
+  await page.getByRole('radio', {name: /Alongamento em gel/}).check();
+  await page.getByRole('button', {name: 'Continuar'}).click();
+
+  const calendario = page.locator('[role=application]');
+  const hoje = calendario.locator('[role=button][data-today]');
+  const outro = calendario
+    .locator('[role=button][data-disabled]:not([data-today]):not([data-outside-view])')
+    .first();
+  await expect(hoje).toHaveAttribute('data-disabled', '');
+  const cores = (alvo: typeof hoje) =>
+    alvo.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
+  await esperarAnimacoes(page);
+  expect(await cores(hoje)).toEqual(await cores(outro));
 });

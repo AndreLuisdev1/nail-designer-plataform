@@ -71,15 +71,29 @@ export async function livres(slug: string): Promise<Livre[]> {
   return (r.json as Livre[]).sort((a, b) => a.data.localeCompare(b.data) || a.hora.localeCompare(b.hora));
 }
 
-/** Conta nova criada direto no Auth (sem tela), já com os dados e o aceite que o agendamento exige. */
+/** Navega pelo menu (sem recarregar a página: a sessão em memória continua). */
+export async function irPeloMenu(page: Page, nome: string) {
+  const menu = page.getByRole('button', {name: 'Menu'});
+  if (await menu.isVisible()) await menu.click(); // no celular a navegação fica no menu
+  await page.getByRole('link', {name: nome, exact: true}).first().click();
+}
+
+/** Conta nova criada direto no Auth (sem tela), como o site faz: aceites no cadastro, nome e celular na ficha. */
 export async function criarContaApi() {
   const email = emailNovo();
   const r = await api('/auth/v1/signup', {
     email,
     password: SENHA,
-    data: {nome: 'Bia Costa', celular: '12996579458', aceite_termos: true},
+    data: {aceite_termos: true},
   });
-  return {email, token: r.json.access_token as string};
+  const token = r.json.access_token as string;
+  const ficha = await api(
+    '/rest/v1/rpc/atualizar_meus_dados',
+    {p_nome: 'Bia Costa', p_celular: '12996579458'},
+    token,
+  );
+  expect(ficha.status).toBe(200);
+  return {email, token};
 }
 
 /** Entrada por senha direto no Auth: o status e o código de erro dizem se a conta ainda existe. */

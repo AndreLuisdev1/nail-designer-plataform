@@ -2,7 +2,7 @@
 import {traduzirErro} from '@/features/agendamento/lib/erros';
 
 const emit = defineEmits<{expirou: []; excluida: []}>();
-const {usuario, sair} = useSessao();
+const {sair} = useSessao();
 
 const aberto = ref(false);
 const ocupado = ref(false);
@@ -44,13 +44,13 @@ async function excluir() {
     if (!r.ok) throw falha(r.status === 401 ? 'NAO_AUTENTICADA' : 'EXCLUSAO_FALHOU');
     if (!ativo) return; // a conta foi apagada, mas quem está na tela agora é outra: não sair por ela
     emit('excluida'); // antes de sair: ao sair o componente desmonta e o evento se perderia
-    await sair().catch(() => (usuario.value = null)); // a conta já não existe: zera a sessão local
+    await sair(); // a conta já não existe: zera a sessão local
   } catch (e) {
     if (!ativo) return;
     const {codigo, mensagem} = traduzirErro(e);
     if (codigo === 'NAO_AUTENTICADA') {
       emit('expirou');
-      await sair().catch(() => (usuario.value = null));
+      await sair();
     } else erro.value = mensagem;
   } finally {
     ocupado.value = false;
@@ -83,6 +83,7 @@ async function excluir() {
       <div class="flex flex-wrap gap-3">
         <Button :aria-busy="ocupado" @click="excluir">Sim, excluir minha conta</Button>
         <Button variant="secondary" :disabled="ocupado" @click="cancelar">Cancelar</Button>
+        <AvisoEnvio :ativo="ocupado" />
       </div>
     </template>
   </section>

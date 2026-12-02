@@ -148,7 +148,7 @@ async function confirmar() {
       recarregar();
     } else if (codigo === 'NAO_AUTENTICADA') {
       passo.value = 2;
-      sair().catch(() => undefined); // o token já não vale: zera a sessão local para o formulário pedir a entrada
+      sair(); // o token já não vale: zera a sessão local para o formulário pedir a entrada
     }
   } finally {
     enviando.value = false;
@@ -196,7 +196,10 @@ const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
       <Button size="lg" as-child><NuxtLink to="/meus-agendamentos">Ver meus agendamentos</NuxtLink></Button>
       <Button variant="secondary" size="lg" as-child><NuxtLink to="/">Voltar ao início</NuxtLink></Button>
       <Button variant="secondary" size="lg" @click="recomecar">Marcar outro horário</Button>
+      <!-- Computador emprestado: a sessão em memória continuaria até fechar a página. -->
+      <Button v-if="usuario" variant="secondary" size="lg" @click="sair">Sair desta conta</Button>
     </div>
+    <p v-if="!usuario" role="status">Você saiu desta conta.</p>
   </div>
 
   <div v-else class="flex flex-col gap-8">
@@ -258,7 +261,10 @@ const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
           <div v-if="!resolvido" :aria-busy="!erro && !erroHorarios" class="flex flex-col gap-6">
             <ErroServicos v-if="erro" @tentar="carregar" />
             <ErroServicos v-else-if="erroHorarios" assunto="os horários" @tentar="recarregar" />
-            <Skeleton v-else class="h-64" />
+            <template v-else>
+              <span class="sr-only">Carregando…</span>
+              <Skeleton class="h-64" />
+            </template>
           </div>
           <!-- A chave refaz o bloco a cada etapa, e a entrada toca só depois da primeira troca (não ao abrir a
                página). Os botões ficam fora: o que a cliente acabou de tocar não pisca. -->
@@ -267,7 +273,10 @@ const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
 
             <template v-if="passo === 0">
               <ErroServicos v-if="erro" @tentar="carregar" />
-              <Skeleton v-else-if="!servicos" class="h-64" />
+              <div v-else-if="!servicos" aria-busy="true">
+                <span class="sr-only">Carregando…</span>
+                <Skeleton class="h-64" />
+              </div>
               <SemServicos v-else-if="!servicos.length" />
               <RadioGroup
                 v-else
@@ -298,7 +307,10 @@ const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
               class="flex flex-col gap-6"
             >
               <ErroServicos v-if="erroHorarios" assunto="os horários" @tentar="recarregar" />
-              <Skeleton v-else-if="!horarios" class="h-64" />
+              <template v-else-if="!horarios">
+                <span class="sr-only">Carregando…</span>
+                <Skeleton class="h-64" />
+              </template>
               <SemHorarios v-else-if="!horarios.length" />
               <div v-else class="flex flex-col gap-6 md:grid md:grid-cols-2 md:items-start">
                 <div class="flex flex-col gap-2">
@@ -369,6 +381,7 @@ const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
             <Button v-else-if="passo === 3 && usuario" size="lg" :aria-busy="enviando" @click="confirmar">
               Confirmar agendamento
             </Button>
+            <AvisoEnvio :ativo="enviando" />
             <Button v-if="passo > 0" variant="secondary" size="lg" @click="voltarPara(passo)">Voltar</Button>
           </div>
         </div>

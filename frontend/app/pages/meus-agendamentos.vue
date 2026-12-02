@@ -41,10 +41,10 @@ const expirou = () => (aviso.value = traduzirErro({message: 'NAO_AUTENTICADA'}).
           <Alert v-if="excluida" variant="success" role="status" class="entrada">
             <AlertDescription>Conta excluída.</AlertDescription>
           </Alert>
-          <FormularioConta v-model:dados="dados" @entrou="entrou" />
+          <FormularioConta v-model:dados="dados" aba-inicial="entrada" @entrou="entrou" />
         </div>
       </Card>
-      <template #fallback><Skeleton class="h-96" /></template>
+      <template #fallback><span class="sr-only">Carregando…</span><Skeleton class="h-96" /></template>
     </ClientOnly>
   </Faixa>
 </template>
