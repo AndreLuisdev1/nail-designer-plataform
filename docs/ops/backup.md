@@ -59,7 +59,7 @@ O caminho provado é restaurar num Supabase local novo, no seu computador. O tes
 
 Precisa de Docker Desktop ligado, do repositório clonado, do `age` e da chave privada. Os comandos de `docker` abaixo foram escritos para o Git Bash. Trabalhe na pasta temporária fora do repositório (a do `agenda.dump`). Só o passo 1 roda dentro de `frontend/`, e o passo 4 aponta para o `restaurar.sh` pelo caminho completo do repositório.
 
-1. Suba o Supabase local e deixe o banco só com as migrações, sem dados de exemplo. Dentro de `frontend/` (o `db reset` sem `--linked` ou `--db-url` age só no banco local):
+1. Suba o Supabase local e deixe o banco só com as migrações, sem dados de exemplo. Dentro de `frontend/` (o `db reset` sem `--remote` age só no banco local):
 
    ```
    npm run db:start

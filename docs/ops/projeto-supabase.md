@@ -175,6 +175,8 @@ Faça essa edição no ramo `feat/front-cliente`, depois de mesclar as fatias e 
 
 ## 10. Rodar o backup uma vez e restaurar a cópia
 
+Primeiro, mescle o PR #13 (`fix/audit-tar` → `main`) e espere o `verificar` ficar verde na `main`. Sem ele, o `npm audit` da `main` reprova o PR deste passo, e você não consegue mesclá-lo.
+
 O GitHub só deixa rodar um workflow à mão ("Run workflow") se ele já estiver na `main`, e o PR final ainda não aconteceu. Leve só os arquivos do backup para a `main` numa PR pequena. É seguro: o job não roda sem a variável `SUPABASE_URL`, e com ela roda só o backup. Na raiz do repositório:
 
 ```
@@ -247,7 +249,7 @@ Ainda não existe tela para cadastrar o TOTP: o painel da Rachel não foi constr
 
 Os PRs estão empilhados: cada fatia aponta para o ramo da fatia de baixo. O PR da fatia 4 (backup) ainda não está aberto; abra-o primeiro, com base em `feat/front-cliente-area`. Depois siga esta ordem:
 
-1. PR #13 (`fix/audit-tar`) para a `main`. Ele precisa estar na `main` antes do PR final, senão o `npm audit` do CI falha.
+1. PR #13 (`fix/audit-tar`) para a `main`. Já foi mesclado no começo do passo 10; se por algum motivo não foi, mescle agora. Ele precisa estar na `main` antes do PR final, senão o `npm audit` do CI falha.
 2. De cima para baixo, cada PR no ramo da base dele:
    1. fatia 4 (backup) em `feat/front-cliente-area`;
    2. #14 em `feat/front-cliente-conta`;
