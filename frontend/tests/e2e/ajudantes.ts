@@ -91,6 +91,15 @@ export const meusAgendamentos = async (token: string) =>
     status: string;
   }[];
 
+export const consentimentosPromocoes = async (token: string) =>
+  (
+    await api(
+      '/rest/v1/consentimentos?select=concedido&tipo=eq.promocoes_email&order=registrado_em,id',
+      undefined,
+      token,
+    )
+  ).json as {concedido: boolean}[];
+
 /**
  * O axe lê a cor já misturada com a opacidade: com a entrada (fade) ou uma transição de cor no meio do caminho, um
  * texto correto parece de baixo contraste. Animação terminada com `fill: both` continua em getAnimations(), por isso

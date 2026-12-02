@@ -1,10 +1,13 @@
 import {expect, test, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import {readFile} from 'node:fs/promises';
 import pg from 'pg';
 import {
   cadastrarNaEtapa,
+  consentimentosPromocoes,
   criarContaApi,
   emailNovo,
+  esperarAnimacoes,
   irParaOsDados,
   livres,
   meusAgendamentos,
@@ -211,4 +214,167 @@ test('na navegação larga o link novo cabe numa linha, marca a página atual e 
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
   ).toBe(0);
+});
+
+test.describe('Meus dados', () => {
+  const secao = (page: Page) => page.getByRole('region', {name: 'Meus dados'});
+
+  async function abrir(page: Page, email: string) {
+    await page.goto('/meus-agendamentos');
+    await entrar(page, email);
+    await expect(secao(page).getByRole('textbox', {name: 'Nome'})).toHaveValue('Bia Costa');
+  }
+
+  const sessaoVencida = {
+    status: 401,
+    contentType: 'application/json',
+    body: JSON.stringify({code: 'PGRST303', details: null, hint: null, message: 'JWT expired'}),
+  };
+
+  test('editar nome e celular persiste ao recarregar e entrar de novo', async ({page}) => {
+    const {email} = await criarContaApi();
+    await abrir(page, email);
+    const s = secao(page);
+    await expect(s.getByRole('textbox', {name: 'E-mail'})).toHaveValue(email);
+    await expect(s.getByRole('textbox', {name: 'E-mail'})).toHaveJSProperty('readOnly', true);
+
+    await s.getByRole('textbox', {name: 'Nome'}).fill('Carla Dias');
+    await s.getByRole('textbox', {name: /^Celular/}).fill('(21) 98765-4321');
+    await s.getByRole('button', {name: 'Salvar dados'}).click();
+    await expect(s.getByRole('status').filter({hasText: 'Dados salvos.'})).toBeVisible();
+
+    await page.reload();
+    await entrar(page, email);
+    await expect(s.getByRole('textbox', {name: 'Nome'})).toHaveValue('Carla Dias');
+    await expect(s.getByRole('textbox', {name: /^Celular/})).toHaveValue(/98765.?4321/);
+  });
+
+  test('nome inválido mostra a mensagem no campo, foca nele e não envia', async ({page}) => {
+    const {email} = await criarContaApi();
+    await abrir(page, email);
+    let enviou = false;
+    await page.route('**/rest/v1/rpc/atualizar_meus_dados', (r) => {
+      enviou = true;
+      return r.continue();
+    });
+    const campo = secao(page).getByRole('textbox', {name: 'Nome'});
+    await campo.fill('A');
+    await secao(page).getByRole('button', {name: 'Salvar dados'}).click();
+    await expect(secao(page).getByText('Digite seu nome.')).toBeVisible();
+    await expect(campo).toHaveAttribute('aria-invalid', 'true');
+    await expect(campo).toBeFocused();
+    expect(enviou).toBe(false);
+  });
+
+  test('desligar e ligar as promoções diz o estado em texto e grava duas linhas novas', async ({page}) => {
+    const {email, token} = await criarContaApi();
+    const antes = (await consentimentosPromocoes(token)).length;
+    await abrir(page, email);
+    const s = secao(page);
+    await expect(s.getByText('Receber promoções por e-mail: desligado')).toBeVisible();
+
+    await s.getByRole('button', {name: 'Ligar promoções'}).click();
+    await expect(s.getByText('Receber promoções por e-mail: ligado')).toBeVisible();
+    await expect(s.getByRole('status').filter({hasText: 'Promoções por e-mail ligadas.'})).toBeVisible();
+    await s.getByRole('button', {name: 'Desligar promoções'}).click();
+    await expect(s.getByText('Receber promoções por e-mail: desligado')).toBeVisible();
+
+    const linhas = await consentimentosPromocoes(token);
+    expect(linhas.length - antes).toBe(2);
+    expect(linhas.slice(-2).map((l) => l.concedido)).toEqual([true, false]);
+
+    await page.reload();
+    await entrar(page, email);
+    await expect(s.getByText('Receber promoções por e-mail: desligado')).toBeVisible();
+  });
+
+  test('alterar a senha: a nova entra e a antiga falha', async ({page}) => {
+    const {email} = await criarContaApi();
+    await abrir(page, email);
+    const s = secao(page);
+    await s.getByLabel('Nova senha').fill('curta');
+    await s.getByRole('button', {name: 'Alterar senha'}).click();
+    await expect(s.getByText('A senha precisa ter de 8 a 72 caracteres.')).toBeVisible();
+    await expect(s.getByLabel('Nova senha')).toBeFocused();
+
+    await s.getByLabel('Nova senha').fill('outra-senha-456');
+    await s.getByRole('button', {name: 'Alterar senha'}).click();
+    await expect(s.getByRole('status').filter({hasText: 'Senha alterada.'})).toBeVisible();
+    await expect(s.getByLabel('Nova senha')).toHaveValue('');
+
+    await page.getByRole('button', {name: 'Sair', exact: true}).click();
+    await page.getByRole('tab', {name: 'Já tenho conta'}).click();
+    await page.getByRole('textbox', {name: /^E-mail/}).fill(email);
+    await page.getByLabel(/^Senha/).fill(SENHA);
+    await page.getByRole('button', {name: 'Entrar e continuar'}).click();
+    await expect(page.getByRole('alert').filter({hasText: 'E-mail ou senha incorretos.'})).toBeVisible();
+
+    await page.getByLabel(/^Senha/).fill('outra-senha-456');
+    await page.getByRole('button', {name: 'Entrar e continuar'}).click();
+    await expect(page.getByText(`Você entrou como ${email}`)).toBeVisible();
+  });
+
+  test('"Baixar meus dados" entrega um .json com a conta e sem agendamentos de outra', async ({page}) => {
+    const a = await contaComAgendamento();
+    const b = await contaComAgendamento('manutencao');
+    await page.goto('/meus-agendamentos');
+    await entrar(page, a.email);
+    await expect(secao(page).getByRole('textbox', {name: 'Nome'})).toHaveValue('Bia Costa');
+
+    const [arquivo] = await Promise.all([
+      page.waitForEvent('download'),
+      secao(page).getByRole('button', {name: 'Baixar meus dados'}).click(),
+    ]);
+    expect(arquivo.suggestedFilename()).toBe('meus-dados.json');
+    const texto = await readFile((await arquivo.path())!, 'utf-8');
+    const dados = JSON.parse(texto);
+    expect(dados.conta.email).toBe(a.email);
+    expect(dados.cliente.email).toBe(a.email);
+    expect(dados.agendamentos).toHaveLength(1);
+    expect(dados.agendamentos[0].servico).toBe(a.servico);
+    expect(texto).not.toContain(b.email);
+    expect(texto).toContain('\n  '); // legível: indentado
+  });
+
+  test('sessão que expira ao salvar volta ao formulário com a mensagem', async ({page}) => {
+    const {email} = await criarContaApi();
+    await abrir(page, email);
+    await page.route('**/rest/v1/rpc/atualizar_meus_dados', (r) => r.fulfill(sessaoVencida));
+    await secao(page).getByRole('button', {name: 'Salvar dados'}).click();
+    await expect(
+      page.getByRole('alert').filter({hasText: 'Sua sessão expirou. Entre de novo.'}),
+    ).toBeVisible();
+    await expect(page.getByRole('tab', {name: 'Já tenho conta'})).toBeVisible();
+    await expect(page.getByText('Você entrou como')).toHaveCount(0);
+  });
+
+  test('resposta atrasada de uma conta não desloga nem preenche a conta seguinte', async ({page}) => {
+    const a = await criarContaApi();
+    const b = await criarContaApi();
+    await abrir(page, a.email);
+    let liberar!: () => void;
+    const segura = new Promise<void>((ok) => (liberar = ok));
+    await page.route('**/rest/v1/rpc/atualizar_meus_dados', async (r) => {
+      await segura;
+      await r.fulfill(sessaoVencida);
+    });
+    await secao(page).getByRole('textbox', {name: 'Nome'}).fill('Dona Antiga');
+    await secao(page).getByRole('button', {name: 'Salvar dados'}).click();
+    await page.getByRole('button', {name: 'Sair', exact: true}).click();
+    await entrar(page, b.email);
+    await expect(secao(page).getByRole('textbox', {name: 'Nome'})).toHaveValue('Bia Costa');
+
+    liberar();
+    await page.waitForTimeout(500);
+    await expect(page.getByText(`Você entrou como ${b.email}`)).toBeVisible();
+    await expect(secao(page).getByRole('textbox', {name: 'Nome'})).toHaveValue('Bia Costa');
+    await expect(page.getByText('Sua sessão expirou')).toHaveCount(0);
+  });
+
+  test('a página com "Meus dados" é acessível', async ({page}) => {
+    const {email} = await criarContaApi();
+    await abrir(page, email);
+    await esperarAnimacoes(page);
+    expect(await violacoes(page)).toEqual([]);
+  });
 });

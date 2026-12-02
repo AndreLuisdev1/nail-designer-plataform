@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {traduzirErro} from '@/features/agendamento/lib/erros';
 import CartaoAgendamento from '@/features/conta/CartaoAgendamento.vue';
+import MeusDados from '@/features/conta/MeusDados.vue';
 import {
   mapearAgendamento,
   separar,
@@ -99,8 +100,10 @@ onMounted(carregar);
           </li>
         </ul>
       </section>
-
-      <!-- Aqui entram "Meus dados", "Alterar senha", promoções, "Baixar meus dados" e "Excluir minha conta" (tarefas 11 e 12). -->
     </template>
+
+    <!-- Fora do v-else da lista: se ela falhar, a cliente ainda alcança os próprios dados. -->
+    <MeusDados @expirou="emit('expirou')" />
+    <!-- A exclusão da conta entra aqui (tarefa 12). -->
   </div>
 </template>

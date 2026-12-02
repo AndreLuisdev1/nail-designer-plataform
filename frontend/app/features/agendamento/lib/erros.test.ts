@@ -30,6 +30,18 @@ describe('traduzirErro', () => {
       'over_request_rate_limit',
       'Muitas tentativas. Espere um pouco e tente de novo.',
     ],
+    [
+      {code: 'same_password', status: 422, message: 'x'},
+      'same_password',
+      'Escolha uma senha diferente da atual.',
+    ],
+    [
+      {code: 'session_not_found', status: 403, message: 'x'},
+      'NAO_AUTENTICADA',
+      'Sua sessão expirou. Entre de novo.',
+    ],
+    [{code: 'bad_jwt', status: 401, message: 'x'}, 'NAO_AUTENTICADA', 'Sua sessão expirou. Entre de novo.'],
+    [{message: 'Auth session missing!'}, 'NAO_AUTENTICADA', 'Sua sessão expirou. Entre de novo.'],
     [banco('NAO_AUTENTICADA'), 'NAO_AUTENTICADA', 'Sua sessão expirou. Entre de novo.'],
     // PostgREST: JWT vencido (301) ou fora do padrão (303) na leitura de views e tabelas
     [{code: 'PGRST301', message: 'JWT expired'}, 'NAO_AUTENTICADA', 'Sua sessão expirou. Entre de novo.'],

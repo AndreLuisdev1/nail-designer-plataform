@@ -5,6 +5,7 @@ const MENSAGENS: Record<string, string> = {
   invalid_credentials: 'E-mail ou senha incorretos.',
   user_already_exists: 'Este e-mail já tem conta. Entre na aba “Já tenho conta”.',
   weak_password: 'A senha precisa ter de 8 a 72 caracteres.',
+  same_password: 'Escolha uma senha diferente da atual.',
   over_request_rate_limit: LIMITE,
   CADASTRO_INDISPONIVEL: 'Cadastro indisponível no momento.',
   NAO_AUTENTICADA: 'Sua sessão expirou. Entre de novo.',
@@ -17,8 +18,15 @@ const MENSAGENS: Record<string, string> = {
   CELULAR_INVALIDO: 'Digite o celular com DDD, por exemplo 11 91234-5678.',
 };
 
-// PostgREST recusa o token vencido (301) ou fora do padrão (303) antes de chegar às funções do banco.
-const PGRST_SESSAO: Record<string, string> = {PGRST301: 'NAO_AUTENTICADA', PGRST303: 'NAO_AUTENTICADA'};
+// PostgREST recusa o token vencido (301) ou fora do padrão (303) antes de chegar às funções do banco; o Auth fala
+// em sessão perdida (`session_not_found`, `bad_jwt` ou a mensagem do cliente quando já não há sessão local).
+const PGRST_SESSAO: Record<string, string> = {
+  PGRST301: 'NAO_AUTENTICADA',
+  PGRST303: 'NAO_AUTENTICADA',
+  session_not_found: 'NAO_AUTENTICADA',
+  bad_jwt: 'NAO_AUTENTICADA',
+  'Auth session missing!': 'NAO_AUTENTICADA',
+};
 
 type Bruto = {code?: unknown; message?: unknown; details?: unknown; status?: unknown};
 
