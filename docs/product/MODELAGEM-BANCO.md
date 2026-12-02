@@ -443,10 +443,15 @@ inativas: **sem job** até o dono decidir (pergunta 6).
    documentos divergem. O modelo funciona com ambos (só depende de `auth.users`).
    *Recomendo* código/link por e-mail (sem senha para vazar; o rate limit do Auth cuida de
    RNF-07) e atualizar RF-11. A admin continua com senha forte + TOTP.
+   **Decidido em 01/12/2026 (substitui a recomendação):** e-mail e senha, sem confirmação de
+   e-mail e sem SMTP, para o site não depender de envio de e-mail. O e-mail da cliente não é
+   verificado (riscos na spec `2026-12-01-front-cliente-design.md`).
 2. **Sessão no navegador**: o supabase-js guarda a sessão no `localStorage` por padrão;
    DESIGN §7 pede cookie HttpOnly e nada em localStorage. Num site estático sem servidor não
    há como emitir cookie HttpOnly. *Recomendo* aceitar a sessão do supabase-js (RNF-04 já
    diz "além da sessão") e registrar a decisão, ou prever um proxy (deixa de ser só estático).
+   **Decidido em 01/12/2026:** a sessão fica só na memória (`persistSession: false`); recarregar
+   a página pede e-mail e senha de novo.
 3. **`dias_abertos` = 30 dias com expediente** (igual ao front) **ou 30 dias corridos?**
    *Recomendo* corridos (mais fácil de explicar), mas mantive a paridade com o front.
 4. **Cupom + promoção acumulam?** Hoje: não; o código digitado substitui a promoção.
@@ -462,6 +467,8 @@ inativas: **sem job** até o dono decidir (pergunta 6).
 11. **CAPTCHA**: a doc do Supabase recomenda; o projeto evita terceiros. Sem CAPTCHA, o que
     segura abuso é: e-mail confirmado obrigatório, rate limit do Auth e limite de 3 horários.
     *Recomendo* começar sem e ligar Turnstile/hCaptcha se houver abuso.
+    (Desde 01/12/2026 não há e-mail confirmado: o que segura abuso é o rate limit do Auth e o
+    limite de 3 horários.)
 12. **Prazo de cancelamento**: o modelo usa o prazo **vigente na hora do agendamento**
     (fotografado). Se a Rachel aumentar o prazo, vale só para os novos. Confirmar.
 13. **Reagendar para um horário dentro do prazo** (ex.: amanhã): hoje é permitido se estiver
@@ -470,10 +477,15 @@ inativas: **sem job** até o dono decidir (pergunta 6).
 15. **Plano do Supabase**: no Free não há backup e o projeto pausa após 1 semana sem uso.
     *Recomendo* Pro em produção ou, no mínimo, `supabase db dump` diário por GitHub Actions
     (o "Backup do banco" em aberto nos requisitos).
+    **Decidido em 01/12/2026:** custo R$ 0, só planos gratuitos. O backup diário é um workflow
+    do GitHub Actions, que também mantém o projeto ativo (`docs/ops/backup.md`).
 16. **Configuração do projeto** (checklist, não é decisão de modelagem): confirmação de e-mail
     **ligada**, login anônimo **desligado**, SMTP próprio (o SMTP embutido manda 2 e-mails/h),
     MFA TOTP ligado, Realtime/GraphQL desligados para estas tabelas, CSP com a URL do
     Supabase em `connect-src`/`img-src`.
+    **Substituído em 01/12/2026:** confirmação de e-mail **desligada** e sem SMTP (item 1);
+    login anônimo desligado, TOTP ligado e CSP com a URL em `connect-src` continuam. O passo a
+    passo atual está em `docs/ops/projeto-supabase.md`, seção 5.
 
 ---
 

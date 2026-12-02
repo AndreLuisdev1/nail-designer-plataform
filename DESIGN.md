@@ -58,7 +58,7 @@ A interface não compete com o trabalho da Rachel: quando houver fotos reais, el
 | Horário tomado | Esse horário acabou de ser reservado. Escolha outro abaixo. | Ops! Erro ao agendar. |
 | Erro de campo | Digite o celular com DDD, por exemplo 11 91234-5678. | Campo inválido. |
 | Cancelamento fora do prazo | O prazo para cancelar pelo site terminou (48 h antes). Fale com a Rachel pelo WhatsApp. | Cancelamento bloqueado. |
-| Confirmação | Pronto, Ana. Quinta, 28/11, às 14:00. Você recebe um lembrete por e-mail. | Agendamento realizado com sucesso!!! |
+| Confirmação | Pronto, Ana. Quinta, 28/11, às 14:00. Guarde este horário: não enviamos e-mail de confirmação. | Agendamento realizado com sucesso!!! |
 | Consentimento | Quero receber promoções por e-mail (opcional, você pode sair quando quiser). | Aceito receber novidades incríveis. |
 
 Regras de escrita: português do Brasil; data `qui, 28/11`; hora `14:00` (24 h); duração `1 h 30`; moeda `R$ 180` ou `R$ 180,00` em valores com centavos; sem caixa alta em frases inteiras; sem ponto de exclamação em mensagens de sistema.

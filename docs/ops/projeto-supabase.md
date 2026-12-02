@@ -9,6 +9,7 @@ O que você precisa ter à mão:
 - O repositório clonado, com o terminal aberto na pasta `frontend/` e `npm ci` já rodado (instala as dependências do site, inclusive o programa de linha de comando do Supabase, a CLI).
 - Uma conta no GitHub com acesso de administrador ao repositório.
 - Um gerenciador de senhas.
+- Docker Desktop instalado e ligado, só para a restauração de teste do backup (passo 10). A publicação da função (passo 6) usa `--use-api` e dispensa o Docker.
 
 Todos os comandos `npx supabase` abaixo rodam dentro de `frontend/`. O `--workdir ..` diz à CLI que a pasta `supabase/` está um nível acima. É o mesmo que os scripts `npm run db:*` fazem.
 
@@ -51,16 +52,18 @@ npx supabase --workdir .. login
 npx supabase --workdir .. link --project-ref <REF>
 ```
 
-O `login` abre o navegador para você autorizar. O `link` pede a senha do banco (passo 2) e termina com uma mensagem de que ligou o projeto.
+O `login` abre o navegador para você autorizar. O `link` termina com uma mensagem de que ligou o projeto; ele pode pedir a senha do banco (passo 2).
 
 Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas do banco; estão em `supabase/migrations/` (11 arquivos, do `20261201000100_` ao `20261201001000_`). Primeiro só veja o que seria aplicado:
 
 ```
-npx supabase --workdir .. db push --dry-run
-npx supabase --workdir .. db push
+npx supabase --workdir .. db push --remote --dry-run
+npx supabase --workdir .. db push --remote
 ```
 
-O segundo comando pergunta se pode aplicar; responda `Y`. **Não use `--include-seed`.** O `supabase/seed.sql` tem serviços e horários de exemplo, só para o computador local. O `db push` não o aplica por padrão.
+O `--remote` diz que o alvo é o projeto ligado no passo anterior; sem ele, a CLI usa o banco local do seu computador (o do Docker), e o projeto real ficaria vazio. O segundo comando pergunta se pode aplicar; responda `Y`. Se o `db push --remote` pedir a senha, use a do passo 2, ou acrescente `--password '<SENHA-DO-BANCO>'` ao comando. A saída da CLI pode mostrar o endereço do banco com a senha: não cole essa saída em lugar nenhum.
+
+**Não use `--include-seed`.** O `supabase/seed.sql` tem serviços e horários de exemplo, só para o computador local. O `db push` não o aplica por padrão.
 
 Para conferir: no painel, "Table Editor" deve listar 9 tabelas no schema `public` (`agendamentos`, `bloqueios`, `categorias_servico`, `clientes`, `configuracoes`, `consentimentos`, `expediente`, `historico_status`, `servicos`). Só `configuracoes` tem uma linha; as outras estão vazias.
 
@@ -91,8 +94,10 @@ O comentário do `config.jsonc` diz que MFA é do plano Pro. Não conferi isso p
 A função `excluir-conta` (em `supabase/functions/excluir-conta/`) apaga a conta de uma cliente quando ela pede em "Meus agendamentos". Dentro de `frontend/`:
 
 ```
-npx supabase --workdir .. functions deploy excluir-conta
+npx supabase --workdir .. functions deploy excluir-conta --use-api
 ```
+
+O `--use-api` publica sem usar o Docker. Ele aparece na ajuda do comando (`functions deploy --help`), mas não testei: se der erro, instale o Docker Desktop, ligue-o e rode o comando sem `--use-api`.
 
 O `verify_jwt` dessa função é `false` no `supabase/config.jsonc` (bloco `functions`), e a CLI lê esse arquivo ao publicar. Isso desliga a checagem de login que o Supabase faria antes de a função rodar. É necessário porque o navegador manda uma pergunta prévia (`OPTIONS`) sem login, e a checagem a recusaria. A função confere o login sozinha, dentro dela: sem um token válido, responde 401.
 
@@ -102,7 +107,7 @@ Confira que a função respondeu ela mesma, e não o Supabase. No terminal (`cur
 curl.exe -i -X POST https://<REF>.supabase.co/functions/v1/excluir-conta
 ```
 
-Esperado: `401` com o texto `{"ok":false}`. Se vier outra mensagem de 401 (por exemplo, falando de "authorization header"), o `verify_jwt` não foi aplicado: publique de novo com `--no-verify-jwt` no fim do comando.
+Esperado: `401` com o texto `{"ok":false}`. Se vier outra mensagem de 401 (por exemplo, falando de "authorization header"), o `verify_jwt` não foi aplicado: publique de novo com `--no-verify-jwt` no fim do comando (`... functions deploy excluir-conta --use-api --no-verify-jwt`).
 
 ## 7. Gerar a chave do backup
 
@@ -166,7 +171,7 @@ São os mesmos valores do passo 8, com os nomes que o site lê. Só o job `deplo
 
 Na hora de gerar, o `frontend/scripts/aplicar-csp.mjs` pega `NUXT_PUBLIC_SUPABASE_URL` e a coloca no `connect-src` da política de segurança do site (a lista de endereços com que o navegador pode falar). Ele só aceita `https://`. Sem essas variáveis, o site é gerado mas não consegue falar com o banco.
 
-Faça essa edição no ramo `feat/front-cliente`, antes do PR final (passo 13).
+Faça essa edição no ramo `feat/front-cliente`, depois de mesclar as fatias e antes do PR final (passo 13).
 
 ## 10. Rodar o backup uma vez e restaurar a cópia
 
@@ -181,11 +186,13 @@ git commit -m "chore(backup): coloca o workflow de backup na main"
 git push -u origin chore/backup-na-main
 ```
 
-(`feat/front-cliente-backup` é o ramo em que o backup foi escrito. Se ele já tiver sido mesclado e apagado, troque pelo ramo que tem esses arquivos.) Abra a PR para a `main`, espere o check `verificar` ficar verde e mescle. Depois, no GitHub: aba Actions, workflow "Backup", "Run workflow". Espere acabar.
+(`feat/front-cliente-backup` é o ramo em que o backup foi escrito. Se ele já tiver sido mesclado e apagado, troque pelo ramo que tem esses arquivos.) Abra a PR para a `main`, espere o check `verificar` ficar verde e mescle. Esse merge também publica de novo o site de demonstração que já está no ar (nada muda na tela). Depois dessa PR, não edite `.github/workflows/backup.yml`, `supabase/backup` nem `docs/ops` nos outros ramos: se um deles mudar lá, o PR final dá conflito. Se precisar editar, faça depois do PR final.
+
+Agora, no GitHub: aba Actions, workflow "Backup", "Run workflow". Espere acabar.
 
 Você deve ver a rodada verde e, no fim da página dela, um artefato `backup-<número>`. Se ficar vermelha, abra o log: o passo que falhou diz onde. O log não mostra o endereço do banco.
 
-Baixe o artefato e restaure localmente, seguindo [backup.md](backup.md), seção "Restaurar". Essa primeira restauração prova o caminho (dump, criptografia, restauração) com o banco ainda quase vazio. A prova com dados vem no passo 15, com uma conta de teste.
+Baixe o artefato e restaure localmente, seguindo [backup.md](backup.md), seção "Restaurar". Faça isso numa pasta fora do repositório: a cópia aberta tem dados de clientes, e o repositório é público. Essa primeira restauração prova o caminho (dump, criptografia, restauração) com o banco ainda quase vazio. A prova com dados vem no passo 15, com uma conta de teste.
 
 ## 11. Cadastrar os serviços e o expediente reais
 
@@ -224,7 +231,7 @@ A linha de `configuracoes` já vem com valores padrão: 15 minutos entre atendim
 
 A Rachel é administradora quando duas coisas são verdadeiras: o `id` da conta dela está na tabela `private.admins`, e a sessão dela passou pelo segundo fator (TOTP, o código de 6 dígitos de um aplicativo no celular). Só a linha na tabela não dá acesso a nada.
 
-1. Com o site no ar (passo 13), a Rachel cria a conta dela pelo site, com o e-mail dela e uma senha forte que só ela sabe. Não há tela de cadastro separada: em "Agendar", escolha um serviço e um horário e, na etapa "Seus dados", use a aba "Primeira vez". Ela não precisa confirmar o agendamento.
+1. Depois do passo 13, com o site no ar, a Rachel cria a conta dela pelo site, com o e-mail dela e uma senha forte que só ela sabe. Não há tela de cadastro separada: em "Agendar", escolha um serviço e um horário e, na etapa "Seus dados", use a aba "Primeira vez". Ela não precisa confirmar o agendamento.
 2. No SQL Editor, rode (com o e-mail dela):
 
    ```sql
@@ -238,13 +245,20 @@ Ainda não existe tela para cadastrar o TOTP: o painel da Rachel não foi constr
 
 ## 13. Levar tudo para a `main` e para o ar
 
-Os PRs estão empilhados: cada fatia aponta para a anterior. Mescle na ordem em que estão empilhados:
+Os PRs estão empilhados: cada fatia aponta para o ramo da fatia de baixo. O PR da fatia 4 (backup) ainda não está aberto; abra-o primeiro, com base em `feat/front-cliente-area`. Depois siga esta ordem:
 
-1. O PR #13 (`fix/audit-tar`) para a `main`.
-2. As fatias do front, uma por vez, na ordem da pilha, cada uma no ramo de baixo, até chegarem em `feat/front-cliente`.
-3. O PR final, de `feat/front-cliente` para a `main`. Antes dele, confira que o passo 9 (variáveis no `ci.yml`) está no ramo.
+1. PR #13 (`fix/audit-tar`) para a `main`. Ele precisa estar na `main` antes do PR final, senão o `npm audit` do CI falha.
+2. De cima para baixo, cada PR no ramo da base dele:
+   1. fatia 4 (backup) em `feat/front-cliente-area`;
+   2. #14 em `feat/front-cliente-conta`;
+   3. #12 em `feat/front-cliente-leitura`;
+   4. #11 em `feat/front-cliente`.
 
-Quando o PR final for mesclado, o job `deploy` publica o site em produção, já ligado ao projeto real. O `noindex` continua no código, então os buscadores ficam de fora. O endereço do site está no `DESIGN.md`. Como o endereço é público, só compartilhe depois do passo 15.
+   Em cada PR, confira antes de mesclar que a base mostrada na página é a esperada.
+3. O passo 9 (variáveis no `ci.yml`), direto em `feat/front-cliente`.
+4. PR final, de `feat/front-cliente` para a `main`. A `main` só aceita mesclar se o ramo estiver em dia com ela, e ela já terá mudado (#13 e a PR do passo 10). Se o GitHub mostrar "Update branch" no PR final, clique nele e espere o `verificar` ficar verde de novo.
+
+Quando o PR final for mesclado, o job `deploy` publica o site em produção, já ligado ao projeto real. O `noindex` continua no código, então os buscadores ficam de fora. O endereço do site está no `DESIGN.md`. Como o endereço é público, só compartilhe depois do passo 15. Com o site no ar, volte ao passo 12.
 
 ## 14. Se o projeto for pausado
 
@@ -260,7 +274,7 @@ Marque cada item. Enquanto houver um aberto, não divulgue o endereço do site.
 
 - [ ] **Textos legais aprovados por você.** `/privacidade` e `/termos` são rascunhos. A versão aceita pelas clientes está registrada na tabela `configuracoes` (`versao_termos` e `versao_privacidade`), hoje `rascunho-2026-11-28`, e o componente `frontend/app/components/TextoLegal.vue` mostra o aviso "Versão em rascunho". Depois de aprovar, troque as versões por SQL e tire o aviso. Quem já aceitou a versão antiga terá de aceitar de novo ao agendar.
 - [ ] **Revisão jurídica da transferência internacional de dados (LGPD, art. 33).** O Supabase é um operador no exterior, mesmo com o banco em São Paulo. Peça a um profissional que confirme o que a política de privacidade precisa dizer.
-- [ ] **Dados de contato reais.** O e-mail do site é `contato@exemplo.com` (`frontend/app/data/marca.ts`, marcado `exemplo: true`). Confirme com a Rachel o Instagram (o comentário de `marca.ts` o chama de exemplo; o `DESIGN.md` diz que é real). As fotos do portfólio ainda são "Foto de exemplo".
+- [ ] **Dados de contato reais.** O e-mail do site é `contato@exemplo.com` (`frontend/app/data/marca.ts`, marcado `exemplo: true`). O Instagram, o endereço e o telefone são os reais (`DESIGN.md`, seção 9); confirme com a Rachel que continuam valendo. As fotos do portfólio ainda são "Foto de exemplo".
 - [ ] **Cancelamento.** Três telas (`index.vue`, `servicos.vue` e o assistente em `Agendamento.vue`) dizem "Cancelamento até 48 h antes", e os termos dizem para falar direto com a Rachel. Decida qual texto vale.
 - [ ] **Backup restaurado com dados.** Crie uma conta de teste pelo site e faça um agendamento. Rode o backup, restaure a cópia localmente ([backup.md](backup.md)) e confira que os números batem.
 - [ ] **Exclusão testada com uma conta real de teste.** Pelo site, em "Meus agendamentos", exclua a conta de teste do item anterior (com o agendamento futuro que ela fez). Depois, no SQL Editor:
@@ -278,4 +292,4 @@ Marque cada item. Enquanto houver um aberto, não divulgue o endereço do site.
 
 ## Não conferido
 
-Os nomes de menus e botões do painel do Supabase, a publicação da função e o comportamento de `verify_jwt` no projeto hospedado, a regra do GitHub sobre workflows só rodarem à mão se estiverem na `main`, a política de pausa do plano gratuito e a disponibilidade do TOTP no plano gratuito vieram do que o repositório e a documentação indicam, sem teste num projeto real.
+Os nomes de menus e botões do painel do Supabase, a publicação da função (inclusive o `--use-api`, que veio da ajuda do comando) e o comportamento de `verify_jwt` no projeto hospedado, se o `link` pede a senha do banco, a regra do GitHub sobre workflows só rodarem à mão se estiverem na `main`, a política de pausa do plano gratuito e a disponibilidade do TOTP no plano gratuito vieram do que o repositório e a documentação indicam, sem teste num projeto real.

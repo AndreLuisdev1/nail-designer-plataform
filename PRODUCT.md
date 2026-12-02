@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Nuxt 4 + Vue 3 + TypeScript, shadcn-vue (Reka UI), Tailwind v4 ligado aos tokens. Testes: Vitest, Playwright e axe. Lint: ESLint + Prettier. Hospedagem: Cloudflare Workers com arquivos estáticos; nesta fase só com dados mockados. Backend futuro: Supabase. Troca de stack feita em 28/11/2026 (antes: Next.js + Astryx). Detalhes no DESIGN.md, seção 6.
+Nuxt 4 + Vue 3 + TypeScript, shadcn-vue (Reka UI), Tailwind v4 ligado aos tokens. Testes: Vitest, Playwright e axe. Lint: ESLint + Prettier. Hospedagem: Cloudflare Workers com arquivos estáticos; o site é gerado estático e lê o Supabase (banco e login) no navegador. O projeto Supabase real ainda não foi criado. Troca de stack feita em 28/11/2026 (antes: Next.js + Astryx). Detalhes no DESIGN.md, seção 6.
 
 ## Users
 
@@ -34,7 +34,7 @@ Trocar o agendamento manual (WhatsApp + papel) por um sistema em que a cliente e
 
 - Áreas: pública (serviços, portfólio, feedbacks, privacidade, termos), cliente (cadastro, agendar, meus agendamentos, meus dados) e admin.
 - Coleta mínima: nome, e-mail, celular. Celular nunca público.
-- Por enquanto sem backend: a etapa de site usa dados mockados e rotulados.
+- Backend: Supabase (banco e login). Serviços, horários e agendamentos vêm do banco; ainda são exemplos, rotulados, o portfólio, as fotos e o e-mail de contato.
 
 ## Brand Commitments
 

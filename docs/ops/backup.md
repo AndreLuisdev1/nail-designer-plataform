@@ -19,7 +19,7 @@ Entram três schemas do banco (`dump.sh`: `--schema=public --schema=private --sc
 
 - `public`: clientes, consentimentos, agendamentos, histórico de status, serviços, categorias, expediente, bloqueios e configurações.
 - `private`: a lista de administradoras (`private.admins`).
-- `auth`: as contas do login, com e-mail e a senha já transformada em hash (impossível de ler, mas ainda é dado pessoal).
+- `auth`: as contas do login, com e-mail e a senha já transformada em hash (impossível de ler, mas ainda é dado pessoal). Esse schema também guarda o segredo do TOTP da Rachel e os tokens de sessão ativos. Por isso, perder a chave privada do `age` vaza mais do que hashes de senha.
 
 Não entram:
 
@@ -37,10 +37,11 @@ O repositório é público. Qualquer pessoa com conta no GitHub pode baixar os a
 - A chave privada nunca vai para o GitHub nem para o repositório. Fica no gerenciador de senhas e em uma cópia offline.
 - Se a chave privada se perder, nenhum backup pode ser aberto, e não há como recuperá-la.
 - O arquivo sem criptografia (`agenda.dump`) é dado de cliente. Apague depois de usar.
+- Nunca abra uma cópia dentro da pasta do repositório: ele é público, e um `git add .` publicaria os dados. O `.gitignore` do repositório ignora `*.dump`, `*.age` e `chave-privada*` como segunda barreira, mas a regra é trabalhar fora dele.
 
 ## Abrir uma cópia
 
-Baixe e extraia o `.zip` do artefato. Dentro está o arquivo `agenda-AAAA-MM-DD.dump.age`. Com o `age` instalado e a chave privada em `chave-privada-backup.txt`:
+Trabalhe numa pasta temporária **fora do repositório** (por exemplo `C:\restauracao`). Baixe o `.zip` do artefato para lá e extraia. Dentro está o arquivo `agenda-AAAA-MM-DD.dump.age`. Com o `age` instalado e a chave privada em `chave-privada-backup.txt` (copie-a para a mesma pasta e apague a cópia no fim):
 
 ```
 age -d -i chave-privada-backup.txt -o agenda.dump agenda-AAAA-MM-DD.dump.age
@@ -56,16 +57,16 @@ O caminho provado é restaurar num Supabase local novo, no seu computador. O tes
 
 ### Passo a passo local
 
-Precisa de Docker Desktop ligado, do repositório clonado, do `age` e da chave privada. Os comandos de `docker` abaixo foram escritos para o Git Bash. Rode na raiz do repositório, exceto onde diz `frontend/`.
+Precisa de Docker Desktop ligado, do repositório clonado, do `age` e da chave privada. Os comandos de `docker` abaixo foram escritos para o Git Bash. Trabalhe na pasta temporária fora do repositório (a do `agenda.dump`). Só o passo 1 roda dentro de `frontend/`, e o passo 4 aponta para o `restaurar.sh` pelo caminho completo do repositório.
 
-1. Suba o Supabase local e deixe o banco só com as migrações, sem dados de exemplo. Dentro de `frontend/`:
+1. Suba o Supabase local e deixe o banco só com as migrações, sem dados de exemplo. Dentro de `frontend/` (o `db reset` sem `--linked` ou `--db-url` age só no banco local):
 
    ```
    npm run db:start
    npx supabase --workdir .. db reset --no-seed
    ```
 
-2. Abra a cópia (comando da seção anterior). O resultado é `agenda.dump`.
+2. Abra a cópia na pasta temporária (comando da seção anterior). O resultado é `agenda.dump`.
 
 3. Confira o nome do container do banco. Deve aparecer `supabase_db_nail-designer-plataform`:
 
@@ -78,12 +79,13 @@ Precisa de Docker Desktop ligado, do repositório clonado, do `age` e da chave p
    ```
    export MSYS_NO_PATHCONV=1
    BANCO=supabase_db_nail-designer-plataform
+   REPO=/c/caminho/do/repositorio
    docker cp agenda.dump $BANCO:/tmp/agenda.dump
-   tr -d '\r' < supabase/backup/restaurar.sh | docker exec -i $BANCO sh -s -- postgresql://supabase_admin:postgres@127.0.0.1:5432/postgres /tmp/agenda.dump
+   tr -d '\r' < $REPO/supabase/backup/restaurar.sh | docker exec -i $BANCO sh -s -- postgresql://supabase_admin:postgres@127.0.0.1:5432/postgres /tmp/agenda.dump
    docker exec $BANCO rm -f /tmp/agenda.dump
    ```
 
-   A linha `export MSYS_NO_PATHCONV=1` evita que o Git Bash troque `/tmp/...` por um caminho do Windows. Sem erro na tela, a restauração terminou.
+   Troque `REPO` pelo caminho do repositório no seu computador, no formato do Git Bash (`C:\Dev\projeto` vira `/c/Dev/projeto`). A linha `export MSYS_NO_PATHCONV=1` evita que o Git Bash troque `/tmp/...` por um caminho do Windows. Sem erro na tela, a restauração terminou.
 
 5. Confira os números. Eles devem bater com os do projeto real no dia da cópia (rode a mesma consulta no SQL Editor do Supabase):
 
@@ -97,9 +99,9 @@ Precisa de Docker Desktop ligado, do repositório clonado, do `age` e da chave p
    npm run db:reset
    ```
 
-   Depois apague `agenda.dump` do computador.
+   Depois apague a pasta temporária inteira (`agenda.dump`, o `.age` e a cópia da chave privada).
 
-Variante sem container: `bash supabase/backup/restaurar.sh <url-do-banco-local-como-superusuário> agenda.dump`, com `psql` e `pg_restore` 17 ou mais novos instalados no computador. Não testei esta variante. No Windows, faça o checkout com `git config core.autocrlf false`, ou o `bash` falha nas quebras de linha.
+Variante sem container: `bash <caminho-do-repositório>/supabase/backup/restaurar.sh <url-do-banco-local-como-superusuário> agenda.dump`, com `psql` e `pg_restore` 17 ou mais novos instalados no computador. Não testei esta variante. No Windows, faça o checkout com `git config core.autocrlf false`, ou o `bash` falha nas quebras de linha.
 
 ### Cuidados com o `restaurar.sh`
 
@@ -114,7 +116,7 @@ As cópias ficam 30 dias. Quando uma cliente exclui a conta, os dados pessoais d
 ## Quando o backup para
 
 - Sem a variável `SUPABASE_URL`, o job é pulado (não falha). Enquanto o projeto real não existe, nada roda.
-- O GitHub desativa workflows agendados de repositório público depois de 60 dias sem atividade. O passo final do workflow (`gh workflow enable backup.yml`) reativa o próprio agendamento e reinicia essa contagem, mas só roda se o workflow rodar. Se ele nunca rodou ou já foi desativado, ligue de novo em Actions, no workflow Backup, pelo botão "Enable workflow".
+- O GitHub desativa workflows agendados de repositório público depois de 60 dias sem atividade. O passo final do workflow (`gh workflow enable backup.yml`) deve reativar o próprio agendamento e reiniciar essa contagem (não conferi), mas só roda se o workflow rodar. Se ele nunca rodou ou já foi desativado, ligue de novo em Actions, no workflow Backup, pelo botão "Enable workflow".
 - O GitHub avisa por e-mail quando uma rodada falha. Confira em Settings, Notifications, que o aviso de Actions está ligado na sua conta.
 - O backup só roda a partir do ramo `main`: o GitHub só dispara agendamento e "Run workflow" de workflows que estão no ramo padrão.
 
