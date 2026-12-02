@@ -1,5 +1,5 @@
 begin;
-select plan(49);
+select plan(50);
 
 -- ---------- Fixtures ----------
 insert into public.categorias_servico (nome) values ('Esmaltação');
@@ -27,8 +27,9 @@ select columns_are('public', 'configuracoes', array['id', 'intervalo_min', 'pass
   'prazo_cancelamento_horas', 'max_agendamentos_futuros', 'max_tentativas_cupom_hora', 'moderacao_previa_feedback',
   'versao_termos', 'versao_privacidade', 'atualizado_em'], 'configuracoes tem as colunas do dicionário');
 select columns_are('public', 'categorias_servico', array['id', 'nome', 'ordem'], 'categorias_servico tem as colunas do dicionário');
-select columns_are('public', 'servicos', array['id', 'slug', 'nome', 'nome_curto', 'descricao', 'duracao_min', 'preco_centavos',
+select columns_are('public', 'servicos', array['id', 'slug', 'nome', 'nome_curto', 'descricao', 'duracao_min', 'mostrar_duracao', 'preco_centavos',
   'categoria_id', 'ordem', 'ativo', 'criado_em', 'atualizado_em'], 'servicos tem as colunas do dicionário');
+select col_default_is('public', 'servicos', 'mostrar_duracao', 'true', 'mostrar_duracao nasce true');
 select columns_are('public', 'faixas_atendimento', array['id', 'data', 'hora_inicio', 'hora_fim', 'criado_em'], 'faixas_atendimento tem as colunas do dicionário');
 select columns_are('public', 'bloqueios', array['id', 'inicio', 'fim', 'motivo', 'criado_em', 'criado_por'], 'bloqueios tem as colunas do dicionário');
 select columns_are('public', 'clientes', array['id', 'user_id', 'origem', 'nome', 'email', 'celular', 'criado_em', 'atualizado_em',

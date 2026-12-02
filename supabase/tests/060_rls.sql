@@ -1,5 +1,5 @@
 begin;
-select plan(184);
+select plan(188);
 
 -- Nenhuma data é fixa: os agendamentos partem de now() e valem em qualquer dia e nos dois fusos.
 
@@ -312,6 +312,7 @@ select testes.voltar();
 -- ---------- Admin (Review Focus 5) ----------
 select testes.como(pg_temp.uid('rachel@teste.local'), 'aal2');
 select is(private.eh_admin(), true, 'linha em private.admins + aal2 = admin');
+select is(public.sou_admin(), true, 'sou_admin: admin com aal2');
 select is(
   (select concat_ws('|', cliente_nome, cliente_celular, cliente_email, servico_nome, valor_final_centavos)
    from public.agenda_admin where id = 'b0000000-0000-0000-0000-000000000001'),
@@ -325,11 +326,16 @@ select is((select passo_min from public.configuracoes), 15::smallint, 'admin aal
 
 select testes.como(pg_temp.uid('ana@teste.local'));
 update public.configuracoes set passo_min = 5;
+select is(public.sou_admin(), false, 'sou_admin: cliente');
+select testes.voltar();
+select testes.como_anon();
+select throws_ok($q$select public.sou_admin()$q$, '42501', null, 'sou_admin: anon não executa');
 select testes.voltar();
 select is((select passo_min from public.configuracoes), 15::smallint, 'o update da cliente em configuracoes não muda nada (a RLS filtra)');
 
 select testes.como(pg_temp.uid('rachel@teste.local'), 'aal1');
 select is(private.eh_admin(), false, 'admin sem aal2 não é admin');
+select is(public.sou_admin(), false, 'sou_admin: admin com aal1');
 select testes.voltar();
 
 -- remover a linha corta o acesso na hora, com o mesmo JWT aal2
@@ -397,7 +403,7 @@ select set_eq(
      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')$q$,
   array['horarios_disponiveis', 'faixa_horario', 'faixa_horario_multirange',
         'aceitar_termos_vigentes', 'atualizar_meus_dados', 'definir_consentimento_promocoes', 'exportar_meus_dados', 'criar_agendamento',
-        'admin_alterar_status', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento', 'admin_vincular_cliente'],
+        'admin_alterar_status', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento', 'admin_vincular_cliente', 'sou_admin'],
   'authenticated executa em public só os envelopes do site e da admin, horarios_disponiveis e os construtores do tipo de faixa (anonimizar_conta fica de fora)');
 select is(
   (select array_agg(fn || '=' || has_function_privilege('anon', fn, 'EXECUTE')::int || has_function_privilege('authenticated', fn, 'EXECUTE')::int
