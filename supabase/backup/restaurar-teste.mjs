@@ -85,19 +85,12 @@ try {
   const vazio = await fotografia(user.id)
   assert.equal(vazio.fichas.length, 0, 'o reset não limpou a ficha')
 
-  // 4. restaura. --data-only: o schema vem das migrações. --disable-triggers: sem isso o ao_criar_usuario criaria
-  // uma ficha nova para cada auth.users restaurado e duplicaria a que vem no dump (precisa de superusuário: supabase_admin).
-  // As linhas que as migrações já criam (auth.schema_migrations, configuracoes) saem do dump pelo -L e são trocadas pelas do backup.
+  // 4. restaura pelo restaurar.sh (a receita do dono; as opções e o porquê estão nele), como supabase_admin
   const URL_ADMIN = 'postgresql://supabase_admin:postgres@127.0.0.1:5432/postgres'
+  const restaurarSh = readFileSync(new URL('./restaurar.sh', import.meta.url), 'utf8').replaceAll('\r', '')
   docker(['cp', local, `${container}:/tmp/backup.dump`])
-  const roteiro = [
-    'set -e', // sem isso o status do sh seria o do rm e esconderia a falha do pg_restore
-    `psql "$1" -q -c 'truncate public.configuracoes'`,
-    `pg_restore -l /tmp/backup.dump | grep -v 'TABLE DATA auth schema_migrations' > /tmp/backup.lista`,
-    `pg_restore --data-only --disable-triggers --exit-on-error --no-owner --no-privileges -L /tmp/backup.lista -d "$1" /tmp/backup.dump`,
-    'rm /tmp/backup.dump /tmp/backup.lista',
-  ].join('\n')
-  const r = spawnSync('docker', ['exec', '-i', container, 'sh', '-s', '--', URL_ADMIN], { input: roteiro, encoding: 'utf8' })
+  const r = spawnSync('docker', ['exec', '-i', container, 'sh', '-s', '--', URL_ADMIN, '/tmp/backup.dump'], { input: restaurarSh, encoding: 'utf8' })
+  docker(['exec', container, 'rm', '-f', '/tmp/backup.dump'])
   assert.equal(r.status, 0, `pg_restore falhou: ${r.stderr}`)
   console.log('ok 2: restaurado')
 

@@ -1,10 +1,10 @@
 # Backup diário e atividade do projeto Supabase Free (que pausa após cerca de uma semana parado). Custo zero.
 # Precisa de: variáveis do repositório SUPABASE_URL, SUPABASE_ANON_KEY e AGE_PUBLIC_KEY (chave pública age1...);
 # segredo SUPABASE_DB_URL (conexão do pooler em modo sessão, que aceita IPv4). Sem SUPABASE_URL o job nem começa.
-# Gere o par com `age-keygen -pq=false` (chave clássica age1...): o age do Ubuntu não lê a chave pós-quântica age1pq1...
-# Ler um backup (a chave privada fica só com o dono, nunca no repositório nem no GitHub):
-#   age -d -i chave-privada.txt agenda-AAAA-MM-DD.dump.age > agenda.dump
-#   depois: pg_restore --data-only --disable-triggers ... agenda.dump (opções exatas e prova: supabase/backup/restaurar-teste.mjs)
+# Chave: age-keygen -pq=false (o age do Ubuntu não lê a chave pós-quântica age1pq1...). A privada fica só com o dono.
+# Ler:       age -d -i chave-privada.txt agenda-AAAA-MM-DD.dump.age > agenda.dump
+# Restaurar: bash supabase/backup/restaurar.sh <url-de-superusuário-do-banco-local> agenda.dump
+#   (só num Supabase local ou Postgres seu: o postgres do projeto hospedado não é superusuário. Roteiro: docs/ops/backup.md)
 name: Backup
 
 on:
