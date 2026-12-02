@@ -40,7 +40,8 @@ test('administradora sem fator ativa o código na tela e entra; recarregar não 
   await page.reload();
   await naCasca(page);
   await expect(page.getByRole('heading', {name: 'Entrar no painel'})).toHaveCount(0);
-  expect(await guardado(page)).toEqual(['painel-entrou-em', 'painel-sessao']);
+  // a visita à agenda foi gravada ao recarregar (pagehide)
+  expect(await guardado(page)).toEqual(['painel-entrou-em', 'painel-sessao', 'painel-ultima-visita']);
 });
 
 test('código errado mostra a mensagem e deixa tentar de novo', async ({page}) => {
@@ -61,7 +62,7 @@ test('sessão com 8 dias no aparelho pede a senha de novo e apaga o que guardou'
   await page.evaluate((t) => localStorage.setItem('painel-entrou-em', String(t)), Date.now() - 8 * DIA);
   await page.reload();
   await expect(page.getByRole('heading', {name: 'Entrar no painel'})).toBeVisible();
-  expect(await guardado(page)).toEqual([]);
+  expect(await guardado(page)).toEqual(['painel-ultima-visita']); // gravada ao recarregar; é só um instante
 });
 
 test('cliente comum vê o aviso já na senha, sem ser levada a ativar código', async ({page}) => {
@@ -173,18 +174,41 @@ test('cancelar pede confirmação, aceita motivo e o grava no histórico', async
   expect(h).toEqual([{motivo: 'Cliente desistiu'}]);
 });
 
-test('reserva nova desde a última visita ganha "Nova" e perde depois de sair da agenda e voltar', async ({page}) => {
+test('reserva nova desde a última visita ganha "Nova" e perde depois de sair da agenda e voltar', async ({page, context}) => {
   const admin = await criarAdminApi();
   await entrarNoPainel(page, admin);
   await page.evaluate(() => localStorage.setItem('painel-ultima-visita', new Date(Date.now() - 60_000).toISOString()));
   const {nome} = await reservaDoSite();
-  await page.reload();
-  const item = await ate(page, nome, 'seguinte');
+  // Aba nova: recarregar gravaria a visita (pagehide) antes de ler o valor antigo.
+  const aba = await context.newPage();
+  await aba.goto('/painel');
+  const item = await ate(aba, nome, 'seguinte');
   await expect(item.getByText('Nova', {exact: true})).toBeVisible();
 
-  await page.evaluate(() => (window as unknown as {useNuxtApp: () => {$router: {push: (r: string) => void}}}).useNuxtApp().$router.push('/'));
-  await expect(page.getByRole('heading', {name: 'Agenda'})).toHaveCount(0);
-  await page.goBack();
-  const depois = await ate(page, nome, 'seguinte');
+  await aba.evaluate(() => (window as unknown as {useNuxtApp: () => {$router: {push: (r: string) => void}}}).useNuxtApp().$router.push('/'));
+  await expect(aba.getByRole('heading', {name: 'Agenda'})).toHaveCount(0);
+  await aba.goBack();
+  const depois = await ate(aba, nome, 'seguinte');
   await expect(depois.getByText('Nova', {exact: true})).toHaveCount(0);
+});
+
+test('fechar a aba grava a visita: ao voltar, a reserva anterior não é mais "Nova"', async ({page, context}) => {
+  await entrarNoPainel(page, await criarAdminApi());
+  await page.evaluate(() => localStorage.setItem('painel-ultima-visita', new Date(Date.now() - 60_000).toISOString()));
+  const {nome} = await reservaDoSite();
+  const aba = await context.newPage();
+  await aba.goto('/painel');
+  await expect((await ate(aba, nome, 'seguinte')).getByText('Nova', {exact: true})).toBeVisible();
+  await aba.close(); // pagehide, sem desmontar a tela como na navegação interna
+  const outra = await context.newPage();
+  await outra.goto('/painel');
+  await expect((await ate(outra, nome, 'seguinte')).getByText('Nova', {exact: true})).toHaveCount(0);
+});
+
+test('"concluído" e "faltou" não aparecem para reserva que ainda não começou; cancelar sim', async ({page}) => {
+  const {nome} = await reservaDoSite();
+  await entrarNoPainel(page, await criarAdminApi());
+  const item = await ate(page, nome, 'seguinte');
+  await expect(item.getByRole('button', {name: 'Cancelar reserva'})).toBeVisible();
+  await expect(item.getByRole('button', {name: /Marcar (concluído|faltou)/})).toHaveCount(0);
 });

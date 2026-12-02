@@ -92,14 +92,23 @@ async function abrirCancelar(id: string) {
   document.getElementById(`motivo-${id}`)?.focus();
 }
 
-// Só a data da visita fica no aparelho, nunca dado de cliente.
-onBeforeUnmount(() => {
+// Só o instante da visita fica no aparelho, nunca dado de cliente. pagehide cobre fechar a aba, que não desmonta a tela.
+function gravar() {
   try {
     localStorage.setItem(ULTIMA_VISITA, new Date().toISOString());
   } catch {
     /* sem armazenamento */
   }
+}
+onMounted(() => window.addEventListener('pagehide', gravar));
+onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', gravar);
+  gravar();
 });
+
+// O banco recusa concluir/faltar antes do início; aqui nem se oferece.
+const acoesDe = (l: LinhaAgenda) =>
+  (ACOES[l.status] ?? []).filter((a) => !['concluido', 'faltou'].includes(a.para) || Date.parse(l.inicio) <= Date.now());
 </script>
 
 <template>
@@ -159,9 +168,9 @@ onBeforeUnmount(() => {
                     <Button type="button" variant="secondary" @click="cancelando = null">Voltar</Button>
                   </div>
                 </form>
-                <div v-else-if="ACOES[l.status]" class="flex flex-wrap gap-2">
+                <div v-else-if="acoesDe(l).length || l.status === 'confirmado'" class="flex flex-wrap gap-2">
                   <Button
-                    v-for="a in ACOES[l.status]"
+                    v-for="a in acoesDe(l)"
                     :key="a.para"
                     variant="secondary"
                     :disabled="ocupado"
