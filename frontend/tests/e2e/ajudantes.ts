@@ -6,13 +6,14 @@ export const SENHA = 'senha-de-teste-123';
 /** E-mail que nunca repete: as contas criadas ficam no banco local entre as rodadas. */
 export const emailNovo = () => `teste+${Date.now()}-${Math.random().toString(36).slice(2, 8)}@exemplo.com`;
 
+export const DIA_LIVRE =
+  '[role=application] [role=button]:not([data-disabled]):not([data-unavailable]):not([data-outside-view])';
+
 /** Abre o agendamento de um serviço e escolhe o primeiro dia e horário livres, parando em "Seus dados". */
 export async function irParaOsDados(page: Page, servico = 'gel') {
   await page.goto(`/agendar?servico=${servico}`);
   await page
-    .locator(
-      '[role=application] [role=button]:not([data-disabled]):not([data-unavailable]):not([data-outside-view])',
-    )
+    .locator(DIA_LIVRE)
     .first()
     .click();
   await page

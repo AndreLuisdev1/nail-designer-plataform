@@ -2,6 +2,7 @@ import {expect, test, type Page} from '@playwright/test';
 import {
   cadastrarNaEtapa,
   criarContaApi,
+  DIA_LIVRE,
   emailNovo,
   entrarApi,
   irParaOsDados,
@@ -85,6 +86,9 @@ test('outra cliente leva o horário antes: avisa, recarrega os horários e deixa
   // A hora foi limpa: sem escolher outra não dá para seguir; escolhendo, a confirmação funciona.
   await page.getByRole('button', {name: 'Continuar'}).click();
   await expect(page.getByRole('alert').filter({hasText: 'Escolha o dia e o horário'})).toBeVisible();
+  // a disputa pode ter levado o último horário do dia: aí a tela pede outro dia
+  if ((await page.getByRole('group', {name: /Horários livres em/}).count()) === 0)
+    await page.locator(DIA_LIVRE).first().click();
   await page
     .getByRole('group', {name: /Horários livres em/})
     .getByRole('button')
