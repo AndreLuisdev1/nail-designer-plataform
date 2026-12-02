@@ -1,5 +1,6 @@
 import {expect, test} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import {cadastrarNaEtapa, emailNovo, esperarAnimacoes, SENHA} from './ajudantes';
 
 const paginas = ['/', '/servicos', '/portfolio', '/agendar', '/sobre', '/contato', '/privacidade', '/termos'];
 
@@ -18,6 +19,7 @@ for (const caminho of paginas) {
     await expect(page.locator('h1')).toHaveCount(1);
     // Serviços vêm do banco no navegador: o axe e as medidas precisam ver o conteúdo, não o esqueleto.
     await expect(page.locator('[data-slot=skeleton]')).toHaveCount(0);
+    await esperarAnimacoes(page); // o axe mede contraste com a opacidade do momento
 
     const axe = await new AxeBuilder({page})
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -73,30 +75,33 @@ test('agendamento a partir de um horário da página inicial', async ({page}) =>
     .click();
   await expect(page.getByRole('heading', {name: 'Seus dados'})).toBeVisible();
 
-  // Enviar vazio mostra como corrigir cada campo.
-  await page.getByRole('button', {name: 'Continuar'}).click();
+  // Sem conta não há "Continuar": enviar vazio mostra como corrigir cada campo.
+  await expect(page.getByRole('button', {name: 'Continuar', exact: true})).toHaveCount(0);
+  await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
   await expect(page.getByText('Digite seu nome.', {exact: true})).toBeVisible();
   await expect(
     page.getByText('Digite o celular com DDD, por exemplo 11 91234-5678.', {exact: true}),
   ).toBeVisible();
 
+  const email = emailNovo();
   await page.getByRole('textbox', {name: /^Nome/}).fill('Ana Souza');
-  await page.getByRole('textbox', {name: /^E-mail/}).fill('ana@exemplo.com');
+  await page.getByRole('textbox', {name: /^E-mail/}).fill(email);
   await page.getByRole('textbox', {name: /^Celular com DDD/}).fill('11 91234-5678');
+  await page.getByLabel(/^Senha/).fill(SENHA);
   await page.getByRole('checkbox', {name: /Li e aceito os termos de uso/}).check();
   await expect(page.getByRole('checkbox', {name: /promoções/})).not.toBeChecked();
-  await page.getByRole('button', {name: 'Continuar'}).click();
+  await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
 
   await expect(page.getByRole('heading', {name: 'Confira e confirme'})).toBeVisible();
   await expect(page.getByText('R$ 180', {exact: true})).toBeVisible();
   await page.getByRole('button', {name: 'Confirmar agendamento'}).click();
   await expect(page.getByRole('heading', {name: 'Pronto, Ana.'})).toBeVisible();
-  await expect(page.getByText('Isto é uma demonstração')).toBeVisible();
+  await expect(page.getByText('demonstração')).toHaveCount(0);
 
   // Nada pessoal no navegador (RNF-04) nem na URL. O Vue Router guarda posições de rolagem no
   // sessionStorage (só caminhos de página); o que importa é nenhum dado digitado ir parar lá.
   const guardado = await page.evaluate(() => JSON.stringify({...localStorage, ...sessionStorage}));
-  for (const dado of ['Ana', 'ana@exemplo.com', '91234']) expect(guardado).not.toContain(dado);
+  for (const dado of ['Ana', email, SENHA, '91234']) expect(guardado).not.toContain(dado);
   expect(page.url()).not.toContain('ana');
 });
 
@@ -246,11 +251,7 @@ test('confirmação com zoom de 200% e nome começando com emoji', async ({page}
     .click();
   await page.getByRole('button', {name: 'Continuar'}).click();
   await page.addStyleTag({content: 'html{font-size:200%!important}'});
-  await page.getByRole('textbox', {name: /^Nome/}).fill('😀 Ana Souza');
-  await page.getByRole('textbox', {name: /^E-mail/}).fill('ana@exemplo.com');
-  await page.getByRole('textbox', {name: /^Celular/}).fill('(12) 99657-9458');
-  await page.getByRole('checkbox', {name: /Li e aceito/}).check();
-  await page.getByRole('button', {name: 'Continuar'}).click();
+  await cadastrarNaEtapa(page, {nome: '😀 Ana Souza'});
   await page.getByRole('button', {name: 'Confirmar agendamento'}).click();
   await expect(page.getByRole('heading', {name: 'Pronto, Ana.'})).toBeVisible();
   const sobra = await page.evaluate(
@@ -414,4 +415,23 @@ test('rádio e caixa marcados mudam de cor', async ({page}) => {
   await expect(caixa).toHaveCSS('background-color', branco);
   await caixa.check();
   await expect(caixa).not.toHaveCSS('background-color', branco);
+});
+
+for (const caminho of ['/', '/agendar']) {
+  test(`${caminho}: o rodapé não diz que o site é uma demonstração`, async ({page}) => {
+    await page.goto(caminho);
+    const rodape = page.getByRole('contentinfo');
+    await expect(rodape).not.toContainText('são exemplos');
+    await expect(rodape).not.toContainText('nada do que você preenche é enviado');
+  });
+}
+
+test('/privacidade informa a retenção e /termos não fala de cupom', async ({page}) => {
+  await page.goto('/privacidade');
+  await expect(page.locator('main')).toContainText('24 meses');
+  await expect(page.locator('main')).toContainText('30 dias');
+  await page.goto('/termos');
+  await expect(page.locator('main')).not.toContainText(/cupom/i);
+  await expect(page.locator('main')).not.toContainText('aguardando a aprovação');
+  await expect(page.locator('main')).not.toContainText('pelo site');
 });

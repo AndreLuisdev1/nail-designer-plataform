@@ -108,7 +108,7 @@ npm run test:e2e
 
 No CI, o job `verificar` sobe o mesmo banco (os quatro comandos acima mais `npm run db:cadastro`) antes dos e2e.
 
-São 25 testes, 50 execuções (cada teste em celular e desktop; 2 são puladas por projeto), além dos 47 de unidade.
+São 46 testes, 92 execuções (cada teste em celular e desktop; 2 são puladas), além dos 68 de unidade. Os testes de `agendar.spec.ts` criam agendamentos de verdade e ocupam horários: o primeiro horário livre é lido na hora, e a suíte inteira roda duas vezes seguidas (cada rodada ocupa umas 30 h da agenda de exemplo). Se os horários acabarem, rode `npm run db:reset` antes dos e2e. Cada rodada também cria dezenas de contas; o limite local de cadastros é de 200 a cada 5 minutos por IP.
 
 ## site.spec.ts (24 testes)
 
@@ -124,7 +124,7 @@ Para cada um dos 8 caminhos (`/`, `/servicos`, `/portfolio`, `/agendar`, `/sobre
 Os outros 9 testes:
 
 - Rota inexistente responde 404 com a página de erro e o layout.
-- Agendamento a partir de um horário da página inicial: o fluxo inteiro até "Pronto, Ana.", com erros de campo e resumo com o preço. Confere que nenhum dado digitado vai para `localStorage`, `sessionStorage` nem para a URL. O armazenamento não precisa estar vazio: o Vue Router grava posições de rolagem no `sessionStorage` (só caminhos de página).
+- Agendamento a partir de um horário da página inicial: o fluxo inteiro até a tela "Pronto, Ana." (agora com o agendamento criado no banco e sem selo de demonstração), com erros de campo e resumo com o preço. Confere que nenhum dado digitado vai para `localStorage`, `sessionStorage` nem para a URL. O armazenamento não precisa estar vazio: o Vue Router grava posições de rolagem no `sessionStorage` (só caminhos de página).
 - Trocar de serviço desmarca o horário e dia sem vaga não pode ser escolhido: escolhe dia e horário; procura um dia desativado de hoje em diante no mês atual e, se não houver, no seguinte (falha se não achar nenhum); confere que ele tem `aria-disabled="true"` e que clicar nele não o marca nem desfaz o horário escolhido. Depois volta, troca o serviço, confere que nenhum horário continua marcado e que "Continuar" mostra o alerta "Escolha o dia e o horário para continuar.", ou seja, o horário saiu do estado e não só da tela.
 - Parâmetros de URL inválidos são ignorados: serviço, data e hora estranhos voltam ao primeiro passo, e continuar sem serviço mostra o alerta.
 - Passo de horários em 320 px: o calendário cabe na tela, cada horário ocupa uma linha só (48 px de altura) e o horário escolhido fica marcado.
@@ -145,6 +145,17 @@ Movimento (6 testes, ver DESIGN.md › Movimento). O teste registra o `animation
 Marcação (1 teste):
 
 - Rádio e caixa marcados mudam de cor. O Reka só emite `data-state=checked`; classes `data-checked:` nunca casavam e o controle marcado ficava branco.
+
+## agendar.spec.ts (6 testes)
+
+Confirmação de verdade, contra o banco local. Os dados são conferidos pela API (`meus_agendamentos`) com o token da própria conta.
+
+- Fluxo completo (serviço, horário, cadastro, revisão, confirmar): mostra "Pronto, Ana.", o serviço, o horário, o endereço, "Guarde este horário: não enviamos e-mail de confirmação." e os links "Ver meus agendamentos" e "Voltar ao início"; o banco tem uma linha com o serviço e o horário escolhidos. O link para `/meus-agendamentos` leva a 404 até a página existir (tarefa 10).
+- Disputa: outra conta (criada pela API) reserva o mesmo horário antes da confirmação; aparece "Esse horário acabou de ser ocupado. Escolha outro.", a tela volta aos horários, esse horário some da lista e escolher outro e confirmar funciona.
+- Duplo clique em "Confirmar" (com a resposta atrasada): `aria-busy` fica ligado, só uma requisição sai e o banco tem um agendamento.
+- Quarta reserva: com 3 horários já marcados pela API, entrar pela aba "Já tenho conta" e confirmar mostra a mensagem do limite, mantém a revisão e o botão volta a ficar disponível.
+- Sem conexão (`**/rpc/criar_agendamento` abortada): mostra "Sem conexão com o servidor…"; ao liberar a rota, o mesmo botão confirma e a tela diz só "Pronto." (quem entra pela conta não informa o nome).
+- Sessão expirada (`NAO_AUTENTICADA` simulada): volta para "Seus dados" com "Sua sessão expirou. Entre de novo.", o formulário pede a entrada e não há "Confirmar" nem "Continuar".
 
 ## leitura.spec.ts
 

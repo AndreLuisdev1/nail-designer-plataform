@@ -1,0 +1,164 @@
+import {expect, test} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import {cadastrarNaEtapa, emailNovo, esperarAnimacoes, irParaOsDados, SENHA} from './ajudantes';
+
+test('cadastro novo avança para a revisão', async ({page}) => {
+  await irParaOsDados(page);
+  // Sem conta, quem avança é o formulário: não há "Continuar" solto.
+  await expect(page.getByRole('button', {name: 'Continuar', exact: true})).toHaveCount(0);
+  await cadastrarNaEtapa(page);
+});
+
+test('e-mail já cadastrado avisa, e a aba "Já tenho conta" entra com a senha certa', async ({page}) => {
+  const email = emailNovo();
+  await irParaOsDados(page);
+  await cadastrarNaEtapa(page, {email});
+
+  await irParaOsDados(page); // recarrega a página: a sessão vive só na memória
+  await page.getByRole('textbox', {name: /^Nome/}).fill('Ana Souza');
+  await page.getByRole('textbox', {name: /^E-mail/}).fill(email);
+  await page.getByRole('textbox', {name: /^Celular/}).fill('12 99657-9458');
+  await page.getByLabel(/^Senha/).fill(SENHA);
+  await page.getByRole('checkbox', {name: /Li e aceito/}).check();
+  await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
+  await expect(
+    page.getByRole('alert').filter({hasText: 'Este e-mail já tem conta. Entre na aba “Já tenho conta”.'}),
+  ).toBeVisible();
+
+  await page.getByRole('tab', {name: 'Já tenho conta'}).click();
+  await expect(page.getByRole('alert').filter({hasText: 'já tem conta'})).toHaveCount(0); // o erro da outra aba não acompanha
+  await page.getByRole('button', {name: 'Entrar e continuar'}).click();
+  await expect(page.getByRole('heading', {name: 'Confira e confirme'})).toBeVisible();
+});
+
+test('senha errada mostra a mensagem única de login', async ({page}) => {
+  const email = emailNovo();
+  await irParaOsDados(page);
+  await cadastrarNaEtapa(page, {email});
+  await irParaOsDados(page);
+
+  await page.getByRole('tab', {name: 'Já tenho conta'}).click();
+  await page.getByRole('textbox', {name: /^E-mail/}).fill(email);
+  await page.getByLabel(/^Senha/).fill('senha-errada-999');
+  await page.getByRole('button', {name: 'Entrar e continuar'}).click();
+  await expect(page.getByRole('alert').filter({hasText: 'E-mail ou senha incorretos.'})).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'Seus dados'})).toBeVisible();
+});
+
+test('e-mail com espaços e maiúsculas entra igual ao e-mail normal', async ({page}) => {
+  const email = emailNovo();
+  await irParaOsDados(page);
+  await cadastrarNaEtapa(page, {email});
+  await irParaOsDados(page);
+
+  await page.getByRole('tab', {name: 'Já tenho conta'}).click();
+  await page.getByRole('textbox', {name: /^E-mail/}).fill(`  ${email.toUpperCase()} `);
+  await page.getByLabel(/^Senha/).fill(SENHA);
+  await page.getByRole('button', {name: 'Entrar e continuar'}).click();
+  await expect(page.getByRole('heading', {name: 'Confira e confirme'})).toBeVisible();
+});
+
+test('recarregar volta ao passo 1 e pede e-mail e senha; nada fica no navegador', async ({page, context}) => {
+  await irParaOsDados(page);
+  await cadastrarNaEtapa(page);
+
+  // O Vue Router guarda só posições de rolagem no sessionStorage; nenhum dado da cliente.
+  // O Vue Router guarda só posições de rolagem no sessionStorage; nenhum dado da cliente.
+  const guardado = () =>
+    page.evaluate(() => {
+      const sessao: Record<string, string> = {...sessionStorage};
+      delete sessao['vue-router:scroll'];
+      return {local: {...localStorage}, sessao};
+    });
+  expect(await guardado()).toEqual({local: {}, sessao: {}});
+  expect((await context.cookies()).filter((c) => /sb-|supabase/i.test(c.name))).toEqual([]);
+  expect(page.url()).not.toContain('teste');
+
+  await page.goto('/agendar'); // página nova: o assistente recomeça do passo 1, sem sessão
+  await expect(page.getByRole('heading', {name: 'Qual serviço você quer?'})).toBeVisible();
+  await irParaOsDados(page);
+  await expect(page.getByText('Você entrou como')).toHaveCount(0);
+  await expect(page.getByRole('tab', {name: 'Primeira vez'})).toBeVisible();
+  await expect(page.getByRole('button', {name: 'Continuar', exact: true})).toHaveCount(0);
+  expect(await guardado()).toEqual({local: {}, sessao: {}});
+});
+
+test('com sessão aberta, a etapa mostra o e-mail e "Sair" limpa os dados, mantendo serviço e horário', async ({
+  page,
+}) => {
+  const email = emailNovo();
+  await irParaOsDados(page);
+  await cadastrarNaEtapa(page, {email});
+
+  await page.getByRole('button', {name: 'Voltar'}).click();
+  await expect(page.getByRole('heading', {name: 'Seus dados'})).toBeVisible();
+  await expect(page.getByText(`Você entrou como ${email}`)).toBeVisible();
+  await expect(page.getByRole('button', {name: 'Continuar', exact: true})).toBeVisible();
+
+  await page.getByRole('button', {name: 'Sair e usar outra conta'}).click();
+  await expect(page.getByRole('tab', {name: 'Primeira vez'})).toBeVisible();
+  await expect(page.getByRole('button', {name: 'Continuar', exact: true})).toHaveCount(0);
+  await expect(page.getByRole('textbox', {name: /^Nome/})).toHaveValue('');
+  await expect(page.getByRole('textbox', {name: /^E-mail/})).toHaveValue('');
+  await expect(page.getByRole('textbox', {name: /^Celular/})).toHaveValue('');
+  await expect(page.getByRole('checkbox', {name: /Li e aceito/})).not.toBeChecked();
+  // Serviço e horário continuam: voltar à etapa de horários mostra a escolha marcada.
+  await page.getByRole('button', {name: 'Voltar'}).click();
+  await expect(
+    page.getByRole('group', {name: /Horários livres em/}).locator('[aria-pressed=true]'),
+  ).toHaveCount(1);
+});
+
+test('campos inválidos mostram o erro e levam o foco ao primeiro', async ({page}) => {
+  await irParaOsDados(page);
+  await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
+  await expect(page.getByText('Digite seu nome.', {exact: true})).toBeVisible();
+  await expect(page.getByText('A senha precisa ter de 8 a 72 caracteres.', {exact: true})).toBeVisible();
+  await expect(page.getByRole('textbox', {name: /^Nome/})).toBeFocused();
+
+  await page.getByRole('tab', {name: 'Já tenho conta'}).click();
+  await page.getByRole('button', {name: 'Entrar e continuar'}).click();
+  await expect(page.getByText('Digite sua senha.')).toBeVisible();
+  await expect(page.getByRole('link', {name: 'Esqueci minha senha'})).toHaveAttribute(
+    'href',
+    /^https:\/\/wa\.me\/\d+\?text=/,
+  );
+});
+
+test('sem conexão com o Auth, mostra a mensagem de falta de conexão', async ({page}) => {
+  await irParaOsDados(page);
+  await page.route('**/auth/v1/**', (r) => r.abort());
+  await page.getByRole('textbox', {name: /^Nome/}).fill('Ana Souza');
+  await page.getByRole('textbox', {name: /^E-mail/}).fill(emailNovo());
+  await page.getByRole('textbox', {name: /^Celular/}).fill('12 99657-9458');
+  await page.getByLabel(/^Senha/).fill(SENHA);
+  await page.getByRole('checkbox', {name: /Li e aceito/}).check();
+  await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
+  await expect(
+    page
+      .getByRole('alert')
+      .filter({hasText: 'Sem conexão com o servidor. Verifique a internet e tente de novo.'}),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'Seus dados'})).toBeVisible();
+});
+
+test('etapa "Seus dados" é acessível nas duas abas, com erros à mostra', async ({page}) => {
+  await irParaOsDados(page);
+  const analisar = async () => {
+    await esperarAnimacoes(page); // o erro entra com fade: no meio dele o contraste medido é falso
+    const axe = await new AxeBuilder({page})
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    return axe.violations.map((v) => `${v.id}: ${v.nodes.length}`);
+  };
+
+  await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
+  await expect(page.getByText('Digite seu nome.', {exact: true})).toBeVisible();
+  expect(await analisar()).toEqual([]);
+
+  await page.getByRole('tab', {name: 'Já tenho conta'}).click();
+  await page.getByRole('button', {name: 'Entrar e continuar'}).click();
+  await expect(page.getByText('Digite sua senha.')).toBeVisible();
+  expect(await analisar()).toEqual([]);
+  await expect(page.getByRole('tab', {name: 'Já tenho conta'})).toHaveAttribute('data-state', 'active');
+});
