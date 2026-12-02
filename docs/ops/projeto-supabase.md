@@ -351,8 +351,8 @@ O limite de horários futuros é por conta, e o e-mail não é verificado, entã
    order by a.criado_em;
    ```
 
-3. Leia a lista e anote o `id` das clientes verdadeiras que agendaram no mesmo período.
-4. Cancele o resto, trocando as datas e os `id`. O `set_config` grava o motivo no histórico:
+3. Leia a lista e anote o `id` (a primeira coluna, que é o do agendamento, **não** o `cliente_id`) de cada agendamento verdadeiro do mesmo período.
+4. Cancele o resto, trocando as datas e os `id` (vários ficam assim: `('<ID-1>', '<ID-2>')`). O `set_config` grava o motivo no histórico:
 
    ```sql
    begin;
