@@ -94,7 +94,7 @@ Função `redefinir-senha`, chamada pelo painel com o token da Rachel. Confere q
 
 - Semana esquecida = site sem horários naquela semana. O painel mostra, na tela de horários, quais das próximas semanas estão vazias.
 - Sessão lembrada: quem pegar o aparelho da Rachel desbloqueado entra no painel. Risco aceito pelo dono; mitigado pela validade de 7 dias e pelo "Sair".
-- TOTP no plano gratuito do Supabase: a conferir no projeto real antes de construir a tela (o roteiro, passo 5, já pede para parar se não der).
+- TOTP no plano gratuito do Supabase: confirmado pelo dono em 02/12/2026 (ligado em Authentication, Multi-Factor, no projeto real).
 - O e2e com TOTP precisa gerar códigos a partir do segredo (sem dependência nova, se possível: o algoritmo cabe em poucas linhas com `crypto`).
 - Redefinir senha dá à Rachel o poder de entrar na conta da cliente (ela sabe a senha provisória). Precisa estar na política e no acordo do art. 39.
 
