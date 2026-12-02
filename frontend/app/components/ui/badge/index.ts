@@ -10,6 +10,8 @@ export const badgeVariants = cva(
       variant: {
         // Selo de dado fictício (DESIGN.md: âmbar claro com borda).
         exemplo: 'bg-sample-bg text-sample border-sample-border',
+        // Reserva feita desde a última visita da Rachel ao painel.
+        novo: 'bg-secondary text-secondary-foreground border-secondary-border',
       },
     },
     defaultVariants: {

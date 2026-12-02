@@ -23,6 +23,9 @@ const MENSAGENS: Record<string, string> = {
   HORARIO_INDISPONIVEL: 'Esse horário acabou de ser ocupado. Escolha outro.',
   NOME_INVALIDO: 'Digite seu nome, com pelo menos 2 letras.',
   CELULAR_INVALIDO: 'Digite o celular com DDD, por exemplo 11 91234-5678.',
+  TRANSICAO_INVALIDA: 'Esse status não pode ser escolhido agora. Atualize a agenda e confira a situação da reserva.',
+  ACESSO_NEGADO: 'Sem permissão para esta ação.',
+  AGENDAMENTO_NAO_ENCONTRADO: 'Não encontramos essa reserva. Atualize a agenda.',
   EXCLUSAO_FALHOU: 'Não foi possível excluir sua conta agora. Tente de novo em instantes.',
 };
 

@@ -1,0 +1,182 @@
+<script setup lang="ts">
+import {traduzirErro} from '@/features/agendamento/lib/erros';
+import {formatarDataLonga, formatarPreco} from '@/features/agendamento/lib/agenda';
+import {formatarInicio, rotuloStatus} from '@/features/conta/lib/agendamentos';
+import {agruparPorDia, eNova, type LinhaAgenda} from './lib/agenda';
+import {hojeSP, semanaDe, somarDias} from './lib/semana';
+
+const ULTIMA_VISITA = 'painel-ultima-visita';
+
+// Ação por situação atual; o banco confere de novo (inclusive "concluído" só depois do horário).
+const ACOES: Record<string, {para: string; rotulo: string}[]> = {
+  confirmado: [
+    {para: 'concluido', rotulo: 'Marcar concluído'},
+    {para: 'faltou', rotulo: 'Marcar faltou'},
+  ],
+  concluido: [
+    {para: 'faltou', rotulo: 'Marcar faltou'},
+    {para: 'confirmado', rotulo: 'Voltar para confirmado'},
+  ],
+  faltou: [
+    {para: 'concluido', rotulo: 'Marcar concluído'},
+    {para: 'confirmado', rotulo: 'Voltar para confirmado'},
+  ],
+  cancelado: [{para: 'confirmado', rotulo: 'Voltar para confirmado'}],
+};
+
+const supabase = useSupabasePainel();
+const modo = ref<'semana' | 'dia'>('semana');
+const dia = ref(hojeSP());
+const linhas = ref<LinhaAgenda[]>([]);
+const carregando = ref(true);
+const erro = ref('');
+const ocupado = ref(false);
+const cancelando = ref<string | null>(null);
+const motivo = ref('');
+
+// Lida uma vez ao abrir; é a visita anterior que define o "Nova" desta sessão de uso.
+let ultimaVisita: string | null = null;
+try {
+  ultimaVisita = localStorage.getItem(ULTIMA_VISITA);
+} catch {
+  /* sem armazenamento: nada é marcado como novo */
+}
+
+const dias = computed(() => (modo.value === 'semana' ? semanaDe(dia.value).dias : [dia.value]));
+const porDia = computed(() => agruparPorDia(linhas.value));
+const passo = computed(() => (modo.value === 'semana' ? 7 : 1));
+const unidade = computed(() => (modo.value === 'semana' ? 'Semana' : 'Dia'));
+
+// shortcut: São Paulo fixo em -03:00 (sem horário de verão desde 2019), rever se o horário de verão voltar.
+const limite = (d: string) => `${d}T00:00:00-03:00`;
+
+let pedido = 0;
+async function carregar() {
+  const meu = ++pedido;
+  carregando.value = true;
+  const de = limite(dias.value[0]!);
+  const ate = limite(somarDias(dias.value.at(-1)!, 1));
+  const [agenda, criadas] = await Promise.all([
+    supabase.from('agenda_admin').select('*').gte('inicio', de).lt('inicio', ate),
+    supabase.from('agendamentos').select('id, criado_em').gte('inicio', de).lt('inicio', ate),
+  ]);
+  if (meu !== pedido) return; // chegou depois de a Rachel já ter mudado de semana
+  const falha = agenda.error ?? criadas.error;
+  erro.value = falha ? traduzirErro(falha).mensagem : '';
+  const quando = new Map((criadas.data ?? []).map((c) => [c.id as string, c.criado_em as string]));
+  linhas.value = falha ? [] : (agenda.data ?? []).map((l) => ({...l, criado_em: quando.get(l.id) ?? l.inicio}) as LinhaAgenda);
+  carregando.value = false;
+}
+
+watch([modo, dia], carregar, {immediate: true});
+
+async function mudar(l: LinhaAgenda, status: string, porque?: string) {
+  if (ocupado.value) return;
+  ocupado.value = true;
+  erro.value = '';
+  const {error} = await supabase.rpc('admin_alterar_status', {
+    p_agendamento_id: l.id,
+    p_status: status,
+    p_motivo: porque?.trim() || null,
+  });
+  ocupado.value = false;
+  if (error) erro.value = traduzirErro(error).mensagem;
+  else cancelando.value = null;
+  await carregar();
+}
+
+async function abrirCancelar(id: string) {
+  cancelando.value = id;
+  motivo.value = '';
+  await nextTick();
+  document.getElementById(`motivo-${id}`)?.focus();
+}
+
+// Só a data da visita fica no aparelho, nunca dado de cliente.
+onBeforeUnmount(() => {
+  try {
+    localStorage.setItem(ULTIMA_VISITA, new Date().toISOString());
+  } catch {
+    /* sem armazenamento */
+  }
+});
+</script>
+
+<template>
+  <div class="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
+    <h1>Agenda</h1>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <Button :variant="modo === 'dia' ? 'default' : 'secondary'" :aria-pressed="modo === 'dia'" @click="modo = 'dia'">Dia</Button>
+      <Button :variant="modo === 'semana' ? 'default' : 'secondary'" :aria-pressed="modo === 'semana'" @click="modo = 'semana'">Semana</Button>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <Button variant="secondary" @click="dia = somarDias(dia, -passo)">{{ unidade }} anterior</Button>
+      <Button variant="secondary" @click="dia = hojeSP()">Hoje</Button>
+      <Button variant="secondary" @click="dia = somarDias(dia, passo)">{{ unidade }} seguinte</Button>
+    </div>
+
+    <Alert v-if="erro" variant="warning" role="alert">
+      <AlertDescription>{{ erro }}</AlertDescription>
+    </Alert>
+
+    <Skeleton v-if="carregando && !linhas.length" class="h-40" />
+    <div v-else class="flex flex-col gap-5" :aria-busy="carregando">
+      <section v-for="d in dias" :key="d" class="flex flex-col gap-3">
+        <h2>{{ formatarDataLonga(d) }}</h2>
+        <p v-if="!porDia.get(d)" class="text-muted-foreground">Sem reservas neste dia.</p>
+        <ul v-else class="flex flex-col gap-3">
+          <li v-for="l in porDia.get(d)" :key="l.id">
+            <Card>
+              <CardContent class="flex flex-col gap-3">
+                <p class="flex flex-wrap items-center gap-2 font-medium">
+                  <span>{{ formatarInicio(l.inicio) }}</span>
+                  <Badge v-if="eNova(l.criado_em, ultimaVisita)" variant="novo">Nova</Badge>
+                </p>
+                <p class="wrap-anywhere">{{ l.servico_nome }} · {{ formatarPreco(l.valor_final_centavos) }}</p>
+                <p class="wrap-anywhere">
+                  {{ l.cliente_nome ?? 'Sem nome' }}
+                  <template v-if="l.cliente_celular">
+                    ·
+                    <a
+                      :href="`https://wa.me/55${l.cliente_celular}`"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="link text-link hover:text-link-hover"
+                      >{{ l.cliente_celular }}</a
+                    >
+                  </template>
+                </p>
+                <p>Situação: <strong>{{ rotuloStatus(l.status) }}</strong></p>
+
+                <form v-if="cancelando === l.id" class="flex flex-col gap-3" @submit.prevent="mudar(l, 'cancelado', motivo)">
+                  <Field>
+                    <FieldLabel :for="`motivo-${l.id}`">Motivo do cancelamento (opcional)</FieldLabel>
+                    <Input :id="`motivo-${l.id}`" v-model="motivo" maxlength="500" />
+                  </Field>
+                  <div class="flex flex-wrap gap-2">
+                    <Button type="submit" :disabled="ocupado">Confirmar cancelamento</Button>
+                    <Button type="button" variant="secondary" @click="cancelando = null">Voltar</Button>
+                  </div>
+                </form>
+                <div v-else-if="ACOES[l.status]" class="flex flex-wrap gap-2">
+                  <Button
+                    v-for="a in ACOES[l.status]"
+                    :key="a.para"
+                    variant="secondary"
+                    :disabled="ocupado"
+                    @click="mudar(l, a.para)"
+                    >{{ a.rotulo }}</Button
+                  >
+                  <Button v-if="l.status === 'confirmado'" variant="secondary" :disabled="ocupado" @click="abrirCancelar(l.id)"
+                    >Cancelar reserva</Button
+                  >
+                </div>
+              </CardContent>
+            </Card>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</template>
