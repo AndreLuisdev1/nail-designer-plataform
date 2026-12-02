@@ -11,7 +11,7 @@ O workflow `Backup` roda todo dia às 06:00 UTC (03:00 em Brasília) e também q
 3. Criptografa a cópia com `age` (programa de criptografia) usando a chave pública que está na variável `AGE_PUBLIC_KEY`, e apaga a cópia sem criptografia.
 4. Guarda só o arquivo criptografado como artefato (arquivo que o GitHub anexa à rodada), com o nome `agenda-AAAA-MM-DD.dump.age`, por 30 dias.
 
-O log da rodada não mostra a URL do banco nem o conteúdo da cópia.
+A conexão do job com o banco exige criptografia (`PGSSLMODE=require`). O log da rodada não mostra a URL do banco nem o conteúdo da cópia.
 
 ## O que entra e o que não entra
 
@@ -19,10 +19,11 @@ Entram três schemas do banco (`dump.sh`: `--schema=public --schema=private --sc
 
 - `public`: clientes, consentimentos, agendamentos, histórico de status, serviços, categorias, expediente, bloqueios e configurações.
 - `private`: a lista de administradoras (`private.admins`).
-- `auth`: as contas do login, com e-mail e a senha já transformada em hash (impossível de ler, mas ainda é dado pessoal). Esse schema também guarda o segredo do TOTP da Rachel e os tokens de sessão ativos. Por isso, perder a chave privada do `age` vaza mais do que hashes de senha.
+- `auth`: as contas do login, com e-mail e a senha já transformada em hash (impossível de ler, mas ainda é dado pessoal), as identidades de login e o segredo do TOTP da Rachel. Por isso, perder a chave privada do `age` vaza mais do que hashes de senha.
 
 Não entram:
 
+- Os dados de sete tabelas do `auth`: `refresh_tokens`, `sessions`, `mfa_amr_claims`, `mfa_challenges`, `flow_state`, `one_time_tokens` e `audit_log_entries`. Elas têm tokens de sessão ativos, endereços IP e e-mails. Depois de uma restauração, todo mundo precisa entrar de novo.
 - Arquivos do Storage (fotos do portfólio e do feedback). O Storage ainda não é usado; quando for, essas fotos precisam de outro backup.
 - Os outros schemas do projeto (os que o Supabase mantém por conta própria).
 - O que se configura no painel do Supabase (Site URL, regras do Auth). Está descrito em [projeto-supabase.md](projeto-supabase.md).
@@ -34,6 +35,7 @@ Na página da rodada, na aba Actions do repositório, em "Artifacts". O arquivo 
 
 O repositório é público. Qualquer pessoa com conta no GitHub pode baixar os artefatos de um repositório público. A criptografia é a única proteção: quem não tem a chave privada recebe um arquivo ilegível. Por isso:
 
+- Se a chave ou uma cópia vazar, siga [incidente.md](incidente.md).
 - A chave privada nunca vai para o GitHub nem para o repositório. Fica no gerenciador de senhas e em uma cópia offline.
 - Se a chave privada se perder, nenhum backup pode ser aberto, e não há como recuperá-la.
 - O arquivo sem criptografia (`agenda.dump`) é dado de cliente. Apague depois de usar.
@@ -56,6 +58,8 @@ O caminho provado é restaurar num Supabase local novo, no seu computador. O tes
 **Restaurar dentro do projeto hospedado no Supabase não foi provado.** A restauração usa `--disable-triggers`, que exige superusuário, e o papel `postgres` do projeto hospedado não é superusuário. No banco local, o papel `postgres` também não consegue o equivalente: o banco recusa com `permission denied to set parameter "session_replication_role"` (registrado na tarefa 13). Não sei se o `postgres` do projeto hospedado teria a permissão. Se um dia precisar restaurar o projeto real, restaure primeiro localmente, confira os dados, e só então decida como levá-los ao projeto.
 
 ### Passo a passo local
+
+Antes de restaurar, atualize a CLI do Supabase (o pacote `supabase` do `frontend/package.json`). Se o Auth do projeto hospedado for mais novo que o do seu Supabase local, a restauração pode falhar por colunas que não existem aqui. Dentro de `frontend/`: `npm install -D supabase@latest` (isso altera o `package.json` e o `package-lock.json`; não testei a atualização).
 
 Precisa de Docker Desktop ligado, do repositório clonado, do `age` e da chave privada. Os comandos de `docker` abaixo foram escritos para o Git Bash. Trabalhe na pasta temporária fora do repositório (a do `agenda.dump`). Só o passo 1 roda dentro de `frontend/`, e o passo 4 aponta para o `restaurar.sh` pelo caminho completo do repositório.
 
@@ -105,13 +109,13 @@ Variante sem container: `bash <caminho-do-repositório>/supabase/backup/restaura
 
 ### Cuidados com o `restaurar.sh`
 
-- O script roda `truncate public.configuracoes`, que esvazia a tabela de regras da agenda antes de restaurar (as migrações já criam uma linha, e a restauração colidiria com ela). Aponte só para um banco descartável ou local. Nunca para o projeto real.
+- O script roda `truncate public.configuracoes`, que esvazia a tabela de regras da agenda antes de restaurar (as migrações já criam uma linha, e a restauração colidiria com ela). Por isso o script recusa qualquer URL de banco que não seja local. Aponte só para um banco local que possa ser apagado.
 - A URL de superusuário leva a senha na linha de comando, e outros programas do computador podem lê-la. Num Supabase local de teste não há problema (a senha local é `postgres`). Num servidor de verdade, não use este jeito.
 - O script restaura só os dados (`--data-only`): as tabelas vêm das migrações. Por isso o banco precisa ter sido criado com `db reset --no-seed`, e a pasta `supabase/migrations/` precisa estar na mesma versão do dia da cópia.
 
 ## LGPD
 
-As cópias ficam 30 dias. Quando uma cliente exclui a conta, os dados pessoais dela somem do banco na hora e das cópias em até 30 dias. A página de privacidade do site diz isso (`frontend/app/pages/privacidade.vue`). Se você restaurar uma cópia antiga, repita as exclusões feitas depois dela.
+As cópias ficam 30 dias. Quando uma cliente exclui a conta, os dados da conta e da ficha somem do banco na hora e das cópias em até 30 dias. Os registros de acesso do Auth (`auth.audit_log_entries`) são outra coisa: a exclusão não os apaga. No banco local, as linhas continuaram depois de excluir a conta, com o e-mail; o campo de IP estava vazio (no projeto hospedado pode vir preenchido, a confirmar). Eles não entram nas cópias. O prazo para limpá-los no banco é uma decisão aberta, e o SQL está no passo 15 de [projeto-supabase.md](projeto-supabase.md). A página de privacidade (`frontend/app/pages/privacidade.vue`) diz o mesmo. Se você restaurar uma cópia antiga, repita as exclusões feitas depois dela.
 
 ## Quando o backup para
 

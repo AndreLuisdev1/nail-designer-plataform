@@ -465,7 +465,7 @@ Metas para as páginas públicas, num celular intermediário em 4G: LCP abaixo d
   - **Push na `main`**: `wrangler deploy` publica em produção.
   - **PR**: `wrangler versions upload --preview-alias <branch>` sobe uma versão de preview sem mexer na produção. O endereço é `https://<branch>-rachelferreira-nails.rachel-ferreira-nails.workers.dev`. O nome da branch entra no comando por variável de ambiente, nunca colado no texto do comando.
   - **Segredos do GitHub**: `CLOUDFLARE_ACCOUNT_ID` e `CLOUDFLARE_API_TOKEN`. O token é do modelo "Edit Cloudflare Workers", sem permissão de rotas de zona, e vale 1 ano (criado em 29/11/2026, expira em 29/11/2027). Para renovar, crie outro token e grave com `gh secret set CLOUDFLARE_API_TOKEN`.
-  - **Variáveis do Supabase**: o job `deploy` ainda não as recebe. Ao criar o projeto real, ele precisa de `NUXT_PUBLIC_SUPABASE_URL` e `NUXT_PUBLIC_SUPABASE_ANON_KEY` no `env:` (valores das variáveis do repositório `SUPABASE_URL` e `SUPABASE_ANON_KEY`). Passo a passo em [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md).
+  - **Variáveis do Supabase**: o job `deploy` ainda não as recebe. Ao criar o projeto real, ele precisa de `NUXT_PUBLIC_SUPABASE_URL` e `NUXT_PUBLIC_SUPABASE_ANON_KEY` no `env:` (valores das variáveis do repositório `SUPABASE_URL` e `SUPABASE_ANON_KEY`), só em push na `main`, para as prévias de PR não gravarem no banco real. Passo a passo em [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md).
 - **Uma branch por tarefa**: `feat/agendamento-horarios`, `fix/contraste-link`, `docs/design-system`.
 - **Conventional Commits em português, no imperativo**, com o ID do requisito quando houver:
   - `feat(agendar): mostra só horários em que o serviço cabe (RF-12)`
@@ -500,10 +500,31 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 - Fotos reais do portfólio e retrato da Rachel: até lá, espaços rotulados "Foto de exemplo". As fotos do portfólio só entram depois que a Rachel disser o que é cada trabalho; os arquivos ainda não estão no repositório.
 - E-mail real (hoje fictício e rotulado). Endereço, telefone e Instagram já são os reais.
 - Canal de avisos: WhatsApp foi cancelado como integração; fica o e-mail, que precisa de SMTP próprio. O site não promete lembrete enquanto isso não existir.
-- Política de privacidade e termos: rascunhos, precisam de revisão profissional antes de dados reais. A versão registrada no banco ainda é `rascunho-2026-11-28` (`versao_termos` e `versao_privacidade` em `configuracoes`). A revisão também precisa tratar a transferência internacional de dados (LGPD, art. 33): o Supabase é um operador no exterior, mesmo com o projeto na região de São Paulo.
-- CSP sem `'unsafe-inline'` em script (hoje necessário porque o Nuxt gera um script inline de hidratação): trocar por hash quando houver backend.
+- Política de privacidade e termos: rascunhos, precisam de revisão profissional antes de dados reais. A versão registrada no banco ainda é `rascunho-2026-11-28` (`versao_termos` e `versao_privacidade` em `configuracoes`). A revisão também precisa tratar a transferência internacional de dados (LGPD, art. 33): Supabase (mesmo com o projeto em São Paulo), GitHub (cópias criptografadas) e Cloudflare (registros de acesso) são empresas do exterior.
+- Retenção de 24 meses: não há rotina nem aviso por e-mail (sem SMTP). A política diz que está em preparação. Antes de dado real, o dono decide: implementar (SQL à mão, ou `pg_cron` se o plano gratuito permitir, a confirmar) ou mudar o texto.
+- Antes de dado real, decisões do dono listadas no passo 15 de [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md): acordo com quem cuida do sistema (LGPD, art. 39), registro das operações (art. 37), prazo dos registros de acesso do Auth (`auth.audit_log_entries`) e declaração de maioridade no cadastro. Incidentes: [docs/ops/incidente.md](docs/ops/incidente.md).
+- Nunca enviar promoções nem avisos para um e-mail não verificado. Quando houver SMTP, usar confirmação em duas etapas (double opt-in) antes do primeiro envio.
+- Registros de acesso do Auth: excluir a conta não apaga as linhas de `auth.audit_log_entries`, que guardam o e-mail (observado no banco local; IP vazio lá, no hospedado a confirmar). Falta definir o prazo de limpeza; o SQL está no passo 15 do roteiro.
+- Sessões: o "Sair" apaga a sessão da memória mesmo sem rede (`signOut` com escopo `local`). Se o pedido ao servidor falhar, o refresh token (que renova a sessão) fica sem revogação no servidor, e a tela não avisa.
+- Limite de 10 s nas chamadas do cliente do Supabase (`composables/useSupabase.ts`): vale também para gravações, então um agendamento pode ser salvo no banco embora a tela diga que não há conexão.
+- A chamada que exclui a conta (`features/conta/ExcluirConta.vue`) usa `fetch` direto e não tem limite de tempo.
 - Renovar o token do Cloudflare até 29/11/2027 (seção 8).
-- JS inicial do site em Nuxt ainda não medido.
+- JS inicial: com o cliente do Supabase cresceu 253 KB sem compressão (na home, 63 KB a mais com gzip, +39%), medido na revisão de fechamento. Avaliar carregá-lo só nas páginas que precisam.
+- Endurecimento deixado para depois (LATER), apontado nas revisões de fechamento:
+  - CSP com hashes no lugar de `'unsafe-inline'` em script (hoje necessário pelo script inline de hidratação do Nuxt);
+  - pedir a senha atual para trocar a senha ou excluir a conta;
+  - `for share` em `criar_agendamento` contra a corrida com a exclusão de conta (migração);
+  - renomear ou tirar `email_confirmado_em` da exportação: é preenchido no cadastro, mas o e-mail não é verificado (migração);
+  - desligar o `pg_graphql` no projeto hospedado, se não for usado;
+  - papel de banco só de leitura para o dump do backup;
+  - captcha Cloudflare Turnstile no Auth do Supabase contra reservas falsas (a CSP precisaria liberar `challenges.cloudflare.com`).
+- Interface deixada para depois (LATER):
+  - esqueletos com a altura do conteúdo (CLS, o salto de layout, medido entre 0,13 e 0,25 em rede lenta);
+  - alvos de toque maiores nas barras do passo a passo (12 px) e nos links do rodapé (25 px);
+  - região viva permanente (a área que o leitor de tela anuncia) para mensagens de sucesso;
+  - variante destrutiva do botão;
+  - uma linha de texto avisando que a cliente entra de novo a cada visita (a sessão fica só na memória).
+- Testes só rodam em Chromium, e o público usa principalmente iPhone (Safari): planejar uma rodada em WebKit.
 - Próximas fatias do banco: cancelamento e reagendamento, cupons, feedback e portfólio (com Storage), dashboard.
 - Painel da Rachel, ligado ao banco. Ao ligar, o painel manda `null` (não texto vazio) nos campos opcionais de `admin_criar_agendamento` quando passa um id de cliente; senão a função responde `CLIENTE_AMBIGUO`. O front da cliente (cadastro e login por senha, agendar, meus agendamentos, meus dados, exclusão de conta) já está ligado.
 - Roteiro de go-live: criar o projeto Supabase real, o backup e as variáveis do deploy. Está em [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md) e ainda não foi executado.

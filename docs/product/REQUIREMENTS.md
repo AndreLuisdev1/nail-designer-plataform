@@ -155,7 +155,7 @@ Métricas por período selecionável:
 
 - **Verificação de e-mail e recuperação automática de senha:** dependem de SMTP; adiadas por decisão do dono (01/12/2026). Enquanto isso, o e-mail da cliente não é verificado.
 - **Notificações:** canal para avisar a cliente (confirmação, resultado de cancelamento, lembrete) e a Rachel (novo agendamento, pedido pendente). WhatsApp tem custo e burocracia; e-mail é a alternativa.
-- **Retenção de dados:** decidido em 30/11/2026: 24 meses sem agendar, aviso por e-mail e anonimização.
+- **Retenção de dados:** decidido em 30/11/2026: 24 meses sem agendar, aviso por e-mail e anonimização. Nada disso está implementado, e o aviso por e-mail depende de SMTP. A política de privacidade diz que a rotina está em preparação e que a anonimização ou exclusão pode ser pedida à Rachel. Antes de haver dado real, o dono decide: implementar a rotina (SQL rodado à mão, ou `pg_cron` se o plano gratuito permitir, a confirmar) ou mudar o texto.
 - **Desempenho:** metas a definir.
 - **Backup do banco:** a custo zero, por workflow agendado no GitHub Actions com dump criptografado (decisão de 01/12/2026); precisa funcionar, com restauração testada, antes de guardar dados reais de clientes.
 - **Hospedagem/stack:** será registrada no CLAUDE.md.

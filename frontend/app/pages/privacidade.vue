@@ -30,21 +30,26 @@ const secoes: Secao[] = [
   {
     titulo: 'Com quem compartilhamos',
     paragrafos: [
-      'Não vendemos nem cedemos seus dados. Quem opera o banco de dados do site é o Supabase, e ele fica na região de São Paulo.',
-      'Seu celular só pode ser visto por você e pela Rachel. Nunca aparece em páginas públicas.',
+      'Não vendemos seus dados. Três empresas prestam serviço para o site funcionar. O Supabase opera o banco de dados e o login, com o banco na região de São Paulo. O GitHub guarda as cópias de segurança por 30 dias: elas são criptografadas, e a chave que as abre não fica no GitHub. A Cloudflare entrega as páginas do site e registra os acessos, com o endereço de internet (IP) de quem visita.',
+      'Transferência internacional de dados: em revisão jurídica.',
+      'Seu celular é visto por você, pela Rachel e pela pessoa que cuida do sistema, quando precisa para dar suporte, a pedido da Rachel. Nunca aparece em páginas públicas.',
+      'Para as cópias de segurança e os registros de acesso, a base legal é o legítimo interesse em manter o site seguro e recuperar os dados se algo der errado (LGPD, art. 7º, IX), junto com o dever de protegê-los (art. 46).',
     ],
   },
   {
     titulo: 'Por quanto tempo guardamos',
     paragrafos: [
-      'Enquanto você continuar agendando. Se passar 24 meses sem nenhum agendamento, seus dados pessoais são anonimizados: nome, e-mail e celular deixam de existir e o histórico fica sem identificação.',
+      'Enquanto você continuar agendando. Nossa intenção é anonimizar os dados de quem passar 24 meses sem nenhum agendamento. A rotina para isso ainda está em preparação, então hoje isso não acontece sozinho.',
+      `A qualquer momento você pode excluir a conta ou pedir à ${marca.profissional} que anonimize ou apague seus dados.`,
+      'Quando a conta é excluída, nome, e-mail e celular são apagados da conta e da ficha, e o histórico de agendamentos fica sem identificação. Registros técnicos de cadastro e de acesso guardam o e-mail, e podem ter o endereço de internet. Eles não são apagados junto com a conta e podem continuar guardados por um tempo, por segurança. Esse prazo ainda está sendo definido.',
       'Cópias de segurança do banco são apagadas em até 30 dias. Por isso, o que você excluir ou o que for anonimizado pode continuar nelas por esse tempo.',
     ],
   },
   {
     titulo: 'Seus direitos',
     paragrafos: [
-      'Você pode acessar e baixar seus dados, corrigi-los, excluir a conta e retirar o consentimento de promoções (LGPD, art. 18). Tudo isso fica em "Meus agendamentos", depois de entrar com e-mail e senha.',
+      'Você pode acessar e baixar seus dados, corrigi-los, excluir a conta e retirar o consentimento de promoções (LGPD, art. 18). Em "Meus agendamentos", depois de entrar com e-mail e senha, você baixa os dados, corrige o nome e o celular, exclui a conta e retira o consentimento.',
+      `O e-mail não pode ser trocado ali. Para corrigi-lo, fale com a ${marca.profissional}.`,
       `Se preferir, peça direto à ${marca.profissional}, pelos contatos acima. Também é possível reclamar à Autoridade Nacional de Proteção de Dados (ANPD).`,
     ],
   },
@@ -63,5 +68,5 @@ const secoes: Secao[] = [
 </script>
 
 <template>
-  <TextoLegal titulo="Política de privacidade" atualizado="01/12/2026" :secoes="secoes" />
+  <TextoLegal titulo="Política de privacidade" atualizado="02/12/2026" :secoes="secoes" />
 </template>

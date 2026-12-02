@@ -163,19 +163,21 @@ Troque `[YOUR-PASSWORD]` (ou `<SENHA-DO-BANCO>`) pela senha do passo 2. O usuár
 O job `deploy` do `.github/workflows/ci.yml` gera o site e o publica no Cloudflare. O site precisa saber a URL e a chave pública no momento de gerar. Hoje o job não as recebe. No bloco `env:` desse job (o que já tem `CLOUDFLARE_API_TOKEN`), acrescente:
 
 ```yaml
-      NUXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-      NUXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+      NUXT_PUBLIC_SUPABASE_URL: ${{ github.event_name == 'push' && vars.SUPABASE_URL || '' }}
+      NUXT_PUBLIC_SUPABASE_ANON_KEY: ${{ github.event_name == 'push' && vars.SUPABASE_ANON_KEY || '' }}
 ```
 
 São os mesmos valores do passo 8, com os nomes que o site lê. Só o job `deploy` precisa disso: o job `verificar` usa o banco local.
 
+O `github.event_name == 'push' && ... || ''` quer dizer: use o valor só quando o job roda por um push, que neste `ci.yml` só acontece na `main`; nos outros casos, deixe vazio. Sem essa condição, a prévia de cada PR (a cópia de teste do site que o job publica antes do merge) gravaria cadastros e agendamentos no banco real. Com a URL vazia, a prévia abre, mas as partes que dependem do banco mostram o estado de erro. Isso é esperado.
+
 Na hora de gerar, o `frontend/scripts/aplicar-csp.mjs` pega `NUXT_PUBLIC_SUPABASE_URL` e a coloca no `connect-src` da política de segurança do site (a lista de endereços com que o navegador pode falar). Ele só aceita `https://`. Sem essas variáveis, o site é gerado mas não consegue falar com o banco.
 
-Faça essa edição no ramo `feat/front-cliente`, depois de mesclar as fatias e antes do PR final (passo 13).
+Faça essa edição no ramo `feat/front-cliente`, depois de mesclar nele o PR da fatia 4 e antes do PR final. A ordem está no passo 13.
 
 ## 10. Rodar o backup uma vez e restaurar a cópia
 
-Primeiro, mescle o PR #13 (`fix/audit-tar` → `main`) e espere o `verificar` ficar verde na `main`. Sem ele, o `npm audit` da `main` reprova o PR deste passo, e você não consegue mesclá-lo.
+O PR #13 (`fix/audit-tar`), que corrige o aviso do `npm audit`, já está na `main` (mesclado em 02/12/2026).
 
 O GitHub só deixa rodar um workflow à mão ("Run workflow") se ele já estiver na `main`, e o PR final ainda não aconteceu. Leve só os arquivos do backup para a `main` numa PR pequena. É seguro: o job não roda sem a variável `SUPABASE_URL`, e com ela roda só o backup. Na raiz do repositório:
 
@@ -231,36 +233,41 @@ A linha de `configuracoes` já vem com valores padrão: 15 minutos entre atendim
 
 ## 12. Criar a conta da Rachel como administradora
 
+Faça este passo antes do passo 13, ou seja, antes de o site público ser ligado ao banco.
+
+A conta da Rachel é criada no painel do Supabase, **nunca pelo site**. O site não verifica e-mails: qualquer pessoa pode se cadastrar com o e-mail dela antes. Se você depois tornasse administradora a conta com aquele e-mail, estaria dando o acesso a essa pessoa.
+
 A Rachel é administradora quando duas coisas são verdadeiras: o `id` da conta dela está na tabela `private.admins`, e a sessão dela passou pelo segundo fator (TOTP, o código de 6 dígitos de um aplicativo no celular). Só a linha na tabela não dá acesso a nada.
 
-1. Depois do passo 13, com o site no ar, a Rachel cria a conta dela pelo site, com o e-mail dela e uma senha forte que só ela sabe. Não há tela de cadastro separada: em "Agendar", escolha um serviço e um horário e, na etapa "Seus dados", use a aba "Primeira vez". Ela não precisa confirmar o agendamento.
-2. No SQL Editor, rode (com o e-mail dela):
+1. No SQL Editor, confira que ninguém usa o e-mail dela. A consulta deve voltar **vazia**:
 
    ```sql
-   insert into private.admins (user_id)
-   select id from auth.users where email = '<E-MAIL-DA-RACHEL>';
+   select id, email, created_at from auth.users where lower(email) = lower('<E-MAIL-DA-RACHEL>');
    ```
 
-3. Confira: `select * from private.admins;` deve mostrar uma linha.
+2. No painel, abra "Authentication", "Users", "Add user" (opção de criar usuário). Preencha o e-mail dela em minúsculas e uma senha longa que a própria Rachel escolhe e digita. Marque a opção de confirmar o usuário automaticamente ("Auto Confirm User"). Os nomes desses botões: confirmar no painel.
+3. Rode a consulta do item 1 de novo. Ela deve mostrar **exatamente uma linha**, com `created_at` de poucos instantes atrás (o horário aparece em UTC, 3 horas à frente de Brasília). Copie o `id`.
+4. Torne essa conta administradora, pelo `id`:
+
+   ```sql
+   insert into private.admins (user_id) values ('<ID-COPIADO>');
+   ```
+
+5. Confira: `select * from private.admins;` deve mostrar uma linha, com esse `id`.
+
+**Pare** se a consulta do item 1 mostrar alguma linha, se o painel (ou o site) disser que o e-mail já tem conta, ou se o item 3 mostrar um `created_at` que não é de agora. Outra pessoa pode ter criado essa conta. Não rode o `insert`: apague a conta em "Authentication", "Users", e recomece do item 1. Se já tiver rodado o `insert` numa conta errada, apague a conta (a linha em `private.admins` sai junto) e siga [incidente.md](incidente.md).
 
 Ainda não existe tela para cadastrar o TOTP: o painel da Rachel não foi construído. Até lá, a linha em `private.admins` fica sem efeito, e serviços, expediente e agendamentos continuam pelo SQL Editor.
 
 ## 13. Levar tudo para a `main` e para o ar
 
-Os PRs estão empilhados: cada fatia aponta para o ramo da fatia de baixo. O PR da fatia 4 (backup) ainda não está aberto; abra-o primeiro, com base em `feat/front-cliente-area`. Depois siga esta ordem:
+Situação em 02/12/2026: o PR #13 já está na `main`. Os PRs #11, #12 e #14 também foram mesclados, mas na ordem inversa, e por isso o ramo `feat/front-cliente` recebeu só a primeira fatia. O ramo `feat/front-cliente-backup` (fatia 4) contém as fatias 2, 3 e 4 e as correções da revisão. Siga esta ordem:
 
-1. PR #13 (`fix/audit-tar`) para a `main`. Já foi mesclado no começo do passo 10; se por algum motivo não foi, mescle agora. Ele precisa estar na `main` antes do PR final, senão o `npm audit` do CI falha.
-2. De cima para baixo, cada PR no ramo da base dele:
-   1. fatia 4 (backup) em `feat/front-cliente-area`;
-   2. #14 em `feat/front-cliente-conta`;
-   3. #12 em `feat/front-cliente-leitura`;
-   4. #11 em `feat/front-cliente`.
+1. Abra um PR de `feat/front-cliente-backup` para `feat/front-cliente` (se ele ainda não estiver aberto). Confira na página que a base é `feat/front-cliente`, espere o `verificar` ficar verde e mescle.
+2. Faça o passo 9 (variáveis no `ci.yml`), direto em `feat/front-cliente`.
+3. Abra o PR final, de `feat/front-cliente` para a `main`. A `main` só aceita mesclar se o ramo estiver em dia com ela, e ela já terá mudado (#13 e a PR do passo 10). Se o GitHub mostrar "Update branch" no PR final, clique nele e espere o `verificar` ficar verde de novo.
 
-   Em cada PR, confira antes de mesclar que a base mostrada na página é a esperada.
-3. O passo 9 (variáveis no `ci.yml`), direto em `feat/front-cliente`.
-4. PR final, de `feat/front-cliente` para a `main`. A `main` só aceita mesclar se o ramo estiver em dia com ela, e ela já terá mudado (#13 e a PR do passo 10). Se o GitHub mostrar "Update branch" no PR final, clique nele e espere o `verificar` ficar verde de novo.
-
-Quando o PR final for mesclado, o job `deploy` publica o site em produção, já ligado ao projeto real. O `noindex` continua no código, então os buscadores ficam de fora. O endereço do site está no `DESIGN.md`. Como o endereço é público, só compartilhe depois do passo 15. Com o site no ar, volte ao passo 12.
+Quando o PR final for mesclado, o job `deploy` publica o site em produção, já ligado ao projeto real. O `noindex` continua no código, então os buscadores ficam de fora. O endereço do site está no `DESIGN.md`. Como o endereço é público, só compartilhe depois do passo 15.
 
 ## 14. Se o projeto for pausado
 
@@ -274,8 +281,28 @@ A proteção para se o workflow parar (por exemplo, o GitHub desligar o agendame
 
 Marque cada item. Enquanto houver um aberto, não divulgue o endereço do site.
 
-- [ ] **Textos legais aprovados por você.** `/privacidade` e `/termos` são rascunhos. A versão aceita pelas clientes está registrada na tabela `configuracoes` (`versao_termos` e `versao_privacidade`), hoje `rascunho-2026-11-28`, e o componente `frontend/app/components/TextoLegal.vue` mostra o aviso "Versão em rascunho". Depois de aprovar, troque as versões por SQL e tire o aviso. Quem já aceitou a versão antiga terá de aceitar de novo ao agendar.
-- [ ] **Revisão jurídica da transferência internacional de dados (LGPD, art. 33).** O Supabase é um operador no exterior, mesmo com o banco em São Paulo. Peça a um profissional que confirme o que a política de privacidade precisa dizer.
+- [ ] **Textos legais aprovados por você.** `/privacidade` e `/termos` são rascunhos. A versão aceita pelas clientes está registrada na tabela `configuracoes` (`versao_termos` e `versao_privacidade`), hoje `rascunho-2026-11-28`, e o componente `frontend/app/components/TextoLegal.vue` mostra o aviso "Versão em rascunho". Feche os textos finais **antes** de mudar as versões. Primeiro publique os textos aprovados, sem o aviso; depois troque `versao_termos` e `versao_privacidade` por SQL. Quando a versão muda, a cliente que já tem conta aceita a nova ao entrar: a aba "Já tenho conta" mostra um aviso com os links antes do botão "Entrar e continuar", e o login grava o aceite.
+- [ ] **Revisão jurídica da transferência internacional de dados (LGPD, art. 33).** Supabase (banco e login), GitHub (cópias de segurança criptografadas) e Cloudflare (entrega do site e registros de acesso com IP) são empresas do exterior, mesmo com o banco em São Paulo. Peça a um profissional que confirme o que a política de privacidade precisa dizer, inclusive a base legal das cópias e dos registros (art. 7º, IX, e art. 46).
+- [ ] **Acordo entre a Rachel e quem cuida do sistema (LGPD, art. 39).** Quem cuida do sistema acessa o banco, a chave `service_role` e a chave do backup, então trata dados em nome dela. Escreva as instruções (o que pode ser acessado, para quê, sigilo, o que fazer num incidente) e as duas partes guardam uma cópia.
+- [ ] **Registro das operações de tratamento (LGPD, art. 37).** Uma página: quais dados, para quê, base legal, onde ficam (Supabase, GitHub, Cloudflare), quem acessa e por quanto tempo.
+- [ ] **Retenção de 24 meses.** A política diz que a intenção é anonimizar quem passa 24 meses sem agendar e que a rotina está em preparação. Nenhuma rotina existe hoje. Decida antes de haver dado real: criar um SQL que a Rachel (ou quem cuida do sistema) roda à mão; agendá-lo com o `pg_cron` do Supabase, se o plano gratuito permitir (a confirmar); ou mudar o texto. Aviso por e-mail antes de anonimizar não é possível sem SMTP.
+- [ ] **Prazo dos registros de acesso do login.** A tabela `auth.audit_log_entries` guarda o e-mail de cadastros, logins e exclusões, e excluir a conta não apaga essas linhas. Isso foi observado no banco local; lá o campo de IP estava vazio, e no projeto hospedado pode vir preenchido (a confirmar). Escolha o prazo (por exemplo, 30 dias) e rode de tempos em tempos no SQL Editor, ou agende com o `pg_cron`, se o plano permitir:
+
+  ```sql
+  delete from auth.audit_log_entries where created_at < now() - interval '30 days';
+  ```
+
+  Se uma cliente que excluiu a conta pedir para apagar também esses registros, não espere o prazo. O e-mail fica em dois lugares da coluna `payload`:
+
+  ```sql
+  delete from auth.audit_log_entries
+  where lower(payload->>'actor_username') = lower('<E-MAIL-DA-CONTA-EXCLUIDA>')
+     or lower(payload->'traits'->>'user_email') = lower('<E-MAIL-DA-CONTA-EXCLUIDA>');
+  ```
+
+  Nenhum dos dois comandos foi rodado no projeto hospedado, e não sei se o SQL Editor tem permissão para apagar dessa tabela lá (a confirmar). Veja também no painel se há uma opção para o Auth não gravar esses registros no banco (a confirmar). Escolhido o prazo, escreva-o em `/privacidade`.
+- [ ] **Menores de idade.** Hoje a política diz que o agendamento de menor é feito por um responsável, mas o cadastro não pergunta a idade. Decida entre uma declaração "tenho 18 anos ou mais" na caixa de aceite ou um texto de aceite pelo responsável. É mudança no código.
+- [ ] **Procedimento de incidente lido.** A Rachel e quem cuida do sistema leram [incidente.md](incidente.md) e sabem como se falar com urgência.
 - [ ] **Dados de contato reais.** O e-mail do site é `contato@exemplo.com` (`frontend/app/data/marca.ts`, marcado `exemplo: true`). O Instagram, o endereço e o telefone são os reais (`DESIGN.md`, seção 9); confirme com a Rachel que continuam valendo. As fotos do portfólio ainda são "Foto de exemplo".
 - [ ] **Cancelamento.** Três telas (`index.vue`, `servicos.vue` e o assistente em `Agendamento.vue`) dizem "Cancelamento até 48 h antes", e os termos dizem para falar direto com a Rachel. Decida qual texto vale.
 - [ ] **Backup restaurado com dados.** Crie uma conta de teste pelo site e faça um agendamento. Rode o backup, restaure a cópia localmente ([backup.md](backup.md)) e confira que os números batem.
@@ -291,6 +318,57 @@ Marque cada item. Enquanto houver um aberto, não divulgue o endereço do site.
 
   Esperado: a ficha sem nome nem e-mail, com `anonimizado_em` preenchido, e o agendamento futuro `cancelado`. Em "Authentication", "Users", a conta não aparece mais.
 - [ ] **Tirar o `noindex`.** É o último passo, o que abre o site aos buscadores. Em `frontend/app/layouts/default.vue`, apague a linha `robots: 'noindex, nofollow',` e o comentário acima dela. Em `frontend/tests/e2e/site.spec.ts` (por volta da linha 75), apague a conferência desse `noindex`, ou o teste falha. A página `/meus-agendamentos` tem `noindex` próprio e continua assim. Publique pelo PR de sempre.
+
+## Se algo der errado
+
+Chave ou senha vazada, cópia do banco em lugar público ou conta invadida: siga [incidente.md](incidente.md).
+
+## Corrigir o e-mail de uma cliente
+
+A cliente não troca o próprio e-mail no site; ela pede à Rachel.
+
+1. Confirme que o pedido é dela, por exemplo respondendo pelo celular que está na ficha.
+2. No painel, "Authentication", "Users", abra a conta e edite o e-mail (a confirmar no painel: não sei se essa tela permite editar). Se não permitir, não altere `auth.users` por SQL, porque o Auth guarda o e-mail em mais de uma tabela. Pare e pergunte.
+3. O gatilho (ação automática do banco) `ao_atualizar_email` copia o novo e-mail para a ficha em `clientes`, desde que a conta esteja confirmada. Confira:
+
+   ```sql
+   select nome, email, celular from public.clientes where email = '<E-MAIL-NOVO>';
+   ```
+
+## Se alguém encher a agenda com reservas falsas
+
+O limite de horários futuros é por conta, e o e-mail não é verificado, então alguém pode criar várias contas.
+
+1. Se ainda estiver acontecendo, desligue "Allow new users to sign up" em "Authentication" (passo 5). Enquanto estiver desligado, nenhuma cliente nova consegue se cadastrar.
+2. Liste o que foi criado no período do ataque (horário de Brasília, `-03`):
+
+   ```sql
+   select a.id, a.cliente_id, c.nome, c.email, c.celular, a.inicio, a.criado_em
+   from public.agendamentos a
+   join public.clientes c on c.id = a.cliente_id
+   where a.origem = 'site' and a.status = 'confirmado' and a.inicio > now()
+     and a.criado_em between '2026-12-10 14:00-03' and '2026-12-10 18:00-03'
+   order by a.criado_em;
+   ```
+
+3. Leia a lista e anote o `id` das clientes verdadeiras que agendaram no mesmo período.
+4. Cancele o resto, trocando as datas e os `id`. O `set_config` grava o motivo no histórico:
+
+   ```sql
+   begin;
+   select set_config('app.motivo_status', 'reserva falsa', true);
+   update public.agendamentos set status = 'cancelado'
+   where origem = 'site' and status = 'confirmado' and inicio > now()
+     and criado_em between '2026-12-10 14:00-03' and '2026-12-10 18:00-03'
+     and id not in ('<ID-VERDADEIRO>');
+   commit;
+   ```
+
+   Se não houver nenhum agendamento verdadeiro no período, apague a linha do `and id not in`. Para uma conta só, troque as linhas do `criado_em` e do `id not in` por `and cliente_id = '<CLIENTE_ID>'`.
+
+5. Apague as contas falsas em "Authentication", "Users", e religue o cadastro.
+
+O banco não tem gatilho que recuse esse `update` (a regra de troca de status fica na função que o futuro painel vai usar), mas não rodei esses comandos. Para dificultar uma repetição, existe o Cloudflare Turnstile (captcha gratuito) ligado no Auth do Supabase; ele pede mudança no código e está nas pendências do `DESIGN.md`.
 
 ## Não conferido
 

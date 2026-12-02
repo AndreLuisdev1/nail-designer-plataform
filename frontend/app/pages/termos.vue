@@ -15,7 +15,7 @@ const secoes: Secao[] = [
     titulo: 'Sua conta',
     paragrafos: [
       'Para agendar, você cria uma conta com nome, e-mail, celular e senha. Informe dados verdadeiros e guarde a sua senha: quem a tiver entra na sua conta.',
-      'O e-mail não é verificado e o site não envia e-mails. Por isso, a Rachel fala com você pelos dados que você informou: mantenha o celular e o e-mail corretos. Você pode corrigi-los ou excluir a conta em "Meus agendamentos".',
+      'O e-mail não é verificado e o site não envia e-mails. Por isso, a Rachel fala com você pelos dados que você informou: mantenha o celular e o e-mail corretos. Em "Meus agendamentos" você corrige o nome e o celular ou exclui a conta. Para corrigir o e-mail, fale com a Rachel.',
     ],
   },
   {
@@ -32,5 +32,5 @@ const secoes: Secao[] = [
 </script>
 
 <template>
-  <TextoLegal titulo="Termos de uso" atualizado="01/12/2026" :secoes="secoes" />
+  <TextoLegal titulo="Termos de uso" atualizado="02/12/2026" :secoes="secoes" />
 </template>
