@@ -58,6 +58,7 @@ const secoes: Secao[] = [
     paragrafos: [
       'O site usa conexão segura (HTTPS), não carrega scripts de terceiros e não usa cookies de publicidade ou de análise.',
       'Nada sobre você fica guardado no navegador além da sessão, que vive só na memória da página: ao recarregar, você entra de novo.',
+      `A ${marca.profissional} acessa os agendamentos por um painel, com senha e um código gerado no celular dela. Esse acesso fica lembrado no aparelho dela por até 7 dias, para ela não precisar entrar a cada visita. Nenhum dado das clientes fica guardado no aparelho: o painel busca tudo no banco a cada uso.`,
     ],
   },
   {

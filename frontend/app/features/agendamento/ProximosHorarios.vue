@@ -41,7 +41,7 @@ const carregando = computed(
             </Toggle>
           </div>
           <p class="text-muted-foreground tabular-nums">
-            {{ formatarDuracao(servico.duracaoMin) }} · {{ formatarPreco(servico.preco) }}
+            {{ servico.mostrarDuracao ? `${formatarDuracao(servico.duracaoMin)} · ` : '' }}{{ formatarPreco(servico.preco) }}
           </p>
         </template>
       </div>

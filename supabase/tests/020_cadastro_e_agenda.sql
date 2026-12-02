@@ -1,5 +1,5 @@
 begin;
-select plan(49);
+select plan(50);
 
 -- ---------- Fixtures ----------
 insert into public.categorias_servico (nome) values ('Esmaltação');
@@ -27,9 +27,10 @@ select columns_are('public', 'configuracoes', array['id', 'intervalo_min', 'pass
   'prazo_cancelamento_horas', 'max_agendamentos_futuros', 'max_tentativas_cupom_hora', 'moderacao_previa_feedback',
   'versao_termos', 'versao_privacidade', 'atualizado_em'], 'configuracoes tem as colunas do dicionário');
 select columns_are('public', 'categorias_servico', array['id', 'nome', 'ordem'], 'categorias_servico tem as colunas do dicionário');
-select columns_are('public', 'servicos', array['id', 'slug', 'nome', 'nome_curto', 'descricao', 'duracao_min', 'preco_centavos',
+select columns_are('public', 'servicos', array['id', 'slug', 'nome', 'nome_curto', 'descricao', 'duracao_min', 'mostrar_duracao', 'preco_centavos',
   'categoria_id', 'ordem', 'ativo', 'criado_em', 'atualizado_em'], 'servicos tem as colunas do dicionário');
-select columns_are('public', 'expediente', array['id', 'dia_semana', 'hora_inicio', 'hora_fim'], 'expediente tem as colunas do dicionário');
+select col_default_is('public', 'servicos', 'mostrar_duracao', 'true', 'mostrar_duracao nasce true');
+select columns_are('public', 'faixas_atendimento', array['id', 'data', 'hora_inicio', 'hora_fim', 'criado_em'], 'faixas_atendimento tem as colunas do dicionário');
 select columns_are('public', 'bloqueios', array['id', 'inicio', 'fim', 'motivo', 'criado_em', 'criado_por'], 'bloqueios tem as colunas do dicionário');
 select columns_are('public', 'clientes', array['id', 'user_id', 'origem', 'nome', 'email', 'celular', 'criado_em', 'atualizado_em',
   'anonimizado_em'], 'clientes tem as colunas do dicionário');
@@ -43,7 +44,7 @@ select columns_are('public', 'historico_status', array['id', 'agendamento_id', '
 
 select is(
   (select array_agg(tablename::text order by tablename) from pg_tables where schemaname = 'public' and rowsecurity),
-  array['agendamentos', 'bloqueios', 'categorias_servico', 'clientes', 'configuracoes', 'consentimentos', 'expediente',
+  array['agendamentos', 'bloqueios', 'categorias_servico', 'clientes', 'configuracoes', 'consentimentos', 'faixas_atendimento',
         'historico_status', 'servicos'],
   'RLS ligada nas 9 tabelas de public');
 select is((select count(*) from pg_policies where schemaname = 'public' and 'public' = any(roles)), 0::bigint,
@@ -88,12 +89,12 @@ select throws_ok($$select pg_temp.agendar('a0000000-0000-0000-0000-000000000006'
 select throws_ok($$select pg_temp.agendar('a0000000-0000-0000-0000-000000000007', '2030-01-11 12:00+00', 'confirmado', null, null, 12001)$$,
   '23514', null, 'desconto maior que o preço é barrado (valor final negativo)');
 
--- ---------- Expediente ----------
-insert into public.expediente (dia_semana, hora_inicio, hora_fim) values (1, '08:00', '12:00');
-select throws_ok($$insert into public.expediente (dia_semana, hora_inicio, hora_fim) values (1, '11:00', '13:00')$$, '23P01', null,
-  'duas janelas sobrepostas no mesmo dia são barradas');
-select lives_ok($$insert into public.expediente (dia_semana, hora_inicio, hora_fim) values (2, '08:00', '12:00'), (2, '13:00', '18:00')$$,
-  'pausa de almoço (duas janelas no mesmo dia) é permitida');
+-- ---------- Faixas de atendimento ----------
+select testes.faixas(testes.proxima_data(1, 1), testes.proxima_data(1, 1), '08:00', '12:00');
+select throws_ok($$select testes.faixas(testes.proxima_data(1, 1), testes.proxima_data(1, 1), '11:00', '13:00')$$, '23P01', null,
+  'duas faixas sobrepostas no mesmo dia são barradas');
+select lives_ok($$select testes.faixas(testes.proxima_data(1, 2), testes.proxima_data(1, 2), '08:00', '12:00')$$,
+  'o mesmo horário em outro dia é permitido');
 
 -- ---------- Celular ----------
 select throws_ok($$insert into public.clientes (origem, nome, celular) values ('manual', 'Teste Nove', '119876543')$$, '23514', null,

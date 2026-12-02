@@ -35,6 +35,7 @@ Cria conta com nome, e-mail, celular e senha, na etapa de dados do agendamento. 
 A cliente entra com o e-mail e a senha cadastrados. A Rachel (admin) entra com senha e segundo fator (RNF-01).
 - Aceite: o erro de login não diz qual dos dois está errado ("e-mail ou senha incorretos"). O cadastro, ao contrário, avisa que o e-mail já tem conta (RF-10).
 - Aceite: a sessão da cliente fica só na memória do navegador; ao recarregar a página, e-mail e senha são pedidos de novo.
+- Aceite: a sessão da Rachel no painel fica lembrada no aparelho dela por até 7 dias (decisão do dono, 02/12/2026), só para o painel; "Sair" apaga na hora. Nenhum dado de cliente é guardado no aparelho.
 - Aceite: a cliente logada pode alterar a própria senha.
 - Aceite: a recuperação de senha não é automática (não há envio de e-mail); a cliente fala com a Rachel, que redefine a senha pelo painel (RF-27, a construir).
 

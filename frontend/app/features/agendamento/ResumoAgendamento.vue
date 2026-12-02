@@ -6,6 +6,7 @@ const p = defineProps<{
   data: string | null;
   hora: string;
   duracaoMin: number;
+  mostrarDuracao: boolean;
   preco: number;
 }>();
 
@@ -13,7 +14,7 @@ const linhas = computed<[string, string][]>(() => [
   ['Serviço', p.servico],
   ['Dia', p.data ? formatarDataLonga(p.data) : 'A escolher'],
   ['Horário', p.hora || 'A escolher'],
-  ['Duração', formatarDuracao(p.duracaoMin)],
+  ...(p.mostrarDuracao ? ([['Duração', formatarDuracao(p.duracaoMin)]] as [string, string][]) : []),
   ['Valor', formatarPreco(p.preco)],
 ]);
 </script>

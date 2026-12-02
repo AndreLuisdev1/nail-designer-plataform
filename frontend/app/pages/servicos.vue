@@ -52,7 +52,7 @@ const categorias = computed(() => [...new Set((servicos.value ?? []).map((s) => 
               </div>
             </ItemContent>
             <ItemActions class="self-start">
-              <PrecoDuracao :preco="s.preco" :duracao-min="s.duracaoMin" />
+              <PrecoDuracao :preco="s.preco" :duracao-min="s.duracaoMin" :mostrar-duracao="s.mostrarDuracao" />
             </ItemActions>
           </Item>
         </ItemGroup>

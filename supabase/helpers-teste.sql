@@ -78,3 +78,10 @@ language plpgsql as $$
 begin
   insert into private.admins (user_id) values (p_uid);
 end $$;
+
+-- A mesma faixa em cada dia de p_de a p_ate (inclusive).
+create function testes.faixas(p_de date, p_ate date, p_inicio time, p_fim time) returns void
+language sql as $$
+  insert into public.faixas_atendimento (data, hora_inicio, hora_fim)
+  select p_de + g, p_inicio, p_fim from generate_series(0, p_ate - p_de) g
+$$;

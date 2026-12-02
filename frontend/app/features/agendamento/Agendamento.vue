@@ -296,7 +296,7 @@ const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
                     <span>{{ s.nome }}</span>
                     <span class="text-supporting text-muted-foreground">{{ s.descricao }}</span>
                   </span>
-                  <PrecoDuracao :preco="s.preco" :duracao-min="s.duracaoMin" />
+                  <PrecoDuracao :preco="s.preco" :duracao-min="s.duracaoMin" :mostrar-duracao="s.mostrarDuracao" />
                 </Label>
               </RadioGroup>
             </template>
@@ -362,6 +362,7 @@ const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
                 :data="data"
                 :hora="hora"
                 :duracao-min="servico.duracaoMin"
+:mostrar-duracao="servico.mostrarDuracao"
                 :preco="servico.preco"
               />
               <Alert variant="info" role="note">
@@ -398,6 +399,7 @@ const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
             :data="data"
             :hora="hora"
             :duracao-min="servico.duracaoMin"
+:mostrar-duracao="servico.mostrarDuracao"
             :preco="servico.preco"
           />
         </div>

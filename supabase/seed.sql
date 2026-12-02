@@ -31,10 +31,12 @@ from (values
 ) as v(slug, nome, nome_curto, descricao, duracao_min, preco, categoria, ordem)
 join public.categorias_servico c on c.nome = v.categoria;
 
--- dia_semana: 0 = domingo; terça a sexta em dois turnos, sábado em um
-insert into public.expediente (dia_semana, hora_inicio, hora_fim)
+-- faixas dos próximos 35 dias (hoje em São Paulo): terça a sexta em dois turnos, sábado em um
+insert into public.faixas_atendimento (data, hora_inicio, hora_fim)
 select d, t.ini::time, t.fim::time
-from generate_series(2, 5) d,
-     (values ('09:00', '12:00'), ('13:00', '19:00')) as t(ini, fim)
-union all
-select 6, '08:00', '14:00';
+from (select private.hoje() + g as d from generate_series(0, 34) g) dias
+cross join lateral (
+  select * from (values (2, '09:00', '12:00'), (2, '13:00', '19:00'), (3, '09:00', '12:00'), (3, '13:00', '19:00'),
+                        (4, '09:00', '12:00'), (4, '13:00', '19:00'), (5, '09:00', '12:00'), (5, '13:00', '19:00'),
+                        (6, '08:00', '14:00')) v(dow, ini, fim)
+  where v.dow = extract(dow from dias.d)) t;
