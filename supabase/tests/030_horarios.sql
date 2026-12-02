@@ -1,10 +1,10 @@
 begin;
-select plan(36);
+select plan(40);
 
 -- Portado de frontend/app/features/agendamento/lib/agenda.test.ts (horariosLivres e proximosDias).
 -- Diferenças deliberadas do TypeScript:
 --  * a antecedência é um instante (agora + antecedencia_min), não só a comparação no dia de hoje;
---  * o horizonte é de dias corridos (dias_abertos, contando hoje), não de dias com expediente;
+--  * o horizonte é de dias corridos (dias_abertos, contando hoje), não de dias com faixa;
 --  * a lista de dias vem de horarios_disponiveis e inclui hoje se ainda sobrar horário.
 -- Nenhuma data é fixa: tudo parte de testes.proxima_data (data local de São Paulo), então vale em qualquer dia e nos dois fusos.
 
@@ -18,10 +18,11 @@ insert into public.servicos (id, slug, nome, nome_curto, duracao_min, preco_cent
 insert into public.clientes (id, origem, nome) values ('c1000000-0000-0000-0000-000000000001', 'manual', 'Maria Manual');
 
 -- terça (2) e quarta (3): manhã e tarde com pausa de almoço; sábado (6): só de manhã
-insert into public.expediente (dia_semana, hora_inicio, hora_fim) values
-  (2, '09:00', '12:00'), (2, '13:00', '18:00'),
-  (3, '09:00', '12:00'), (3, '13:00', '18:00'),
-  (6, '09:00', '13:00');
+-- (faixas em todas as terças, quartas e sábados do horizonte)
+select testes.faixas(private.hoje() + g, private.hoje() + g, t.ini, t.fim)
+from generate_series(0, 100) g,
+     (values (2, '09:00'::time, '12:00'::time), (2, '13:00', '18:00'), (3, '09:00', '12:00'), (3, '13:00', '18:00'), (6, '09:00', '13:00')) t(dow, ini, fim)
+where extract(dow from private.hoje() + g) = t.dow;
 -- intervalo 15 min e passo 30 min (padrões); antecedência zerada nos casos que não a testam
 update public.configuracoes set antecedencia_min = 0;
 
@@ -56,7 +57,7 @@ select is((pg_temp.horas('5e000000-0000-0000-0000-000000000001', testes.proxima_
   'ignora reservas de outros dias');
 
 select is(pg_temp.horas('5e000000-0000-0000-0000-000000000003', testes.proxima_data(1, 1)), '{}'::text[],
-  'não oferece nada em dia sem expediente (segunda)');
+  'não oferece nada em dia sem faixa (segunda)');
 
 -- TS: "agora 10:05 + 60 min" no dia. Aqui o corte é o instante terça 11:05 (agora + antecedência): 11:00 sai e 11:30 não cabe (60 min).
 update public.configuracoes set antecedencia_min =
@@ -80,7 +81,24 @@ select is(
     select distinct data from public.horarios_disponiveis('5e000000-0000-0000-0000-000000000003', testes.proxima_data(6, 2) + 1, null)
     order by data limit 3) d),
   array[testes.proxima_data(6, 2) + 3, testes.proxima_data(6, 2) + 4, testes.proxima_data(6, 2) + 7],
-  'lista só os próximos dias com expediente, a partir de p_de (terça, quarta, sábado seguintes)');
+  'lista só os próximos dias com faixa, a partir de p_de (terça, quarta, sábado seguintes)');
+
+-- ---------- Faixas ----------
+-- (a) dia sem faixa já está coberto acima (segunda). (b) duas faixas no dia: horários nas duas e nenhum na pausa
+select is(pg_temp.horas('5e000000-0000-0000-0000-000000000001', testes.proxima_data(3, 1)),
+  array['09:00', '09:30', '10:00', '10:30', '11:00', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00'],
+  'duas faixas no mesmo dia geram horários nas duas e nenhum na pausa (12:00 às 13:00)');
+-- (c) faixa mais curta que o serviço
+select testes.faixas(testes.proxima_data(4, 1), testes.proxima_data(4, 1), '09:00', '09:45');
+select is(pg_temp.horas('5e000000-0000-0000-0000-000000000001', testes.proxima_data(4, 1)), '{}'::text[],
+  'faixa mais curta que a duração do serviço (45 min para 60) não gera horário');
+select is(pg_temp.horas('5e000000-0000-0000-0000-000000000003', testes.proxima_data(4, 1)), array['09:00'],
+  'a mesma faixa de 45 min serve a um serviço de 30 min (só às 09:00: às 09:30 não cabe)');
+-- (d) faixa além de dias_abertos
+update public.configuracoes set dias_abertos = 3;
+select is(pg_temp.horas('5e000000-0000-0000-0000-000000000003', testes.proxima_data(2, 2)), '{}'::text[],
+  'faixa em dia além de dias_abertos não aparece');
+update public.configuracoes set dias_abertos = 30;
 
 -- ---------- Bloqueios ----------
 insert into public.bloqueios (inicio, fim) values

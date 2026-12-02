@@ -15,7 +15,7 @@ const ESPERA_MINIMA_MS = 1200 // B tem de ter esperado de verdade (com folga sob
 const MARCA_EMAIL = 'concorrencia-%@teste.local'
 const MARCA_SLUG = 'concorrencia-%'
 const MARCA_CATEGORIA = 'Concorrência (teste)'
-// A janela 09:00-17:59 é a marca do expediente criado aqui; a grade de 30 min e o serviço de 60 min cabem até 17:00
+// A janela 09:00-17:59 é a marca das faixas criadas aqui; a grade de 30 min e o serviço de 60 min cabem até 17:00
 const JANELA = ['09:00', '17:59']
 const DETALHE_INDISPONIVEL = 'Esse horário acabou de ser reservado. Escolha outro abaixo.'
 
@@ -84,7 +84,7 @@ async function main() {
 
   const limpar = async () => {
     const usuarias = `select id from auth.users where email like '${MARCA_EMAIL}'`
-    // ordem das FKs: agendamentos (historico_status cai em cascata), fichas (consentimentos em cascata), contas, serviço, expediente, categoria
+    // ordem das FKs: agendamentos (historico_status cai em cascata), fichas (consentimentos em cascata), contas, serviço, faixas, categoria
     await adm.query(`
       delete from public.agendamentos
         where servico_id in (select id from public.servicos where slug like '${MARCA_SLUG}')
@@ -92,7 +92,7 @@ async function main() {
       delete from public.clientes where user_id in (${usuarias});
       delete from auth.users where email like '${MARCA_EMAIL}';
       delete from public.servicos where slug like '${MARCA_SLUG}';
-      delete from public.expediente where hora_inicio = '${JANELA[0]}' and hora_fim = '${JANELA[1]}';
+      delete from public.faixas_atendimento where hora_inicio = '${JANELA[0]}' and hora_fim = '${JANELA[1]}';
       delete from public.categorias_servico where nome = '${MARCA_CATEGORIA}';`)
   }
 
@@ -146,9 +146,9 @@ async function main() {
 
   try {
     await limpar() // sobras de uma execução que caiu no meio
-    const { rows: sobra } = await adm.query('select count(*)::int as n from public.expediente')
+    const { rows: sobra } = await adm.query('select count(*)::int as n from public.faixas_atendimento')
     if (sobra[0].n > 0) {
-      throw new Error('O banco local já tem expediente que não é deste script; rode `npm run db:reset:vazio` e tente de novo.')
+      throw new Error('O banco local já tem faixa que não é deste script; rode `npm run db:reset:vazio` e tente de novo.')
     }
 
     const { rows: cat } = await adm.query('insert into public.categorias_servico (nome) values ($1) returning id', [MARCA_CATEGORIA])
@@ -158,7 +158,7 @@ async function main() {
       [`concorrencia-${ts}`, cat[0].id],
     )
     const servico = srv[0].id
-    await adm.query(`insert into public.expediente (dia_semana, hora_inicio, hora_fim) select d, $1, $2 from generate_series(1, 5) d`, JANELA)
+    await adm.query(`insert into public.faixas_atendimento (data, hora_inicio, hora_fim) select d, $1, $2 from (select private.hoje() + g as d from generate_series(0, 60) g) x where extract(dow from d) between 1 and 5`, JANELA)
     const { rows: cfgRows } = await adm.query('select intervalo_min, passo_min, max_agendamentos_futuros from public.configuracoes')
     const cfg = cfgRows[0]
     console.log(`config: intervalo ${cfg.intervalo_min} min, grade ${cfg.passo_min} min, limite ${cfg.max_agendamentos_futuros} horários futuros\n`)

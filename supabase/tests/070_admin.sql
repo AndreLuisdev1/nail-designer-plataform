@@ -9,7 +9,7 @@ insert into public.categorias_servico (nome) values ('Esmaltação');
 insert into public.servicos (id, slug, nome, nome_curto, duracao_min, preco_centavos, categoria_id, ativo) values
   ('5e000000-0000-0000-0000-000000000001', 'gel', 'Gel na unha', 'Gel', 60, 12000, (select id from public.categorias_servico limit 1), true),
   ('5e000000-0000-0000-0000-000000000002', 'inativo', 'Serviço inativo', 'Inativo', 30, 5000, (select id from public.categorias_servico limit 1), false);
--- sem expediente nenhum de propósito: a admin passa por cima dele
+-- sem faixa nenhuma de propósito: a admin passa por cima dele
 
 select testes.criar_usuaria('rachel@teste.local', 'Rachel Admin', '11987654329');
 select testes.criar_usuaria('sonia@teste.local', 'Sonia Admin', '11987654328');
@@ -180,12 +180,12 @@ select is((select preco_centavos from public.agendamentos where id = current_set
 select is((select preco_centavos from public.servicos where id = '5e000000-0000-0000-0000-000000000001'), 12000,
   'o preço combinado não mexe no preço do serviço');
 
--- a admin passa por cima de expediente, bloqueio, grade e antecedência
+-- a admin passa por cima de faixa, bloqueio, grade e antecedência
 select set_config('teste.a7', pg_temp.nova(testes.proxima_data(4, 1), '03:30', p_cliente => current_setting('teste.ana_cli')::uuid)::text, true);
 select set_config('teste.a8', pg_temp.nova(pg_temp.passado(5), '10:07', p_cliente => current_setting('teste.ana_cli')::uuid)::text, true);
 select is(
   (select inicio = (testes.proxima_data(4, 1) + time '03:30') at time zone 'America/Sao_Paulo' from public.agendamentos where id = current_setting('teste.a7')::uuid),
-  true, 'horário fora do expediente, fora da grade e dentro de um bloqueio é aceito');
+  true, 'horário fora da faixa, fora da grade e dentro de um bloqueio é aceito');
 select is(
   (select inicio = (pg_temp.passado(5) + time '10:07') at time zone 'America/Sao_Paulo' from public.agendamentos where id = current_setting('teste.a8')::uuid),
   true, 'horário no passado e fora da grade é aceito');
