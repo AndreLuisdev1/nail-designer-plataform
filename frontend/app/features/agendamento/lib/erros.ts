@@ -68,6 +68,10 @@ export function traduzirErro(e: unknown): {codigo: string; mensagem: string} {
   }
   if (b.status === 429) return {codigo: 'over_request_rate_limit', mensagem: LIMITE};
   // Só o P0001 (regra do banco) traz texto feito para a cliente; nos outros, `details` é texto interno.
+  // Violação de unicidade do slug (23505) ou de check de campo (23514): o banco não manda texto próprio.
+  if (b.code === '23505' && /slug/.test(`${msg} ${b.details}`))
+    return {codigo: '23505', mensagem: 'Já existe um serviço com esse endereço curto.'};
+  if (b.code === '23514') return {codigo: '23514', mensagem: 'Confira os campos do serviço.'};
   const detalhe =
     b.code === 'P0001' && typeof b.details === 'string' && b.details
       ? b.details

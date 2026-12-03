@@ -307,3 +307,97 @@ test('trocar de cliente cadastrada para nova limpa o outro lado; horário ocupad
   await page.getByRole('button', {name: 'Marcar horário'}).click();
   await expect(page.getByRole('alert')).toContainText('Esse horário acabou de ser reservado');
 });
+
+const sufixo = () => Math.random().toString(36).slice(2, 8).replace(/\d/g, 'q');
+
+/** Serviço e categoria próprios: os testes de serviços não mexem nas linhas de seed que os outros usam. */
+async function criarServico(page: Page, opcoes: {preco?: string; mostrarDuracao?: boolean} = {}) {
+  const nome = `Serv ${sufixo()}`;
+  const categoria = `Cat ${sufixo()}`;
+  await entrarNoPainel(page, await criarAdminApi());
+  await page.getByRole('link', {name: 'Serviços', exact: true}).click();
+  await expect(page.getByRole('heading', {name: 'Serviços', level: 1})).toBeVisible();
+  await page.getByRole('button', {name: 'Novo serviço'}).click();
+  await page.getByLabel('Nome', {exact: true}).fill(nome);
+  await page.getByLabel('Nome curto').fill('Curto');
+  await page.getByLabel('Descrição').fill('Descrição de teste.');
+  await page.getByLabel('Preço (R$)').fill(opcoes.preco ?? '120,50');
+  await page.getByLabel('Duração (minutos').fill('90');
+  if (opcoes.mostrarDuracao === false) await page.getByRole('checkbox', {name: /Mostrar a duração/}).click();
+  await page.getByLabel('Categoria', {exact: true}).selectOption({label: 'Nova categoria…'});
+  await page.getByLabel('Nome da nova categoria').fill(categoria);
+  await page.getByRole('button', {name: 'Salvar serviço'}).click();
+  await expect(page.getByRole('listitem').filter({hasText: nome})).toBeVisible();
+  const [{slug}] = await consultar<{slug: string}>('select slug from public.servicos where nome = $1', [nome]);
+  return {nome, categoria, slug};
+}
+
+const itemNoSite = async (page: Page, nome: string) => {
+  await page.goto('/servicos');
+  return page.getByRole('listitem').filter({hasText: nome});
+};
+
+test('serviço novo com categoria nova aparece em /servicos do site, com o endereço nascido do nome', async ({page, context}) => {
+  const {nome, categoria, slug} = await criarServico(page);
+  expect(slug).toMatch(/^serv-[a-z]+$/);
+  const site = await context.newPage();
+  const item = await itemNoSite(site, nome);
+  await expect(item).toContainText('120,50');
+  await expect(item).toContainText('1 h 30');
+  await expect(site.getByRole('heading', {name: categoria})).toBeVisible();
+  await page.getByRole('button', {name: `Editar ${nome}`}).click();
+  await esperarAnimacoes(page);
+  expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
+});
+
+test('editar o preço muda o site e não muda uma reserva já feita; o endereço não muda', async ({page, context}) => {
+  const {nome, slug} = await criarServico(page);
+  const h = (await livres(slug))[0]!;
+  const {token} = await criarContaApi(nomeUnico());
+  expect((await reservarApi(token, slug, h)).status).toBe(200);
+  await page.getByRole('button', {name: `Editar ${nome}`}).click();
+  await page.getByLabel('Nome', {exact: true}).fill(`${nome} novo`);
+  await page.getByLabel('Preço (R$)').fill('199');
+  await page.getByRole('button', {name: 'Salvar serviço'}).click();
+  await expect(page.getByRole('listitem').filter({hasText: `${nome} novo`})).toContainText('R$ 199');
+  const site = await context.newPage();
+  await expect(await itemNoSite(site, `${nome} novo`)).toContainText('R$ 199');
+  const [r] = await consultar<{p: number; s: string}>(
+    `select a.preco_centavos as p, s.slug as s from public.agendamentos a join public.servicos s on s.id = a.servico_id where s.nome = $1`,
+    [`${nome} novo`],
+  );
+  expect(r).toEqual({p: 12050, s: slug});
+});
+
+test('desmarcar "mostrar duração" esconde a duração no site; desativar tira o serviço do site', async ({page, context}) => {
+  const {nome} = await criarServico(page);
+  const site = await context.newPage();
+  await expect(await itemNoSite(site, nome)).toContainText('1 h 30');
+  await page.getByRole('button', {name: `Editar ${nome}`}).click();
+  await page.getByRole('checkbox', {name: /Mostrar a duração/}).click();
+  await expect(page.getByText('Mostrar a duração para a cliente: não')).toBeVisible();
+  await page.getByRole('button', {name: 'Salvar serviço'}).click();
+  await expect(page.getByRole('button', {name: 'Novo serviço'})).toBeVisible();
+  const item = await itemNoSite(site, nome);
+  await expect(item).toBeVisible();
+  await expect(item).not.toContainText('1 h 30');
+  await page.getByRole('button', {name: `Editar ${nome}`}).click();
+  await page.getByRole('checkbox', {name: /Ativo/}).click();
+  await page.getByRole('button', {name: 'Salvar serviço'}).click();
+  await expect(page.getByRole('listitem').filter({hasText: nome})).toContainText('Inativo');
+  await expect(await itemNoSite(site, nome)).toHaveCount(0);
+});
+
+test('campo inválido mostra erro e foca o campo; nome repetido mostra o aviso do endereço', async ({page}) => {
+  const {nome} = await criarServico(page);
+  await page.getByRole('button', {name: 'Novo serviço'}).click();
+  await page.getByRole('button', {name: 'Salvar serviço'}).click();
+  await expect(page.getByText('Digite o nome, de 2 a 80 letras.')).toBeVisible();
+  await expect(page.getByLabel('Nome', {exact: true})).toBeFocused();
+  await page.getByLabel('Nome', {exact: true}).fill(nome);
+  await page.getByLabel('Nome curto').fill('Outro');
+  await page.getByLabel('Preço (R$)').fill('10');
+  await page.getByLabel('Categoria', {exact: true}).selectOption({index: 1});
+  await page.getByRole('button', {name: 'Salvar serviço'}).click();
+  await expect(page.getByRole('alert')).toContainText('Já existe um serviço com esse endereço curto.');
+});

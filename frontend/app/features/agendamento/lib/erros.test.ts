@@ -92,6 +92,13 @@ describe('traduzirErro', () => {
     expect(traduzirErro(erro)).toEqual({codigo, mensagem});
   });
 
+  it.each([
+    [{code: '23505', message: 'duplicate key value violates unique constraint "servicos_slug_key"', details: 'Key (slug)=(x) already exists.'}, '23505', 'Já existe um serviço com esse endereço curto.'],
+    [{code: '23514', message: 'new row violates check constraint "servicos_preco_centavos_check"', details: 'Failing row'}, '23514', 'Confira os campos do serviço.'],
+  ])('traduz violação de serviço %j', (erro, codigo, mensagem) => {
+    expect(traduzirErro(erro)).toEqual({codigo, mensagem});
+  });
+
   it('traduz o erro de cadastro sem sessão lançado por useSessao', () => {
     const e = Object.assign(new Error('Cadastro indisponível no momento.'), {code: 'CADASTRO_INDISPONIVEL'});
     expect(traduzirErro(e)).toEqual({
