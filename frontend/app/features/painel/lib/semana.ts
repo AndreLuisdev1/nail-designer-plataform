@@ -15,3 +15,6 @@ export function semanaDe(data: string): {inicio: string; fim: string; dias: stri
   const inicio = somarDias(data, -new Date(`${data}T12:00:00Z`).getUTCDay());
   return {inicio, fim: somarDias(inicio, 6), dias: Array.from({length: 7}, (_, i) => somarDias(inicio, i))};
 }
+
+/** Data real no calendário ('2026-02-30' e '2026-99-99' não valem): é o que `new Date` aceita sem virar Invalid Date. */
+export const diaValido = (v: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`)) && new Date(`${v}T12:00:00Z`).toISOString().slice(0, 10) === v;

@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {hojeSP, semanaDe, somarDias} from './semana';
+import {diaValido, hojeSP, semanaDe, somarDias} from './semana';
 
 describe('hojeSP', () => {
   it('usa o dia de São Paulo, não o UTC', () => {
@@ -23,4 +23,9 @@ describe('somarDias', () => {
     expect(somarDias('2026-12-30', 3)).toBe('2027-01-02');
     expect(somarDias('2026-03-01', -1)).toBe('2026-02-28');
   });
+});
+
+describe('diaValido', () => {
+  it.each(['2026-12-02', '2024-02-29'])('%s vale', (d) => expect(diaValido(d)).toBe(true));
+  it.each(['2026-99-99', '9999-13-45', '2026-02-30', '2026-2-3', '', 'abc'])('%j não vale', (d) => expect(diaValido(d)).toBe(false));
 });

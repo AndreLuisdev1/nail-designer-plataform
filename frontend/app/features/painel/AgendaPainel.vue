@@ -3,7 +3,7 @@ import {traduzirErro} from '@/features/agendamento/lib/erros';
 import {formatarDataLonga, formatarPreco} from '@/features/agendamento/lib/agenda';
 import {formatarInicio, rotuloStatus} from '@/features/conta/lib/agendamentos';
 import {agruparPorDia, eNova, type LinhaAgenda} from './lib/agenda';
-import {hojeSP, semanaDe, somarDias} from './lib/semana';
+import {diaValido, hojeSP, semanaDe, somarDias} from './lib/semana';
 
 const ULTIMA_VISITA = 'painel-ultima-visita';
 
@@ -28,7 +28,7 @@ const supabase = useSupabasePainel();
 const modo = ref<'semana' | 'dia'>('semana');
 // Ao voltar de "Marcar", `?dia=` leva a agenda ao dia da nova reserva.
 const diaPedido = useRoute().query.dia;
-const dia = ref(typeof diaPedido === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(diaPedido) ? diaPedido : hojeSP());
+const dia = ref(typeof diaPedido === 'string' && diaValido(diaPedido) ? diaPedido : hojeSP());
 const linhas = ref<LinhaAgenda[]>([]);
 const carregando = ref(true);
 const erro = ref('');

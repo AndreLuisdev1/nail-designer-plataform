@@ -29,8 +29,8 @@ const horasDoDia = computed(() => (data.value ? (agruparPorDia(horarios.value ??
 const resultados = computed(() => buscarClientes(clientes.value ?? [], busca.value).slice(0, 8));
 
 // O valor do serviço vem pré-preenchido; a Rachel pode combinar outro.
-watch(servico, (s) => {
-  if (s) preco.value = reaisDeCentavos(s.preco);
+watch(servicoId, () => {
+  if (servico.value) preco.value = reaisDeCentavos(servico.value.preco);
 });
 
 const dia = computed({
