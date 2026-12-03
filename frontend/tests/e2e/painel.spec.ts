@@ -401,3 +401,20 @@ test('campo inválido mostra erro e foca o campo; nome repetido mostra o aviso d
   await page.getByRole('button', {name: 'Salvar serviço'}).click();
   await expect(page.getByRole('alert')).toContainText('Já existe um serviço com esse endereço curto.');
 });
+
+test('falha por endereço repetido com categoria nova: ao corrigir o nome, salva sem criar a categoria de novo', async ({page}) => {
+  const {nome} = await criarServico(page);
+  const categoria = `Cat ${sufixo()}`;
+  await page.getByRole('button', {name: 'Novo serviço'}).click();
+  await page.getByLabel('Nome', {exact: true}).fill(nome);
+  await page.getByLabel('Nome curto').fill('Outro');
+  await page.getByLabel('Preço (R$)').fill('10');
+  await page.getByLabel('Categoria', {exact: true}).selectOption({label: 'Nova categoria…'});
+  await page.getByLabel('Nome da nova categoria').fill(categoria);
+  await page.getByRole('button', {name: 'Salvar serviço'}).click();
+  await expect(page.getByRole('alert')).toContainText('Já existe um serviço com esse endereço curto.');
+  await page.getByLabel('Nome', {exact: true}).fill(`${nome} dois`);
+  await page.getByRole('button', {name: 'Salvar serviço'}).click();
+  await expect(page.getByRole('listitem').filter({hasText: `${nome} dois`})).toBeVisible();
+  expect(await consultar('select 1 from public.categorias_servico where nome = $1', [categoria])).toHaveLength(1);
+});

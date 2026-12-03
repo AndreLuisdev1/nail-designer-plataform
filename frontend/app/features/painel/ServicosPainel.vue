@@ -28,6 +28,7 @@ const erros = ref<Record<string, string>>({});
 const enviando = ref(false);
 const editando = ref<Linha | null>(null);
 const aberto = ref(false);
+const falhou = ref(false);
 
 const vazio = () => ({
   nome: '',
@@ -54,9 +55,12 @@ async function carregar() {
     supabase.from('categorias_servico').select('id,nome,ordem').order('ordem'),
   ]);
   if (s.error || c.error) {
+    falhou.value = true;
     erro.value = traduzirErro(s.error ?? c.error).mensagem;
     return;
   }
+  falhou.value = false;
+  erro.value = '';
   lista.value = s.data as Linha[];
   categorias.value = c.data as Categoria[];
 }
@@ -116,6 +120,9 @@ async function categoriaId(): Promise<number> {
   const ordem = categorias.value.reduce((m, c) => Math.max(m, c.ordem), 0) + 1;
   const {data, error} = await supabase.from('categorias_servico').insert({nome, ordem}).select('id').single();
   if (error) throw error;
+  // Guarda a categoria criada: se o serviço falhar, a nova tentativa reaproveita em vez de inserir de novo (nome é único).
+  categorias.value.push({id: data.id as number, nome, ordem});
+  f.categoria = String(data.id);
   return data.id as number;
 }
 
@@ -228,7 +235,8 @@ async function salvar() {
 
     <template v-else>
       <div><Button @click="abrir(null)">Novo serviço</Button></div>
-      <div v-if="!lista" aria-busy="true"><span class="sr-only">Carregando…</span><Skeleton class="h-32" /></div>
+      <div v-if="falhou"><Button variant="secondary" @click="carregar">Tentar de novo</Button></div>
+      <div v-else-if="!lista" aria-busy="true"><span class="sr-only">Carregando…</span><Skeleton class="h-32" /></div>
       <p v-else-if="!lista.length" class="text-muted-foreground">Nenhum serviço ainda.</p>
       <ul v-else class="flex flex-col gap-2">
         <li v-for="s in lista" :key="s.id" class="flex flex-wrap items-center gap-3 rounded-md border border-border p-3">
