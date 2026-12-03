@@ -212,3 +212,98 @@ test('"concluído" e "faltou" não aparecem para reserva que ainda não começou
   await expect(item.getByRole('button', {name: 'Cancelar reserva'})).toBeVisible();
   await expect(item.getByRole('button', {name: /Marcar (concluído|faltou)/})).toHaveCount(0);
 });
+
+async function abrirMarcar(page: Page) {
+  await entrarNoPainel(page, await criarAdminApi());
+  await page.getByRole('link', {name: 'Marcar', exact: true}).click();
+  await expect(page.getByRole('heading', {name: 'Marcar horário'})).toBeVisible();
+  const [{id}] = await consultar<{id: string}>("select id from public.servicos where slug = 'gel'");
+  await page.getByLabel('Serviço').selectOption(id);
+  return {servicoId: id, h: (await livres('gel'))[0]!};
+}
+
+async function escolherDia(page: Page, data: string) {
+  const dia = page.locator(`[role=application] [role=button][data-value="${data}"]`);
+  if (!(await dia.count())) await page.getByRole('button', {name: /next|próxim/i}).click();
+  await dia.click();
+}
+
+const reservaDe = (nome: string) =>
+  consultar<{origem: string; preco_centavos: number; corigem: string; celular: string; hora: string}>(
+    `select a.origem, a.preco_centavos, c.origem as corigem, c.celular,
+            to_char(a.inicio at time zone 'America/Sao_Paulo', 'HH24:MI') as hora
+     from public.agendamentos a join public.clientes c on c.id = a.cliente_id where c.nome = $1`,
+    [nome],
+  );
+
+test('marcar para cliente nova cria a ficha manual e a reserva, e volta para a agenda no dia', async ({page}) => {
+  const {h} = await abrirMarcar(page);
+  const nome = nomeUnico();
+  await escolherDia(page, h.data);
+  await page.getByRole('group', {name: /Horários livres em/}).getByRole('button', {name: h.hora}).click();
+  await expect(page.getByLabel('Hora (HH:MM)')).toHaveValue(h.hora);
+  await page.getByRole('button', {name: 'Cliente nova'}).click();
+  await page.getByLabel('Nome').fill(nome);
+  await page.getByLabel('Celular').fill('(12) 99657-9458');
+  await esperarAnimacoes(page);
+  expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
+  await page.getByRole('button', {name: 'Marcar horário'}).click();
+  await expect(page.getByRole('heading', {name: 'Agenda'})).toBeVisible();
+  expect(new URL(page.url()).searchParams.get('dia')).toBe(h.data);
+  await expect(page.getByRole('listitem').filter({hasText: nome})).toBeVisible();
+  expect(await reservaDe(nome)).toEqual([
+    {origem: 'manual', preco_centavos: expect.any(Number), corigem: 'manual', celular: '12996579458', hora: h.hora},
+  ]);
+});
+
+test('marcar para cliente existente achada pela busca (sem acento e pelo celular), hora fora das faixas', async ({page}) => {
+  const nome = `Zé ${nomeUnico()}`;
+  await criarContaApi(nome);
+  const {h} = await abrirMarcar(page);
+  await escolherDia(page, h.data);
+  await page.getByLabel('Hora (HH:MM)').fill('01:00');
+  await page.getByLabel('Buscar por nome ou celular').fill(nome.replace('Zé', 'ze'));
+  await page.getByRole('button', {name: new RegExp(nome)}).click();
+  await expect(page.getByText(`Cliente escolhida: ${nome}`)).toBeVisible();
+  await page.getByRole('button', {name: 'Marcar horário'}).click();
+  await expect(page.getByRole('heading', {name: 'Agenda'})).toBeVisible();
+  const [r] = await reservaDe(nome);
+  expect(r).toMatchObject({origem: 'manual', corigem: 'cadastro', hora: '01:00'});
+  await expect(page.getByRole('listitem').filter({hasText: nome})).toBeVisible();
+});
+
+test('preço alterado em reais é o que fica gravado; preço inválido mostra erro no campo', async ({page}) => {
+  const {h} = await abrirMarcar(page);
+  const nome = nomeUnico();
+  await escolherDia(page, h.data);
+  await page.getByLabel('Hora (HH:MM)').fill('04:00');
+  await page.getByRole('button', {name: 'Cliente nova'}).click();
+  await page.getByLabel('Nome').fill(nome);
+  await page.getByLabel('Celular').fill('12996579458');
+  await page.getByLabel('Preço (R$)').fill('R$ 1,50x');
+  await page.getByRole('button', {name: 'Marcar horário'}).click();
+  await expect(page.getByText('Informe o valor em reais, por exemplo 180,50.')).toBeVisible();
+  await expect(page.getByLabel('Preço (R$)')).toBeFocused();
+  await page.getByLabel('Preço (R$)').fill('150,5');
+  await page.getByRole('button', {name: 'Marcar horário'}).click();
+  await expect(page.getByRole('heading', {name: 'Agenda'})).toBeVisible();
+  expect((await reservaDe(nome))[0]).toMatchObject({preco_centavos: 15050});
+});
+
+test('trocar de cliente cadastrada para nova limpa o outro lado; horário ocupado mostra o aviso', async ({page}) => {
+  const {h} = await abrirMarcar(page);
+  const {token} = await criarContaApi(nomeUnico());
+  expect((await reservarApi(token, 'gel', h)).status).toBe(200);
+  await escolherDia(page, h.data);
+  await page.getByLabel('Hora (HH:MM)').fill(h.hora);
+  await page.getByRole('button', {name: 'Cliente nova'}).click();
+  await page.getByLabel('Nome').fill(nomeUnico());
+  await page.getByLabel('Celular').fill('12996579458');
+  await page.getByRole('button', {name: 'Cliente já cadastrada'}).click();
+  await page.getByRole('button', {name: 'Cliente nova'}).click();
+  await expect(page.getByLabel('Nome')).toHaveValue('');
+  await page.getByLabel('Nome').fill(nomeUnico());
+  await page.getByLabel('Celular').fill('12996579458');
+  await page.getByRole('button', {name: 'Marcar horário'}).click();
+  await expect(page.getByRole('alert')).toContainText('Esse horário acabou de ser reservado');
+});

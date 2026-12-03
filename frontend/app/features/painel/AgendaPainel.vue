@@ -26,7 +26,9 @@ const ACOES: Record<string, {para: string; rotulo: string}[]> = {
 
 const supabase = useSupabasePainel();
 const modo = ref<'semana' | 'dia'>('semana');
-const dia = ref(hojeSP());
+// Ao voltar de "Marcar", `?dia=` leva a agenda ao dia da nova reserva.
+const diaPedido = useRoute().query.dia;
+const dia = ref(typeof diaPedido === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(diaPedido) ? diaPedido : hojeSP());
 const linhas = ref<LinhaAgenda[]>([]);
 const carregando = ref(true);
 const erro = ref('');

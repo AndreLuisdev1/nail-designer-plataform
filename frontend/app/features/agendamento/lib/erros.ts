@@ -26,6 +26,9 @@ const MENSAGENS: Record<string, string> = {
   TRANSICAO_INVALIDA: 'Esse status não pode ser escolhido agora. Atualize a agenda e confira a situação da reserva.',
   ACESSO_NEGADO: 'Sem permissão para esta ação.',
   AGENDAMENTO_NAO_ENCONTRADO: 'Não encontramos essa reserva. Atualize a agenda.',
+  CLIENTE_AMBIGUO: 'Escolha a cliente cadastrada ou preencha os dados de uma nova, não os dois.',
+  CLIENTE_NAO_ENCONTRADO: 'Não encontramos essa cliente. Busque de novo.',
+  PRECO_INVALIDO: 'Informe um valor entre R$ 0 e R$ 100.000.',
   EXCLUSAO_FALHOU: 'Não foi possível excluir sua conta agora. Tente de novo em instantes.',
 };
 

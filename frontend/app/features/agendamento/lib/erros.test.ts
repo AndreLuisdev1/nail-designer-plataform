@@ -175,7 +175,7 @@ describe('traduzirErro: código do segundo fator', () => {
 });
 
 describe('traduzirErro: ações da administradora', () => {
-  it.each(['TRANSICAO_INVALIDA', 'ACESSO_NEGADO', 'AGENDAMENTO_NAO_ENCONTRADO'])('%s tem mensagem própria', (codigo) => {
+  it.each(['TRANSICAO_INVALIDA', 'ACESSO_NEGADO', 'AGENDAMENTO_NAO_ENCONTRADO', 'CLIENTE_AMBIGUO', 'CLIENTE_NAO_ENCONTRADO', 'PRECO_INVALIDO'])('%s tem mensagem própria', (codigo) => {
     const r = traduzirErro(banco(codigo, 'texto interno'));
     expect(r.codigo).toBe(codigo);
     expect(r.mensagem).not.toBe('texto interno');
