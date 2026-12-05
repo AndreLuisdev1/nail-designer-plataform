@@ -92,6 +92,13 @@ describe('traduzirErro', () => {
     expect(traduzirErro(erro)).toEqual({codigo, mensagem});
   });
 
+  it.each([
+    [{code: '23505', message: 'duplicate key value violates unique constraint "servicos_slug_key"', details: 'Key (slug)=(x) already exists.'}, '23505', 'Já existe um serviço com esse endereço curto.'],
+    [{code: '23514', message: 'new row violates check constraint "servicos_preco_centavos_check"', details: 'Failing row'}, '23514', 'Confira os campos do serviço.'],
+  ])('traduz violação de serviço %j', (erro, codigo, mensagem) => {
+    expect(traduzirErro(erro)).toEqual({codigo, mensagem});
+  });
+
   it('traduz o erro de cadastro sem sessão lançado por useSessao', () => {
     const e = Object.assign(new Error('Cadastro indisponível no momento.'), {code: 'CADASTRO_INDISPONIVEL'});
     expect(traduzirErro(e)).toEqual({
@@ -159,5 +166,55 @@ describe('traduzirErro', () => {
     expect(traduzirErro(new Error('boom')).mensagem).toBe(generico);
     expect(traduzirErro(undefined).mensagem).toBe(generico);
     expect(traduzirErro(null).mensagem).toBe(generico);
+  });
+});
+
+describe('traduzirErro: código do segundo fator', () => {
+  it.each(['mfa_verification_failed', 'mfa_verification_rejected', 'mfa_challenge_expired', 'mfa_factor_not_found'])(
+    '%s vira a mensagem do código',
+    (code) => {
+      expect(traduzirErro({code, status: 422, message: 'x'})).toEqual({
+        codigo: code,
+        mensagem: 'Código inválido ou vencido. Tente de novo.',
+      });
+    },
+  );
+});
+
+describe('traduzirErro: ações da administradora', () => {
+  it.each(['TRANSICAO_INVALIDA', 'ACESSO_NEGADO', 'AGENDAMENTO_NAO_ENCONTRADO', 'CLIENTE_AMBIGUO', 'CLIENTE_NAO_ENCONTRADO', 'PRECO_INVALIDO', 'FICHA_COM_CONTA'])('%s tem mensagem própria', (codigo) => {
+    const r = traduzirErro(banco(codigo, 'texto interno'));
+    expect(r.codigo).toBe(codigo);
+    expect(r.mensagem).not.toBe('texto interno');
+    expect(r.mensagem).not.toBe('Algo deu errado. Tente de novo.');
+  });
+});
+
+describe('traduzirErro: faixas de atendimento', () => {
+  it.each([
+    [
+      {code: '23P01', message: 'conflicting key value violates exclusion constraint "faixas_sem_sobreposicao"', details: 'Key (data)=(x)'},
+      '23P01',
+      'Essa faixa se sobrepõe a outra do mesmo dia.',
+    ],
+    [
+      {code: '42501', message: 'new row violates row-level security policy for table "faixas_atendimento"'},
+      '42501',
+      'Só dá para mexer em faixas de hoje em diante.',
+    ],
+    [banco('FAIXA_PASSADA', 'texto interno'), 'FAIXA_PASSADA', 'Só dá para mexer em faixas de hoje em diante.'],
+    [
+      {code: '23514', message: 'new row for relation "faixas_atendimento" violates check constraint "faixas_atendimento_check"'},
+      '23514',
+      'Confira a hora de início e de fim da faixa.',
+    ],
+  ])('traduz %j', (erro, codigo, mensagem) => {
+    expect(traduzirErro(erro)).toEqual({codigo, mensagem});
+  });
+
+  it('23P01 de outra tabela continua genérico', () => {
+    expect(traduzirErro({code: '23P01', message: 'conflicting key value violates exclusion constraint "outra"'}).mensagem).toBe(
+      'Algo deu errado. Tente de novo.',
+    );
   });
 });

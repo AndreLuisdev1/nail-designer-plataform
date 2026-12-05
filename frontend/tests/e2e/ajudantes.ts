@@ -1,5 +1,6 @@
 import {expect, type Page} from '@playwright/test';
 import pg from 'pg';
+import {codigoTotp} from './totp';
 
 export const SENHA = 'senha-de-teste-123';
 
@@ -80,7 +81,7 @@ export async function irPeloMenu(page: Page, nome: string) {
 }
 
 /** Conta nova criada direto no Auth (sem tela), como o site faz: aceites no cadastro, nome e celular na ficha. */
-export async function criarContaApi() {
+export async function criarContaApi(nome = 'Bia Costa') {
   const email = emailNovo();
   const r = await api('/auth/v1/signup', {
     email,
@@ -90,11 +91,34 @@ export async function criarContaApi() {
   const token = r.json.access_token as string;
   const ficha = await api(
     '/rest/v1/rpc/atualizar_meus_dados',
-    {p_nome: 'Bia Costa', p_celular: '12996579458'},
+    {p_nome: nome, p_celular: '12996579458'},
     token,
   );
   expect(ficha.status).toBe(200);
   return {email, token};
+}
+
+/**
+ * Administradora local: conta nova, linha em private.admins (pelo pg, como no roteiro de produção) e, com fator,
+ * o TOTP já ativado pela API. Sem fator, `segredo` é null e a tela de ativação do painel é que o cria.
+ */
+export async function criarAdminApi(opcoes: {comFator?: boolean} = {}): Promise<{email: string; segredo: string | null}> {
+  const email = emailNovo();
+  const r = await api('/auth/v1/signup', {email, password: SENHA, data: {aceite_termos: true}});
+  const token = r.json.access_token as string;
+  await consultar('insert into private.admins (user_id) values ($1)', [r.json.user.id]);
+  if (opcoes.comFator === false) return {email, segredo: null};
+  const fator = await api('/auth/v1/factors', {factor_type: 'totp', issuer: 'teste'}, token);
+  expect(fator.status).toBe(200);
+  const desafio = await api(`/auth/v1/factors/${fator.json.id}/challenge`, {}, token);
+  const segredo = fator.json.totp.secret as string;
+  const ok = await api(
+    `/auth/v1/factors/${fator.json.id}/verify`,
+    {challenge_id: desafio.json.id, code: codigoTotp(segredo)},
+    token,
+  );
+  expect(ok.status).toBe(200);
+  return {email, segredo};
 }
 
 /** Entrada por senha direto no Auth: o status e o código de erro dizem se a conta ainda existe. */
@@ -142,3 +166,31 @@ export const esperarAnimacoes = (page: Page) =>
   page.waitForFunction(() =>
     document.getAnimations().every((a) => a.playState !== 'running' && a.playState !== 'pending'),
   );
+
+/** Painel: e-mail e senha na tela de entrada. */
+export async function senhaNoPainel(page: Page, email: string) {
+  await page.goto('/painel');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill(SENHA);
+  await page.getByRole('button', {name: 'Entrar', exact: true}).click();
+}
+
+/** O mesmo código não vale duas vezes na mesma janela de 30 s: espera a próxima se for o caso. */
+export async function digitarCodigo(page: Page, segredo: string, botao: string, anterior?: string) {
+  let codigo = codigoTotp(segredo);
+  if (codigo === anterior) {
+    await page.waitForTimeout(30_000 - (Date.now() % 30_000) + 500);
+    codigo = codigoTotp(segredo);
+  }
+  await page.getByLabel('Código').fill(` ${codigo.slice(0, 3)} ${codigo.slice(3)} `); // com espaços, de propósito
+  await page.getByRole('button', {name: botao}).click();
+  return codigo;
+}
+
+/** Entra no painel com senha e código e espera a casca. */
+export async function entrarNoPainel(page: Page, admin: {email: string; segredo: string | null}) {
+  await senhaNoPainel(page, admin.email);
+  await expect(page.getByRole('heading', {name: 'Código do aplicativo'})).toBeVisible();
+  await digitarCodigo(page, admin.segredo!, 'Verificar');
+  await expect(page.getByRole('navigation', {name: 'Painel'})).toBeVisible();
+}

@@ -85,7 +85,8 @@ select is(
 
 -- ---------- Faixas ----------
 -- (a) dia sem faixa já está coberto acima (segunda). (b) duas faixas no dia: horários nas duas e nenhum na pausa
-select is(pg_temp.horas('5e000000-0000-0000-0000-000000000001', testes.proxima_data(3, 1)),
+-- semana 2: a quarta da semana 1 pode ser o dia seguinte à terça já reservada acima, conforme o dia em que roda
+select is(pg_temp.horas('5e000000-0000-0000-0000-000000000001', testes.proxima_data(3, 2)),
   array['09:00', '09:30', '10:00', '10:30', '11:00', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00'],
   'duas faixas no mesmo dia geram horários nas duas e nenhum na pausa (12:00 às 13:00)');
 -- (c) faixa mais curta que o serviço

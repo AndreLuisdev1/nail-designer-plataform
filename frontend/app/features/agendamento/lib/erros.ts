@@ -1,5 +1,7 @@
 const REDE = 'Sem conexão com o servidor. Verifique a internet e tente de novo.';
 const LIMITE = 'Muitas tentativas. Espere um pouco e tente de novo.';
+const CODIGO = 'Código inválido ou vencido. Tente de novo.';
+const FAIXA_PASSADA = 'Só dá para mexer em faixas de hoje em diante.';
 
 const MENSAGENS: Record<string, string> = {
   invalid_credentials: 'E-mail ou senha incorretos.',
@@ -7,6 +9,10 @@ const MENSAGENS: Record<string, string> = {
   weak_password: 'A senha precisa ter de 8 a 72 caracteres.',
   same_password: 'Escolha uma senha diferente da atual.',
   over_request_rate_limit: LIMITE,
+  mfa_verification_failed: CODIGO,
+  mfa_verification_rejected: CODIGO,
+  mfa_challenge_expired: CODIGO,
+  mfa_factor_not_found: CODIGO,
   CADASTRO_INDISPONIVEL: 'Cadastro indisponível no momento.',
   CADASTRO_SEM_DADOS:
     'Sua conta foi criada, mas não salvamos seu nome e celular. Entre na aba “Já tenho conta” e complete em “Meus dados”.',
@@ -18,6 +24,14 @@ const MENSAGENS: Record<string, string> = {
   HORARIO_INDISPONIVEL: 'Esse horário acabou de ser ocupado. Escolha outro.',
   NOME_INVALIDO: 'Digite seu nome, com pelo menos 2 letras.',
   CELULAR_INVALIDO: 'Digite o celular com DDD, por exemplo 11 91234-5678.',
+  TRANSICAO_INVALIDA: 'Esse status não pode ser escolhido agora. Atualize a agenda e confira a situação da reserva.',
+  ACESSO_NEGADO: 'Sem permissão para esta ação.',
+  AGENDAMENTO_NAO_ENCONTRADO: 'Não encontramos essa reserva. Atualize a agenda.',
+  CLIENTE_AMBIGUO: 'Escolha a cliente cadastrada ou preencha os dados de uma nova, não os dois.',
+  CLIENTE_NAO_ENCONTRADO: 'Não encontramos essa cliente. Busque de novo.',
+  FICHA_COM_CONTA: 'Esta cliente tem conta: só ela altera ou apaga os próprios dados.',
+  PRECO_INVALIDO: 'Informe um valor entre R$ 0 e R$ 100.000.',
+  FAIXA_PASSADA,
   EXCLUSAO_FALHOU: 'Não foi possível excluir sua conta agora. Tente de novo em instantes.',
 };
 
@@ -56,7 +70,16 @@ export function traduzirErro(e: unknown): {codigo: string; mensagem: string} {
     return {codigo: canonico, mensagem: MENSAGENS[canonico]!};
   }
   if (b.status === 429) return {codigo: 'over_request_rate_limit', mensagem: LIMITE};
+  // Escrita direta em faixas_atendimento: o banco só manda o nome da constraint ou da tabela.
+  if (b.code === '23P01' && /faixas_/.test(msg)) return {codigo: '23P01', mensagem: 'Essa faixa se sobrepõe a outra do mesmo dia.'};
+  if (b.code === '42501' && /faixas_atendimento/.test(msg)) return {codigo: '42501', mensagem: FAIXA_PASSADA};
+  if (b.code === '23514' && /faixas_atendimento/.test(msg))
+    return {codigo: '23514', mensagem: 'Confira a hora de início e de fim da faixa.'};
   // Só o P0001 (regra do banco) traz texto feito para a cliente; nos outros, `details` é texto interno.
+  // Violação de unicidade do slug (23505) ou de check de campo (23514): o banco não manda texto próprio.
+  if (b.code === '23505' && /slug/.test(`${msg} ${b.details}`))
+    return {codigo: '23505', mensagem: 'Já existe um serviço com esse endereço curto.'};
+  if (b.code === '23514') return {codigo: '23514', mensagem: 'Confira os campos do serviço.'};
   const detalhe =
     b.code === 'P0001' && typeof b.details === 'string' && b.details
       ? b.details

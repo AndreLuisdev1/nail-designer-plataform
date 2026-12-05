@@ -1,5 +1,5 @@
 begin;
-select plan(188);
+select plan(194);
 
 -- Nenhuma data é fixa: os agendamentos partem de now() e valem em qualquer dia e nos dois fusos.
 
@@ -327,15 +327,27 @@ select is((select passo_min from public.configuracoes), 15::smallint, 'admin aal
 select testes.como(pg_temp.uid('ana@teste.local'));
 update public.configuracoes set passo_min = 5;
 select is(public.sou_admin(), false, 'sou_admin: cliente');
+select is(public.e_admin_cadastrada(), false, 'e_admin_cadastrada: cliente');
 select testes.voltar();
 select testes.como_anon();
 select throws_ok($q$select public.sou_admin()$q$, '42501', null, 'sou_admin: anon não executa');
+select throws_ok($q$select public.e_admin_cadastrada()$q$, '42501', null, 'e_admin_cadastrada: anon não executa');
 select testes.voltar();
 select is((select passo_min from public.configuracoes), 15::smallint, 'o update da cliente em configuracoes não muda nada (a RLS filtra)');
 
 select testes.como(pg_temp.uid('rachel@teste.local'), 'aal1');
 select is(private.eh_admin(), false, 'admin sem aal2 não é admin');
 select is(public.sou_admin(), false, 'sou_admin: admin com aal1');
+select is(public.e_admin_cadastrada(), true, 'e_admin_cadastrada: admin já com aal1');
+select testes.voltar();
+
+-- o TOTP concluído há mais de 7 dias não vale mais (o JWT tem aal2, mas o amr está velho)
+select testes.como(pg_temp.uid('rachel@teste.local'), 'aal2', interval '8 days');
+select is(public.sou_admin(), false, 'sou_admin: aal2 com TOTP de 8 dias atrás');
+select is((select count(*) from public.agenda_admin), 0::bigint, 'agenda_admin vazia para o aal2 com TOTP de 8 dias');
+select testes.voltar();
+select testes.como(pg_temp.uid('rachel@teste.local'), 'aal2', interval '1 day');
+select is(public.sou_admin(), true, 'sou_admin: aal2 com TOTP de 1 dia atrás');
 select testes.voltar();
 
 -- remover a linha corta o acesso na hora, com o mesmo JWT aal2
@@ -388,7 +400,7 @@ select is(
   (select array_agg(proname::text order by proname) from pg_proc
    where pronamespace = 'private'::regnamespace and has_function_privilege('authenticated', oid, 'EXECUTE')),
   array['aceitar_termos_vigentes', 'admin_alterar_status', 'admin_anonimizar_ficha_manual', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento',
-        'admin_vincular_cliente', 'atualizar_meus_dados', 'criar_agendamento', 'definir_consentimento_promocoes', 'eh_admin',
+        'admin_substituir_faixas', 'admin_vincular_cliente', 'atualizar_meus_dados', 'criar_agendamento', 'definir_consentimento_promocoes', 'eh_admin',
         'exportar_meus_dados', 'hoje', 'horarios_disponiveis_impl', 'meu_cliente_id'],
   'authenticated executa só as funções de private que o site, a admin e as políticas usam');
 -- schema public: faixa_horario e faixa_horario_multirange (construtores do tipo de faixa, dono supabase_admin) saem
@@ -403,7 +415,7 @@ select set_eq(
      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')$q$,
   array['horarios_disponiveis', 'faixa_horario', 'faixa_horario_multirange',
         'aceitar_termos_vigentes', 'atualizar_meus_dados', 'definir_consentimento_promocoes', 'exportar_meus_dados', 'criar_agendamento',
-        'admin_alterar_status', 'admin_anonimizar_ficha_manual', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento', 'admin_vincular_cliente', 'sou_admin'],
+        'admin_alterar_status', 'admin_anonimizar_ficha_manual', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento', 'admin_substituir_faixas', 'admin_vincular_cliente', 'sou_admin', 'e_admin_cadastrada'],
   'authenticated executa em public só os envelopes do site e da admin, horarios_disponiveis e os construtores do tipo de faixa (anonimizar_conta fica de fora)');
 select is(
   (select array_agg(fn || '=' || has_function_privilege('anon', fn, 'EXECUTE')::int || has_function_privilege('authenticated', fn, 'EXECUTE')::int
