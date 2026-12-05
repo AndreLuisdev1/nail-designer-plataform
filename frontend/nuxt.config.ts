@@ -17,7 +17,7 @@ export default defineNuxtConfig({
   // Logos vêm direto de design-system/brand (fonte única), sem cópia em public/.
   alias: {'#marca': marca},
   // Sem link no site, o `generate` não acharia o painel sozinho.
-  nitro: {prerender: {routes: ['/painel', '/painel/marcar', '/painel/servicos']}},
+  nitro: {prerender: {routes: ['/painel', '/painel/marcar', '/painel/servicos', '/painel/horarios']}},
   vite: {plugins: [tailwindcss()]},
   // Componentes nossos sem prefixo de pasta (<Faixa>, não <LayoutFaixa>); os do shadcn-vue vêm do módulo.
   components: [{path: '~/components', pathPrefix: false, ignore: ['ui/**']}],

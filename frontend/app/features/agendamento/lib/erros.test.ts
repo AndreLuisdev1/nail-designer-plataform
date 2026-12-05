@@ -189,3 +189,32 @@ describe('traduzirErro: ações da administradora', () => {
     expect(r.mensagem).not.toBe('Algo deu errado. Tente de novo.');
   });
 });
+
+describe('traduzirErro: faixas de atendimento', () => {
+  it.each([
+    [
+      {code: '23P01', message: 'conflicting key value violates exclusion constraint "faixas_sem_sobreposicao"', details: 'Key (data)=(x)'},
+      '23P01',
+      'Essa faixa se sobrepõe a outra do mesmo dia.',
+    ],
+    [
+      {code: '42501', message: 'new row violates row-level security policy for table "faixas_atendimento"'},
+      '42501',
+      'Só dá para mexer em faixas de hoje em diante.',
+    ],
+    [banco('FAIXA_PASSADA', 'texto interno'), 'FAIXA_PASSADA', 'Só dá para mexer em faixas de hoje em diante.'],
+    [
+      {code: '23514', message: 'new row for relation "faixas_atendimento" violates check constraint "faixas_atendimento_check"'},
+      '23514',
+      'Confira a hora de início e de fim da faixa.',
+    ],
+  ])('traduz %j', (erro, codigo, mensagem) => {
+    expect(traduzirErro(erro)).toEqual({codigo, mensagem});
+  });
+
+  it('23P01 de outra tabela continua genérico', () => {
+    expect(traduzirErro({code: '23P01', message: 'conflicting key value violates exclusion constraint "outra"'}).mensagem).toBe(
+      'Algo deu errado. Tente de novo.',
+    );
+  });
+});

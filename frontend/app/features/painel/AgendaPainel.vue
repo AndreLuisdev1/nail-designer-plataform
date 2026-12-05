@@ -3,7 +3,7 @@ import {traduzirErro} from '@/features/agendamento/lib/erros';
 import {formatarDataLonga, formatarPreco} from '@/features/agendamento/lib/agenda';
 import {formatarInicio, rotuloStatus} from '@/features/conta/lib/agendamentos';
 import {agruparPorDia, eNova, type LinhaAgenda} from './lib/agenda';
-import {diaValido, hojeSP, semanaDe, somarDias} from './lib/semana';
+import {diaValido, hojeSP, limiteSP, semanaDe, somarDias} from './lib/semana';
 
 const ULTIMA_VISITA = 'painel-ultima-visita';
 
@@ -49,15 +49,12 @@ const porDia = computed(() => agruparPorDia(linhas.value));
 const passo = computed(() => (modo.value === 'semana' ? 7 : 1));
 const unidade = computed(() => (modo.value === 'semana' ? 'Semana' : 'Dia'));
 
-// shortcut: São Paulo fixo em -03:00 (sem horário de verão desde 2019), rever se o horário de verão voltar.
-const limite = (d: string) => `${d}T00:00:00-03:00`;
-
 let pedido = 0;
 async function carregar() {
   const meu = ++pedido;
   carregando.value = true;
-  const de = limite(dias.value[0]!);
-  const ate = limite(somarDias(dias.value.at(-1)!, 1));
+  const de = limiteSP(dias.value[0]!);
+  const ate = limiteSP(somarDias(dias.value.at(-1)!, 1));
   const [agenda, criadas] = await Promise.all([
     supabase.from('agenda_admin').select('*').gte('inicio', de).lt('inicio', ate),
     supabase.from('agendamentos').select('id, criado_em').gte('inicio', de).lt('inicio', ate),

@@ -13,6 +13,7 @@ import {
 } from './ajudantes';
 import {formatarDataLonga} from '../../app/features/agendamento/lib/agenda';
 import {codigoTotp} from './totp';
+import {hojeSP, semanaDe, somarDias} from '../../app/features/painel/lib/semana';
 
 const DIA = 24 * 60 * 60 * 1000;
 
@@ -417,4 +418,143 @@ test('falha por endereço repetido com categoria nova: ao corrigir o nome, salva
   await page.getByRole('button', {name: 'Salvar serviço'}).click();
   await expect(page.getByRole('listitem').filter({hasText: `${nome} dois`})).toBeVisible();
   expect(await consultar('select 1 from public.categorias_servico where nome = $1', [categoria])).toHaveLength(1);
+});
+
+// Horários: o seed enche os próximos 35 dias; dentro deles só se mexe em segunda (sem faixa no seed).
+const segundaDaqui = (semanas: number) => somarDias(semanaDe(hojeSP()).inicio, 7 * semanas + 1);
+
+// `de` e `ate` são deslocamentos a partir da segunda; (0, 0) é só ela.
+const limparSemana = (segunda: string, de = -1, ate = 5) =>
+  consultar('delete from public.faixas_atendimento where data between $1::date + $2::int and $1::date + $3::int', [segunda, de, ate]);
+
+const faixaNoBanco = (data: string, ini: string, fim: string) =>
+  consultar('insert into public.faixas_atendimento (data, hora_inicio, hora_fim) values ($1, $2, $3)', [data, ini, fim]);
+
+const faixasDa = async (segunda: string) =>
+  (
+    await consultar<{f: string}>(
+      `select to_char(data, 'YYYY-MM-DD') || ' ' || to_char(hora_inicio, 'HH24:MI') || '-' || to_char(hora_fim, 'HH24:MI') as f
+       from public.faixas_atendimento where data between $1::date - 1 and $1::date + 5 order by data, hora_inicio`,
+      [segunda],
+    )
+  ).map((l) => l.f);
+
+const doDia = (page: Page, data: string) => page.getByRole('region', {name: formatarDataLonga(data)});
+
+async function abrirHorarios(page: Page, semanas: number) {
+  await entrarNoPainel(page, await criarAdminApi());
+  await page.getByRole('link', {name: 'Horários', exact: true}).click();
+  await expect(page.getByRole('heading', {name: 'Horários da semana'})).toBeVisible();
+  for (let i = 0; i < semanas; i++) await page.getByRole('button', {name: 'Semana seguinte', exact: true}).click();
+}
+
+async function adicionar(page: Page, data: string, ini: string, fim: string) {
+  await doDia(page, data).getByRole('button', {name: /Adicionar faixa/}).click();
+  await page.getByLabel('Início').fill(ini);
+  await page.getByLabel('Fim').fill(fim);
+  await page.getByRole('button', {name: 'Salvar faixa'}).click();
+}
+
+test('faixa nova vira horário no site; sobreposição é recusada; semana passada é só leitura', async ({page}) => {
+  const dia = segundaDaqui(3); // dentro dos 30 dias, num dia sem faixa no seed
+  await limparSemana(dia, 0, 0);
+  try {
+    await abrirHorarios(page, 3);
+    await page.getByRole('button', {name: 'Adicionar faixa em ' + formatarDataLonga(dia)}).click();
+    await page.getByLabel('Início').fill('12:00');
+    await page.getByLabel('Fim').fill('09:00');
+    await page.getByRole('button', {name: 'Salvar faixa'}).click();
+    await expect(page.getByText('A hora de fim precisa ser depois da de início.')).toBeVisible();
+    await page.getByLabel('Início').fill('09:00');
+    await page.getByLabel('Fim').fill('12:00');
+    await esperarAnimacoes(page);
+    expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
+    await page.getByRole('button', {name: 'Salvar faixa'}).click();
+    await expect(doDia(page, dia)).toContainText('09:00–12:00');
+    expect((await livres('gel')).filter((h) => h.data === dia).map((h) => h.hora)).toContain('09:00');
+
+    await adicionar(page, dia, '11:00', '13:00');
+    await expect(page.getByRole('alert')).toContainText('Essa faixa se sobrepõe a outra do mesmo dia.');
+    expect((await faixasDa(dia)).filter((f) => f.startsWith(dia))).toEqual([`${dia} 09:00-12:00`]);
+
+    await page.goto(`/agendar?servico=gel&data=${dia}`);
+    await expect(page.getByRole('group', {name: /Horários livres em/}).getByRole('button', {name: '09:00'})).toBeVisible();
+
+    await page.goto('/painel/horarios');
+    await page.getByRole('button', {name: 'Semana anterior', exact: true}).click();
+    await expect(page.getByText('Semana que já passou: só para consulta.')).toBeVisible();
+    await expect(page.getByRole('button', {name: /Adicionar faixa|Copiar a semana/})).toHaveCount(0);
+  } finally {
+    await limparSemana(dia, 0, 0);
+  }
+});
+
+test('copiar a semana anterior numa semana vazia cria as faixas e avisa do que o site ainda não mostra', async ({page}) => {
+  const origem = segundaDaqui(7);
+  const destino = segundaDaqui(8);
+  await limparSemana(origem);
+  await limparSemana(destino);
+  try {
+    await faixaNoBanco(origem, '09:00', '12:00');
+    await faixaNoBanco(somarDias(origem, 2), '13:00', '18:00');
+    await abrirHorarios(page, 8);
+    await expect(doDia(page, destino)).toContainText('Sem horários neste dia.');
+    await page.getByRole('button', {name: 'Copiar a semana anterior'}).click();
+    await expect(doDia(page, destino)).toContainText('09:00–12:00');
+    await expect(doDia(page, destino)).toContainText('o site ainda não mostra');
+    expect(await faixasDa(destino)).toEqual([`${destino} 09:00-12:00`, `${somarDias(destino, 2)} 13:00-18:00`]);
+  } finally {
+    await limparSemana(origem);
+    await limparSemana(destino);
+  }
+});
+
+test('mexer em faixa com reserva pede confirmação citando a cliente e não mexe na reserva', async ({page}) => {
+  const origem = segundaDaqui(10);
+  const destino = segundaDaqui(11);
+  const nome = nomeUnico();
+  await limparSemana(origem);
+  await limparSemana(destino);
+  await criarContaApi(nome);
+  const [{id}] = await consultar<{id: string}>(
+    `insert into public.agendamentos (cliente_id, servico_id, inicio, duracao_min, intervalo_min, origem, preco_centavos, prazo_cancelamento_horas)
+     select c.id, (select id from public.servicos where slug = 'gel'), ($2::date + time '15:00') at time zone 'America/Sao_Paulo', 60, 0, 'manual', 10000, 24
+     from public.clientes c where c.nome = $1 returning id`,
+    [nome, destino],
+  );
+  try {
+    await faixaNoBanco(origem, '09:00', '12:00');
+    await faixaNoBanco(destino, '14:00', '18:00');
+    await abrirHorarios(page, 11);
+    const confirmacao = page.getByRole('group', {name: 'Confirmação'});
+
+    await doDia(page, destino).getByRole('button', {name: /Remover faixa/}).click();
+    await expect(confirmacao).toContainText(nome);
+    await expect(confirmacao).toBeFocused();
+    await confirmacao.getByRole('button', {name: 'Voltar'}).click();
+
+    await doDia(page, destino).getByRole('button', {name: /Editar faixa/}).click();
+    await page.getByLabel('Fim').fill('15:30');
+    await page.getByRole('button', {name: 'Salvar faixa'}).click();
+    await expect(confirmacao).toContainText(nome);
+    await confirmacao.getByRole('button', {name: 'Voltar'}).click();
+    expect(await faixasDa(destino)).toEqual([`${destino} 14:00-18:00`]);
+    await page.getByRole('button', {name: 'Cancelar', exact: true}).click();
+
+    await page.getByRole('button', {name: 'Copiar a semana anterior'}).click();
+    await expect(confirmacao).toContainText(nome);
+    await esperarAnimacoes(page);
+    expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
+    await confirmacao.getByRole('button', {name: 'Confirmar'}).click();
+    await expect(doDia(page, destino)).toContainText('09:00–12:00');
+    expect(await faixasDa(destino)).toEqual([`${destino} 09:00-12:00`]);
+    expect(await consultar('select status from public.agendamentos where id = $1', [id])).toEqual([{status: 'confirmado'}]);
+
+    await doDia(page, destino).getByRole('button', {name: /Remover faixa/}).click(); // sem reserva dentro: remove direto
+    await expect(doDia(page, destino)).toContainText('Sem horários neste dia.');
+  } finally {
+    await consultar('delete from public.agendamentos where id = $1', [id]);
+    await limparSemana(origem);
+    await limparSemana(destino);
+  }
 });

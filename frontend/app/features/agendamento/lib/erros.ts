@@ -1,6 +1,7 @@
 const REDE = 'Sem conexão com o servidor. Verifique a internet e tente de novo.';
 const LIMITE = 'Muitas tentativas. Espere um pouco e tente de novo.';
 const CODIGO = 'Código inválido ou vencido. Tente de novo.';
+const FAIXA_PASSADA = 'Só dá para mexer em faixas de hoje em diante.';
 
 const MENSAGENS: Record<string, string> = {
   invalid_credentials: 'E-mail ou senha incorretos.',
@@ -29,6 +30,7 @@ const MENSAGENS: Record<string, string> = {
   CLIENTE_AMBIGUO: 'Escolha a cliente cadastrada ou preencha os dados de uma nova, não os dois.',
   CLIENTE_NAO_ENCONTRADO: 'Não encontramos essa cliente. Busque de novo.',
   PRECO_INVALIDO: 'Informe um valor entre R$ 0 e R$ 100.000.',
+  FAIXA_PASSADA,
   EXCLUSAO_FALHOU: 'Não foi possível excluir sua conta agora. Tente de novo em instantes.',
 };
 
@@ -67,6 +69,11 @@ export function traduzirErro(e: unknown): {codigo: string; mensagem: string} {
     return {codigo: canonico, mensagem: MENSAGENS[canonico]!};
   }
   if (b.status === 429) return {codigo: 'over_request_rate_limit', mensagem: LIMITE};
+  // Escrita direta em faixas_atendimento: o banco só manda o nome da constraint ou da tabela.
+  if (b.code === '23P01' && /faixas_/.test(msg)) return {codigo: '23P01', mensagem: 'Essa faixa se sobrepõe a outra do mesmo dia.'};
+  if (b.code === '42501' && /faixas_atendimento/.test(msg)) return {codigo: '42501', mensagem: FAIXA_PASSADA};
+  if (b.code === '23514' && /faixas_atendimento/.test(msg))
+    return {codigo: '23514', mensagem: 'Confira a hora de início e de fim da faixa.'};
   // Só o P0001 (regra do banco) traz texto feito para a cliente; nos outros, `details` é texto interno.
   // Violação de unicidade do slug (23505) ou de check de campo (23514): o banco não manda texto próprio.
   if (b.code === '23505' && /slug/.test(`${msg} ${b.details}`))
