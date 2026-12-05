@@ -533,7 +533,7 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 - Painel: não há tela para juntar uma ficha manual a uma conta (`admin_vincular_cliente` existe só no banco).
 - Redefinição de senha: não há registro de auditoria completo (quem e quando). A função só escreve uma linha de log com o id da ficha. Avaliar (LGPD, arts. 37 e 46).
 - Redefinição de senha: a cliente tem onde trocar a provisória ("Meus dados"), mas o site não a obriga.
-- Motivo de cancelamento: o texto livre vai para o histórico (`historico_status`), pode conter nome ou celular e continua lá depois da anonimização.
+- Motivo de cancelamento: o texto livre vai para o histórico (`historico_status`) e pode conter nome ou celular. Ele é apagado quando a ficha é anonimizada (migração `20261205000200_`), mas um motivo escrito depois disso, ao cancelar uma reserva antiga de ficha já anonimizada, ainda fica.
 - Painel: a CSP permite `'unsafe-inline'` em script e a sessão da Rachel fica no `localStorage`. Um script injetado leria o token. Ver o item de CSP com hashes acima.
 - Roteiro de go-live em [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md): falta aplicar as migrações do painel, publicar as funções, ativar o TOTP e conferir no projeto hospedado o limite de tentativas do TOTP e o fim das sessões na redefinição.
 - Troca de e-mail da cliente (RF-16): não entregue. Sem confirmação por e-mail, deixar a cliente mudá-lo piora o risco de e-mail não verificado.

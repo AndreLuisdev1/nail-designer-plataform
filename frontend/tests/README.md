@@ -12,7 +12,7 @@ Dentro de `frontend/`:
 npm test
 ```
 
-São 243 testes de unidade em 22 arquivos, todos em `vitest`:
+São 249 testes de unidade em 23 arquivos, todos em `vitest`:
 
 | Arquivo | Testes |
 |---|---|
@@ -25,7 +25,7 @@ São 243 testes de unidade em 22 arquivos, todos em `vitest`:
 | `app/features/conta/lib/agendamentos.test.ts` | 19 |
 | `app/features/painel/lib/agenda.test.ts` | 3 |
 | `app/features/painel/lib/faixas.test.ts` | 9 |
-| `app/features/painel/lib/marcar.test.ts` | 11 |
+| `app/features/painel/lib/marcar.test.ts` | 15 |
 | `app/features/painel/lib/reais.test.ts` | 21 |
 | `app/features/painel/lib/semana.test.ts` | 12 |
 | `app/features/painel/lib/servicos.test.ts` | 5 |
@@ -37,13 +37,15 @@ São 243 testes de unidade em 22 arquivos, todos em `vitest`:
 | `tests/e2e/totp.test.ts` | 4 |
 | `tests/excluir-conta.test.ts` | 12 |
 | `tests/movimento.test.ts` | 4 |
-| `tests/redefinir-senha.test.ts` | 22 |
+| `tests/redefinir-senha.test.ts` | 21 |
+| `tests/sessao-painel.test.ts` | 3 |
 
 ## Painel e funções novas
 
-- `painel/lib`: agrupar a agenda pelo dia de São Paulo e marcar o que é novo; copiar faixas entre semanas, semanas vazias, horizonte e reservas fora de faixa; busca de cliente e hora válida; reais para centavos; semana de domingo a sábado; endereço curto do serviço; validade de 7 dias da sessão.
+- `painel/lib`: agrupar a agenda pelo dia de São Paulo e marcar o que é novo; copiar faixas entre semanas, semanas vazias, horizonte e reservas fora de faixa; busca de cliente (nome, celular e número colado com 55) e hora válida; reais para centavos; semana de domingo a sábado; endereço curto do serviço; validade de 7 dias da sessão.
 - `totp.test.ts`: o gerador de código dos e2e bate com os vetores da RFC 6238.
 - `redefinir-senha.test.ts`: o handler da função com dependências falsas.
+- `sessao-painel.test.ts`: o que vai para o aparelho ao concluir a entrada no painel e o que é apagado antes de uma entrada nova.
 
 ## agenda.test.ts (3 testes)
 
@@ -172,7 +174,7 @@ O `edge-runtime` fica ligado de propósito: ele serve as Edge Functions `excluir
 
 No CI, o job `verificar` (`.github/workflows/ci.yml`) sobe o mesmo banco com `db:start`, `db:reset` e `db:env`, roda `npm run db:cadastro` e chama as duas funções uma vez com `curl` para aquecê-las (a primeira chamada baixa o `supabase-js` e atrasaria o primeiro e2e de exclusão), e só então roda `npm run test:e2e`.
 
-Os 6 arquivos `*.spec.ts` somam 112 testes, que o Playwright roda em celular e desktop: 224 execuções, 2 delas puladas (o menu só existe no celular, e o resumo lateral só no desktop). Os testes de `agendar.spec.ts` criam agendamentos de verdade e ocupam horários: o primeiro horário livre é lido na hora, e a suíte inteira roda duas vezes seguidas (cada rodada ocupa umas 30 h da agenda de exemplo). Se os horários acabarem, rode `npm run db:reset` antes dos e2e. Cada rodada também cria dezenas de contas; o limite local de cadastros é de 200 a cada 5 minutos por IP.
+Os 6 arquivos `*.spec.ts` somam 115 testes, que o Playwright roda em celular e desktop: 230 execuções, 2 delas puladas (o menu só existe no celular, e o resumo lateral só no desktop). Os testes de `agendar.spec.ts` criam agendamentos de verdade e ocupam horários: o primeiro horário livre é lido na hora, e a suíte inteira roda duas vezes seguidas (cada rodada ocupa umas 30 h da agenda de exemplo). Se os horários acabarem, rode `npm run db:reset` antes dos e2e. Cada rodada também cria dezenas de contas; o limite local de cadastros é de 200 a cada 5 minutos por IP.
 
 | Arquivo | Testes |
 |---|---|
@@ -181,14 +183,14 @@ Os 6 arquivos `*.spec.ts` somam 112 testes, que o Playwright roda em celular e d
 | `conta.spec.ts` | 11 |
 | `area.spec.ts` | 24 |
 | `leitura.spec.ts` | 10 |
-| `painel.spec.ts` | 33 |
+| `painel.spec.ts` | 36 |
 
-## painel.spec.ts (33 testes)
+## painel.spec.ts (36 testes)
 
 Contra o banco e as funções locais. A conta de administradora é criada pelo próprio teste, e o código TOTP é calculado em `tests/e2e/totp.ts`.
 
 - Entrada (6): ativação do TOTP, código errado, sessão de 8 dias, cliente comum barrada, nada guardado antes do código, "Sair".
-- Agenda (6) e marcar horário (4): situação, motivo do cancelamento, selo "Nova", cliente nova ou existente, preço, horário ocupado.
+- Agenda (7) e marcar horário (6): situação e falha ao mudá-la, motivo do cancelamento, selo "Nova" (inclusive depois de recarregar), troca de semana, cliente nova ou existente, preço, horário ocupado, falta só do dia e releitura dos serviços.
 - Serviços (5) e horários (3): efeito no site, validação, faixa sobreposta, semana passada, cópia e aviso de reserva.
 - Clientes (9): busca, edição, anonimização, redefinição de senha (inclusive recusa para administradora) e limite de 1000 linhas.
 
@@ -342,9 +344,9 @@ Como restaurar uma cópia de verdade: [docs/ops/backup.md](../../docs/ops/backup
 
 ## Banco (pgTAP)
 
-Testes do banco Supabase local: 9 arquivos pgTAP em `supabase/tests/` (621 testes) e um script de concorrência. Precisam do Docker Desktop e do banco no ar (`npm run db:start`). Rode dentro de `frontend/`:
+Testes do banco Supabase local: 10 arquivos pgTAP em `supabase/tests/` (628 testes) e um script de concorrência. Precisam do Docker Desktop e do banco no ar (`npm run db:start`). Rode dentro de `frontend/`:
 
-- `npm run db:test`: recria o banco, aplica as migrações e roda os 9 arquivos duas vezes, com o fuso do banco em UTC e em `Pacific/Kiritimati`. Para rodar só um arquivo: `npm run db:test -- ../supabase/tests/<arquivo>.sql`.
+- `npm run db:test`: recria o banco, aplica as migrações e roda os 10 arquivos duas vezes, com o fuso do banco em UTC e em `Pacific/Kiritimati`. Para rodar só um arquivo: `npm run db:test -- ../supabase/tests/<arquivo>.sql`.
 - `npm run db:concorrencia`: a corrida entre sessões (seção no fim).
 - `npm run db:reset`: recria o banco com os dados de exemplo de `supabase/seed.sql` (6 serviços, 3 categorias, faixas para os próximos 35 dias), para desenvolver o site. `npm run db:reset:vazio`: recria sem o seed.
 
@@ -439,7 +441,7 @@ Cobre `admin_criar_agendamento`, `admin_alterar_status`, `admin_atualizar_client
 - Fichas: `admin_atualizar_cliente_manual` limpa campos com `NULL`, recusa ficha com conta (`FICHA_COM_CONTA`), inexistente ou anonimizada e dados inválidos sem mexer na ficha. `admin_vincular_cliente` move os 2 agendamentos para a conta e a ficha manual some, sem tocar no histórico nem em outra ficha; manual com manual, conta com conta, ordem trocada, a mesma ficha e destino anonimizado dão `FICHA_INVALIDA`, id inexistente ou nulo dá `CLIENTE_NAO_ENCONTRADO`, e nada é movido nas recusas.
 - Privilégios: as 4 funções de `private` e os 4 envelopes só para `authenticated`; o validador interno `validar_ficha_manual` não é executável por ninguém; funções de `private` `SECURITY DEFINER` e envelopes `SECURITY INVOKER`, todos com `search_path` vazio.
 
-Somando: 2 + 9 + 50 + 40 + 36 + 90 + 194 + 192 + 8 = 621 testes em 9 arquivos (`000` a `080`), todos nos dois fusos.
+Somando: 2 + 9 + 50 + 40 + 36 + 90 + 194 + 192 + 8 + 7 = 628 testes em 10 arquivos (`000` a `090`), todos nos dois fusos.
 
 ### Concorrência (`supabase/tests/concorrencia/concorrencia.mjs`)
 
@@ -458,3 +460,7 @@ Para ver o teste falhar: apague a constraint (`alter table public.agendamentos d
 ### 080_redefinir_senha.sql (8 testes)
 
 `conta_da_ficha_para_redefinir`: só o service_role executa; devolve a conta de uma cliente e nada para administradora, ficha sem conta, inexistente ou anonimizada.
+
+### 090_historico_sem_motivo.sql (7 testes)
+
+Anonimizada a ficha (por `anonimizar_conta`, pela conta apagada no Auth ou pela ficha manual apagada a pedido), os motivos escritos à mão somem do histórico e os fixos do sistema ficam; as linhas continuam, outras fichas não são tocadas e a função do gatilho não é chamável.

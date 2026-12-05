@@ -56,7 +56,7 @@ npx supabase --workdir .. link --project-ref <REF>
 
 O `login` abre o navegador para você autorizar. O `link` termina com uma mensagem de que ligou o projeto; ele pode pedir a senha do banco (passo 2).
 
-Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas do banco; estão em `supabase/migrations/`. São 17 arquivos: 11 do núcleo (do `20261201000100_` ao `20261201001000_`) e 6 do painel:
+Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas do banco; estão em `supabase/migrations/`. São 18 arquivos: 11 do núcleo (do `20261201000100_` ao `20261201001000_`) e 7 do painel:
 
 - `20261202000100_faixas_atendimento.sql`
 - `20261202000200_servico_mostrar_duracao.sql`
@@ -64,8 +64,9 @@ Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas 
 - `20261202000400_e_admin_cadastrada.sql`
 - `20261202000500_admin_substituir_faixas.sql`
 - `20261205000100_redefinir_senha_sem_admin.sql`
+- `20261205000200_historico_sem_motivo_na_anonimizacao.sql`
 
-Se o núcleo já está no projeto real, a CLI deve listar só os 6 do painel. Aplique-os antes de publicar a função `redefinir-senha` (passo 6), que depende da última, e antes do PR final para a `main` (passo 13), porque o site novo lê as tabelas novas.
+Se o núcleo já está no projeto real, a CLI deve listar só os 7 do painel. Aplique-os antes de publicar a função `redefinir-senha` (passo 6), que depende da `20261205000100_`, e antes do PR final para a `main` (passo 13), porque o site novo lê as tabelas novas.
 
 A migração `20261202000100_` apaga a tabela `expediente`. A spec diz que ela está vazia no projeto real. Confira antes, no "SQL Editor" do painel (menu da esquerda, "New query"):
 
@@ -73,7 +74,7 @@ A migração `20261202000100_` apaga a tabela `expediente`. A spec diz que ela e
 select count(*) from public.expediente;
 ```
 
-O esperado é `0` (ou o erro de que a tabela não existe, se as migrações do painel já foram aplicadas). Se vier outro número, pare e pergunte.
+O esperado é `0` (ou o erro de que a tabela não existe, se as migrações do painel já foram aplicadas). Se vier outro número, pare e pergunte: a própria migração também se recusa a apagar a tabela com linhas e interrompe o `db push`.
 
 Primeiro só veja o que seria aplicado:
 

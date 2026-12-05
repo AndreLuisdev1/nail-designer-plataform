@@ -8,7 +8,9 @@ import {centavosDeReais, reaisDeCentavos} from './lib/reais';
 import {hojeSP} from './lib/semana';
 
 const supabase = useSupabasePainel();
-const {servicos} = useServicos();
+const {servicos, erro: falhaServicos, carregar: carregarServicos} = useServicos();
+// useServicos só carrega uma vez por visita ao site: aqui o preço precisa ser o de agora.
+onMounted(carregarServicos);
 
 const servicoId = ref('');
 const data = ref<string | null>(null);
@@ -29,7 +31,7 @@ const horasDoDia = computed(() => (data.value ? (agruparPorDia(horarios.value ??
 const resultados = computed(() => buscarClientes(clientes.value ?? [], busca.value).slice(0, 8));
 
 // O valor do serviço vem pré-preenchido; a Rachel pode combinar outro.
-watch(servicoId, () => {
+watch([servicoId, () => servico.value?.preco], () => {
   if (servico.value) preco.value = reaisDeCentavos(servico.value.preco);
 });
 
@@ -59,13 +61,13 @@ function validar() {
   const e: Record<string, string> = {};
   if (!servico.value) e.servico = 'Escolha o serviço.';
   if (!data.value) e.dia = 'Escolha o dia.';
-  if (!horaValida(hora.value)) e.hora = 'Digite a hora no formato HH:MM, por exemplo 14:30.';
+  if (!horaValida(hora.value)) e.hora = 'Informe a hora, por exemplo 14:30.';
   if (centavosDeReais(preco.value) === null) e.preco = 'Informe o valor em reais, por exemplo 180,50.';
   if (modo.value === 'existente') {
     if (!escolhida.value) e.cliente = 'Busque e escolha a cliente.';
   } else {
     if (nova.nome.trim().length < 2) e.nome = 'Digite o nome, com pelo menos 2 letras.';
-    if (!/^[1-9]\d{9,10}$/.test(nova.celular.replace(/\D/g, ''))) e.celular = 'Digite o celular com DDD, por exemplo 11 91234-5678.';
+    if (!/^(55)?[1-9]\d{9,10}$/.test(nova.celular.replace(/\D/g, ''))) e.celular = 'Digite o celular com DDD, por exemplo 11 91234-5678.';
   }
   erros.value = e;
   return Object.keys(e).length === 0;
@@ -76,7 +78,12 @@ async function marcar() {
   erro.value = '';
   if (!validar()) {
     await nextTick();
-    document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    // o calendário não tem aria-invalid: faltando o dia (e não o serviço, que vem antes), o foco vai para o bloco dele
+    const {servico: semServico, dia: semDia} = erros.value;
+    (semDia && !semServico
+      ? document.getElementById('marcar-dia')
+      : document.querySelector<HTMLElement>('[aria-invalid="true"]')
+    )?.focus();
     return;
   }
   enviando.value = true;
@@ -93,6 +100,8 @@ async function marcar() {
   if (error) {
     const e = traduzirErro(error);
     erro.value = e.codigo === 'HORARIO_INDISPONIVEL' ? 'Esse horário acabou de ser reservado. Escolha outro.' : e.mensagem;
+    await nextTick();
+    document.getElementById('marcar-erro')?.focus();
     return;
   }
   await navigateTo({path: '/painel', query: {dia: data.value}});
@@ -104,9 +113,16 @@ async function marcar() {
     <h1>Marcar horário</h1>
     <p class="text-muted-foreground">Para quem marcou pelo WhatsApp. A reserva pode ser em qualquer horário, até fora das faixas.</p>
 
-    <Alert v-if="erro" variant="warning" role="alert">
-      <AlertDescription>{{ erro }}</AlertDescription>
-    </Alert>
+    <div v-if="erro" id="marcar-erro" tabindex="-1">
+      <Alert variant="warning" role="alert">
+        <AlertDescription>{{ erro }}</AlertDescription>
+      </Alert>
+    </div>
+
+    <div v-if="falhaServicos" class="flex flex-col items-start gap-2">
+      <p role="alert">Não foi possível carregar os serviços.</p>
+      <Button variant="secondary" @click="carregarServicos">Tentar de novo</Button>
+    </div>
 
     <form novalidate class="flex flex-col gap-5" @submit.prevent="marcar">
       <Field>
@@ -118,7 +134,7 @@ async function marcar() {
         <FieldError v-if="erros.servico">{{ erros.servico }}</FieldError>
       </Field>
 
-      <div class="flex flex-col gap-2">
+      <div id="marcar-dia" role="group" aria-label="Dia" tabindex="-1" class="flex flex-col gap-2">
         <span class="font-medium">Dia</span>
         <Calendar
           v-model="dia"
@@ -137,7 +153,7 @@ async function marcar() {
         </div>
         <Field>
           <FieldLabel for="marcar-hora">Hora (HH:MM)</FieldLabel>
-          <Input id="marcar-hora" v-model="hora" inputmode="numeric" placeholder="14:30" maxlength="5" :aria-invalid="!!erros.hora" />
+          <Input id="marcar-hora" v-model="hora" type="time" :aria-invalid="!!erros.hora" />
           <FieldError v-if="erros.hora">{{ erros.hora }}</FieldError>
         </Field>
       </div>
@@ -150,7 +166,7 @@ async function marcar() {
         </div>
 
         <template v-if="modo === 'existente'">
-          <p v-if="escolhida" class="wrap-anywhere">Cliente escolhida: <strong>{{ escolhida.nome }}</strong> · {{ escolhida.celular }}</p>
+          <p v-if="escolhida" class="wrap-anywhere">Cliente escolhida: <strong>{{ escolhida.nome ?? 'Sem nome' }}</strong><template v-if="escolhida.celular"> · {{ escolhida.celular }}</template></p>
           <Field>
             <FieldLabel for="marcar-busca">Buscar por nome ou celular</FieldLabel>
             <Input id="marcar-busca" v-model="busca" autocomplete="off" :aria-invalid="!!erros.cliente" />
@@ -158,7 +174,7 @@ async function marcar() {
           </Field>
           <ul v-if="resultados.length" class="flex flex-col gap-2">
             <li v-for="c in resultados" :key="c.cliente_id">
-              <Button type="button" variant="secondary" class="wrap-anywhere" @click="escolhida = c">{{ c.nome }} · {{ c.celular }}</Button>
+              <Button type="button" variant="secondary" class="wrap-anywhere" @click="escolhida = c">{{ c.nome ?? 'Sem nome' }}<template v-if="c.celular"> · {{ c.celular }}</template></Button>
             </li>
           </ul>
           <p v-else-if="busca.trim() && clientes" class="text-muted-foreground">Ninguém encontrado. Use “Cliente nova”.</p>
@@ -167,7 +183,7 @@ async function marcar() {
         <template v-else>
           <Field>
             <FieldLabel for="marcar-nome">Nome</FieldLabel>
-            <Input id="marcar-nome" v-model="nova.nome" autocomplete="off" :aria-invalid="!!erros.nome" />
+            <Input id="marcar-nome" v-model="nova.nome" maxlength="80" autocomplete="off" :aria-invalid="!!erros.nome" />
             <FieldError v-if="erros.nome">{{ erros.nome }}</FieldError>
           </Field>
           <Field>
@@ -177,7 +193,7 @@ async function marcar() {
           </Field>
           <Field>
             <FieldLabel for="marcar-email">E-mail (opcional)</FieldLabel>
-            <Input id="marcar-email" v-model="nova.email" type="email" inputmode="email" autocomplete="off" />
+            <Input id="marcar-email" v-model="nova.email" type="email" inputmode="email" maxlength="254" autocomplete="off" />
           </Field>
         </template>
       </fieldset>

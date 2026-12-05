@@ -10,7 +10,6 @@ function montar(sobre: Partial<Parameters<typeof criarHandler>[0]> = {}) {
     autenticarAdmin: vi.fn(async (token: string) => token === 'admin'),
     contaDaFicha: vi.fn(async (_id: string): Promise<string | null> => 'u-1'),
     trocarSenha: vi.fn(async (_id: string, _senha: string) => undefined),
-    encerrarSessoes: vi.fn(async (_id: string) => undefined),
     gerarSenha: vi.fn(() => SENHA),
     ...sobre,
   };
@@ -27,7 +26,6 @@ const pedir = (metodo = 'POST', autorizacao: string | undefined = 'Bearer admin'
 const semEfeito = (deps: ReturnType<typeof montar>['deps']) => {
   expect(deps.contaDaFicha).not.toHaveBeenCalled();
   expect(deps.trocarSenha).not.toHaveBeenCalled();
-  expect(deps.encerrarSessoes).not.toHaveBeenCalled();
   expect(deps.gerarSenha).not.toHaveBeenCalled();
 };
 
@@ -103,7 +101,6 @@ describe('redefinir-senha', () => {
     expect(r.status).toBe(404);
     expect(await r.json()).toEqual({ok: false});
     expect(deps.trocarSenha).not.toHaveBeenCalled();
-    expect(deps.encerrarSessoes).not.toHaveBeenCalled();
   });
 
   it('sucesso: 200 com a senha, sem cache, trocando só a conta da ficha e registrando só o id da ficha', async () => {
@@ -115,25 +112,15 @@ describe('redefinir-senha', () => {
     expect(r.headers.get('Access-Control-Allow-Origin')).toBe('*');
     expect(deps.contaDaFicha).toHaveBeenCalledExactlyOnceWith(FICHA);
     expect(deps.trocarSenha).toHaveBeenCalledExactlyOnceWith('u-1', SENHA);
-    expect(deps.encerrarSessoes).toHaveBeenCalledExactlyOnceWith('u-1');
     expect(saidas).toEqual([['redefinir-senha: senha redefinida', FICHA]]);
   });
 
   it.each(['contaDaFicha', 'trocarSenha'] as const)('falha em %s: 500 sem senha, só o marcador fixo no log', async (dep) => {
-    const {deps, tratar} = montar({[dep]: vi.fn(async () => Promise.reject(new Error(`u-1 a@b.com ${SENHA}`)))});
+    const {tratar} = montar({[dep]: vi.fn(async () => Promise.reject(new Error(`u-1 a@b.com ${SENHA}`)))});
     const r = await tratar(pedir());
     expect(r.status).toBe(500);
     expect(await r.json()).toEqual({ok: false});
-    expect(deps.encerrarSessoes).not.toHaveBeenCalled();
     expect(saidas).toEqual([['redefinir-senha: falha ao trocar a senha']]);
-  });
-
-  it('falha em encerrarSessoes não muda o 200 e registra só o marcador fixo', async () => {
-    const {tratar} = montar({encerrarSessoes: vi.fn(async () => Promise.reject(new Error('u-1 a@b.com')))});
-    const r = await tratar(pedir());
-    expect(r.status).toBe(200);
-    expect(await r.json()).toEqual({ok: true, senha: SENHA});
-    expect(saidas).toEqual([['redefinir-senha: senha redefinida', FICHA], ['redefinir-senha: falha ao encerrar sessoes']]);
   });
 
   it('gerarSenha: 16 caracteres de [A-Za-z0-9], sem repetir', () => {

@@ -23,13 +23,12 @@ Deno.serve(
       if (error) throw error;
       return data ?? null;
     },
+    // A API admin não encerra sessões por usuário (admin.signOut exige o token dele). Não precisa: o Auth já as
+    // encerra quando o admin troca a senha (conferido no e2e). O token de acesso já emitido vale até expirar (1 h).
     async trocarSenha(userId, senha) {
       const {error} = await admin.auth.admin.updateUserById(userId, {password: senha});
       if (error) throw error;
     },
-    // A API admin não encerra sessões por usuário (admin.signOut exige o token dele). Não precisa: o Auth já as
-    // encerra quando o admin troca a senha (conferido no e2e). O token de acesso já emitido vale até expirar (1 h).
-    async encerrarSessoes() {},
     gerarSenha,
   }),
 );

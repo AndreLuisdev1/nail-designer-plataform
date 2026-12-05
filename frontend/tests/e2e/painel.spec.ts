@@ -23,6 +23,8 @@ const DIA = 24 * 60 * 60 * 1000;
 
 const naCasca = (page: Page) => expect(page.getByRole('navigation', {name: 'Painel'})).toBeVisible();
 const guardado = (page: Page) => page.evaluate(() => Object.keys(localStorage).sort());
+/** A visita só é gravada quando a agenda termina de carregar. */
+const visitaGravada = (page: Page) => expect.poll(() => guardado(page)).toContain('painel-ultima-visita');
 
 async function entrarComFator(page: Page) {
   const admin = await criarAdminApi();
@@ -41,11 +43,11 @@ test('administradora sem fator ativa o código na tela e entra; recarregar não 
   await digitar(page, segredo, 'Ativar e entrar');
   await naCasca(page);
   await expect(page.getByRole('heading', {name: 'Agenda'})).toBeVisible();
+  await visitaGravada(page);
 
   await page.reload();
   await naCasca(page);
   await expect(page.getByRole('heading', {name: 'Entrar no painel'})).toHaveCount(0);
-  // a visita à agenda foi gravada ao recarregar (pagehide)
   expect(await guardado(page)).toEqual(['painel-entrou-em', 'painel-sessao', 'painel-ultima-visita']);
 });
 
@@ -64,10 +66,11 @@ test('código errado mostra a mensagem e deixa tentar de novo', async ({page}) =
 
 test('sessão com 8 dias no aparelho pede a senha de novo e apaga o que guardou', async ({page}) => {
   await entrarComFator(page);
+  await visitaGravada(page);
   await page.evaluate((t) => localStorage.setItem('painel-entrou-em', String(t)), Date.now() - 8 * DIA);
   await page.reload();
   await expect(page.getByRole('heading', {name: 'Entrar no painel'})).toBeVisible();
-  expect(await guardado(page)).toEqual(['painel-ultima-visita']); // gravada ao recarregar; é só um instante
+  expect(await guardado(page)).toEqual(['painel-ultima-visita']); // é só um instante
 });
 
 test('cliente comum vê o aviso já na senha, sem ser levada a ativar código', async ({page}) => {
@@ -93,6 +96,7 @@ test('senha sem o código não deixa nada no aparelho: recarregar no passo do c�
 
 test('Sair volta para a entrada e limpa o armazenamento', async ({page}) => {
   await entrarComFator(page);
+  await visitaGravada(page);
   await page.getByRole('button', {name: 'Sair'}).click();
   await expect(page.getByRole('heading', {name: 'Entrar no painel'})).toBeVisible();
   expect(await guardado(page)).toEqual(['painel-ultima-visita']); // a data da visita é a única sobra
@@ -179,35 +183,63 @@ test('cancelar pede confirmação, aceita motivo e o grava no histórico', async
   expect(h).toEqual([{motivo: 'Cliente desistiu'}]);
 });
 
-test('reserva nova desde a última visita ganha "Nova" e perde depois de sair da agenda e voltar', async ({page, context}) => {
-  const admin = await criarAdminApi();
-  await entrarNoPainel(page, admin);
+const visitaHaUmMinuto = async (page: Page) => {
+  await visitaGravada(page); // a carga da agenda já gravou: agora dá para recuar
   await page.evaluate(() => localStorage.setItem('painel-ultima-visita', new Date(Date.now() - 60_000).toISOString()));
-  const {nome} = await reservaDoSite();
-  // Aba nova: recarregar gravaria a visita (pagehide) antes de ler o valor antigo.
-  const aba = await context.newPage();
-  await aba.goto('/painel');
-  const item = await ate(aba, nome, 'seguinte');
-  await expect(item.getByText('Nova', {exact: true})).toBeVisible();
+};
 
-  await aba.evaluate(() => (window as unknown as {useNuxtApp: () => {$router: {push: (r: string) => void}}}).useNuxtApp().$router.push('/'));
-  await expect(aba.getByRole('heading', {name: 'Agenda'})).toHaveCount(0);
-  await aba.goBack();
-  const depois = await ate(aba, nome, 'seguinte');
+test('reserva nova desde a última visita ganha "Nova" e perde depois de sair da agenda e voltar', async ({page}) => {
+  await entrarNoPainel(page, await criarAdminApi());
+  await visitaHaUmMinuto(page);
+  const {nome} = await reservaDoSite();
+  await page.reload(); // recarregar não pode apagar o que ela ainda não viu
+  const item = await ate(page, nome, 'seguinte');
+  await expect(item.getByText('Nova', {exact: true})).toBeVisible();
+  await page.getByRole('button', {name: 'Dia', exact: true}).click();
+  await page.getByRole('button', {name: 'Semana', exact: true}).click();
+  await expect(page.getByRole('listitem').filter({hasText: nome}).getByText('Nova', {exact: true})).toBeVisible();
+
+  await page.getByRole('link', {name: 'Marcar', exact: true}).click();
+  await page.getByRole('link', {name: 'Agenda', exact: true}).click();
+  const depois = await ate(page, nome, 'seguinte');
   await expect(depois.getByText('Nova', {exact: true})).toHaveCount(0);
 });
 
-test('fechar a aba grava a visita: ao voltar, a reserva anterior não é mais "Nova"', async ({page, context}) => {
-  await entrarNoPainel(page, await criarAdminApi());
-  await page.evaluate(() => localStorage.setItem('painel-ultima-visita', new Date(Date.now() - 60_000).toISOString()));
+test('mudar de semana mostra o esqueleto, sem as reservas da semana anterior; o WhatsApp tem alvo grande', async ({page}) => {
   const {nome} = await reservaDoSite();
-  const aba = await context.newPage();
-  await aba.goto('/painel');
-  await expect((await ate(aba, nome, 'seguinte')).getByText('Nova', {exact: true})).toBeVisible();
-  await aba.close(); // pagehide, sem desmontar a tela como na navegação interna
-  const outra = await context.newPage();
-  await outra.goto('/painel');
-  await expect((await ate(outra, nome, 'seguinte')).getByText('Nova', {exact: true})).toHaveCount(0);
+  await entrarNoPainel(page, await criarAdminApi());
+  const item = await ate(page, nome, 'seguinte');
+  const zap = (await item.getByRole('link', {name: '12996579458'}).boundingBox())!;
+  expect(zap.height).toBeGreaterThanOrEqual(44);
+  let soltar!: () => void;
+  const preso = new Promise<void>((r) => (soltar = r));
+  await page.route('**/rest/v1/agenda_admin*', async (r) => {
+    await preso;
+    await r.continue();
+  });
+  const pedido = page.waitForRequest((r) => r.url().includes('/rest/v1/agenda_admin'));
+  await page.getByRole('button', {name: 'Semana seguinte'}).click();
+  expect(new URL((await pedido).url()).searchParams.get('select')).not.toMatch(/\*|email/);
+  await expect(page.getByText(nome)).toHaveCount(0);
+  soltar();
+});
+
+test('falha ao mudar a situação mostra o aviso com foco, mesmo depois de recarregar a agenda', async ({page}) => {
+  const {nome} = await reservaDoSite();
+  await entrarNoPainel(page, await criarAdminApi());
+  const item = await ate(page, nome, 'seguinte');
+  await page.route('**/rest/v1/rpc/admin_alterar_status', (r) =>
+    r.request().method() === 'OPTIONS'
+      ? r.continue()
+      : r.fulfill({status: 400, json: {code: 'P0001', message: 'TRANSICAO_INVALIDA'}, headers: {'access-control-allow-origin': '*'}}),
+  );
+  await item.getByRole('button', {name: 'Cancelar reserva'}).click();
+  const recarga = page.waitForResponse((r) => r.url().includes('/rest/v1/agenda_admin'));
+  await item.getByRole('button', {name: 'Confirmar cancelamento'}).click();
+  await recarga;
+  await expect(item.getByRole('button', {name: 'Confirmar cancelamento'})).toBeEnabled();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.locator('#agenda-erro')).toBeFocused();
 });
 
 test('"concluído" e "faltou" não aparecem para reserva que ainda não começou; cancelar sim', async ({page}) => {
@@ -295,6 +327,38 @@ test('preço alterado em reais é o que fica gravado; preço inválido mostra er
   expect((await reservaDe(nome))[0]).toMatchObject({preco_centavos: 15050});
 });
 
+test('marcar só sem o dia leva o foco ao dia; o campo de hora é de hora', async ({page}) => {
+  await abrirMarcar(page);
+  await expect(page.getByLabel('Hora (HH:MM)')).toHaveAttribute('type', 'time');
+  await page.getByLabel('Hora (HH:MM)').fill('04:00');
+  await page.getByRole('button', {name: 'Cliente nova'}).click();
+  await expect(page.getByLabel('Nome')).toHaveAttribute('maxlength', '80');
+  await expect(page.getByLabel('E-mail (opcional)')).toHaveAttribute('maxlength', '254');
+  await page.getByLabel('Nome').fill(nomeUnico());
+  await page.getByLabel('Celular').fill('+55 (12) 99657-9458');
+  await page.getByRole('button', {name: 'Marcar horário'}).click();
+  await expect(page.getByText('Escolha o dia.')).toBeVisible();
+  await expect(page.getByText('Digite o celular com DDD')).toHaveCount(0);
+  await expect(page.getByRole('group', {name: 'Dia', exact: true})).toBeFocused();
+});
+
+test('marcar relê os serviços ao abrir; se falhar, avisa e deixa tentar de novo', async ({page}) => {
+  await entrarNoPainel(page, await criarAdminApi());
+  let falhar = true;
+  await page.route('**/rest/v1/servicos?*', (r) => (falhar ? r.abort() : r.continue()));
+  await page.getByRole('link', {name: 'Marcar', exact: true}).click();
+  await expect(page.getByRole('alert')).toContainText('Não foi possível carregar os serviços.', {timeout: 30_000});
+  falhar = false;
+  await page.getByRole('button', {name: 'Tentar de novo'}).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  const [{id}] = await consultar<{id: string}>("select id from public.servicos where slug = 'gel'");
+  await page.getByLabel('Serviço').selectOption(id);
+  await page.getByRole('link', {name: 'Agenda', exact: true}).click();
+  const releitura = page.waitForRequest((r) => r.url().includes('/rest/v1/servicos?'));
+  await page.getByRole('link', {name: 'Marcar', exact: true}).click();
+  await releitura;
+});
+
 test('trocar de cliente cadastrada para nova limpa o outro lado; horário ocupado mostra o aviso', async ({page}) => {
   const {h} = await abrirMarcar(page);
   const {token} = await criarContaApi(nomeUnico());
@@ -311,6 +375,7 @@ test('trocar de cliente cadastrada para nova limpa o outro lado; horário ocupad
   await page.getByLabel('Celular').fill('12996579458');
   await page.getByRole('button', {name: 'Marcar horário'}).click();
   await expect(page.getByRole('alert')).toContainText('Esse horário acabou de ser reservado');
+  await expect(page.locator('#marcar-erro')).toBeFocused();
 });
 
 const sufixo = () => Math.random().toString(36).slice(2, 8).replace(/\d/g, 'q');
@@ -396,6 +461,7 @@ test('desmarcar "mostrar duração" esconde a duração no site; desativar tira 
 test('campo inválido mostra erro e foca o campo; nome repetido mostra o aviso do endereço', async ({page}) => {
   const {nome} = await criarServico(page);
   await page.getByRole('button', {name: 'Novo serviço'}).click();
+  await expect(page.getByRole('heading', {name: 'Novo serviço'})).toBeFocused();
   await page.getByRole('button', {name: 'Salvar serviço'}).click();
   await expect(page.getByText('Digite o nome, de 2 a 80 letras.')).toBeVisible();
   await expect(page.getByLabel('Nome', {exact: true})).toBeFocused();
@@ -405,6 +471,7 @@ test('campo inválido mostra erro e foca o campo; nome repetido mostra o aviso d
   await page.getByLabel('Categoria', {exact: true}).selectOption({index: 1});
   await page.getByRole('button', {name: 'Salvar serviço'}).click();
   await expect(page.getByRole('alert')).toContainText('Já existe um serviço com esse endereço curto.');
+  await expect(page.locator('#servicos-erro')).toBeFocused();
 });
 
 test('falha por endereço repetido com categoria nova: ao corrigir o nome, salva sem criar a categoria de novo', async ({page}) => {
@@ -477,7 +544,9 @@ test('faixa nova vira horário no site; sobreposição é recusada; semana passa
     await expect(doDia(page, dia)).toContainText('09:00–12:00');
     expect((await livres('gel')).filter((h) => h.data === dia).map((h) => h.hora)).toContain('09:00');
 
+    const recarga = page.waitForRequest((r) => r.method() === 'GET' && r.url().includes('/rest/v1/faixas_atendimento'));
     await adicionar(page, dia, '11:00', '13:00');
+    await recarga; // depois do erro a semana é relida, sem perder o aviso
     await expect(page.getByRole('alert')).toContainText('Essa faixa se sobrepõe a outra do mesmo dia.');
     expect((await faixasDa(dia)).filter((f) => f.startsWith(dia))).toEqual([`${dia} 09:00-12:00`]);
 
@@ -638,6 +707,10 @@ test('clientes: editar a ficha manual grava', async ({page}) => {
   const celular = celularUnico();
   await page.getByLabel('Nome').fill(`${c.nome} nova`);
   await page.getByLabel('Celular').fill(mascarado(celular));
+  await page.getByLabel('E-mail (opcional)').fill('sem-arroba');
+  await page.getByRole('button', {name: 'Salvar dados'}).click();
+  await expect(page.getByLabel('E-mail (opcional)')).toBeFocused();
+  await expect(page.getByLabel('E-mail (opcional)')).toHaveAttribute('aria-invalid', 'true');
   await page.getByLabel('E-mail (opcional)').fill('');
   await page.getByRole('button', {name: 'Salvar dados'}).click();
   await expect(page.getByRole('heading', {name: `${c.nome} nova`})).toBeVisible();

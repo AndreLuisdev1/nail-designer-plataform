@@ -25,6 +25,13 @@ create policy faixas_admin on public.faixas_atendimento for all to authenticated
   using ((select private.eh_admin()) and data >= (select private.hoje()))
   with check ((select private.eh_admin()) and data >= (select private.hoje()));
 
+-- o expediente não vira faixa sozinho (faixa tem data): com linhas, a migração para em vez de apagá-las
+do $$ begin
+  if exists (select 1 from public.expediente) then
+    raise exception 'public.expediente tem linhas: guarde-as e esvazie a tabela antes de aplicar esta migração';
+  end if;
+end $$;
+
 drop table public.expediente;
 
 -- slots_livres igual à versão de 20261201000500, lendo faixas_atendimento no lugar de expediente

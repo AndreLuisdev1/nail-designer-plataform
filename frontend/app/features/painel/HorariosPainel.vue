@@ -2,13 +2,13 @@
 import {traduzirErro} from '@/features/agendamento/lib/erros';
 import {formatarDataLonga} from '@/features/agendamento/lib/agenda';
 import {formatarInicio} from '@/features/conta/lib/agendamentos';
-import type {LinhaAgenda} from './lib/agenda';
 import {coberta, copiarSemana, cruza, foraDoHorizonte, semanasVazias, trechoDe, type Faixa} from './lib/faixas';
 import {hojeSP, limiteSP, semanaDe, somarDias} from './lib/semana';
 
 type Linha = Faixa & {id: number};
+type Reserva = {id: string; inicio: string; fim: string; servico_nome: string; cliente_nome: string | null};
 type Form = {data: string; antiga: Linha | null; inicio: string; fim: string};
-type Confirmacao = {pergunta: string; reservas: LinhaAgenda[]; executar: () => Promise<void>};
+type Confirmacao = {pergunta: string; reservas: Reserva[]; executar: () => Promise<void>};
 
 const supabase = useSupabasePainel();
 const hoje = ref(hojeSP());
@@ -51,16 +51,16 @@ async function buscarFaixas(de: string, ate: string): Promise<Linha[]> {
   }));
 }
 
-async function reservas(de: string, ate: string): Promise<LinhaAgenda[]> {
+async function reservas(de: string, ate: string): Promise<Reserva[]> {
   const {data, error} = await supabase
     .from('agenda_admin')
-    .select('*')
+    .select('id, inicio, fim, servico_nome, cliente_nome')
     .in('status', ['confirmado', 'reagendamento_pendente'])
     .gte('inicio', limiteSP(de))
     .lt('inicio', limiteSP(somarDias(ate, 1)))
     .order('inicio');
   if (error) throw error;
-  return data as LinhaAgenda[];
+  return data as Reserva[];
 }
 
 let pedido = 0;
@@ -117,6 +117,8 @@ async function agir(acao: () => Promise<void>) {
   try {
     await acao();
   } catch (e) {
+    // a semana na tela pode estar velha (outro aparelho): relê antes, para o aviso não ser trocado pelo da carga
+    await carregar();
     erro.value = traduzirErro(e).mensagem;
     await focar('horarios-erro');
   } finally {
@@ -152,12 +154,11 @@ async function terminar(mensagem: string) {
 async function conferir(r: {data: unknown[] | null; error: unknown}, data: string) {
   if (r.error) throw r.error;
   if (r.data?.length) return;
-  await carregar();
   throw data < hojeSP() ? {code: 'P0001', message: 'FAIXA_PASSADA'} : new Error('faixa não encontrada');
 }
 
 // Reservas que estão na faixa antiga e deixariam de caber numa faixa do dia.
-async function afetadas(antiga: Linha, nova: Faixa | null): Promise<LinhaAgenda[]> {
+async function afetadas(antiga: Linha, nova: Faixa | null): Promise<Reserva[]> {
   const depois = [...doDia(antiga.data).filter((f) => f.id !== antiga.id), ...(nova ? [nova] : [])];
   return (await reservas(antiga.data, antiga.data)).filter((r) => {
     const t = trechoDe(r);

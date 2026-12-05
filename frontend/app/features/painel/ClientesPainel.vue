@@ -190,7 +190,13 @@ async function salvar() {
     p_email: f.email.trim() || null,
   });
   ocupado.value = false;
-  if (error) return falha(error);
+  if (error) {
+    const {codigo, mensagem} = traduzirErro(error);
+    if (codigo !== 'EMAIL_INVALIDO') return falha(error);
+    erros.value = {email: mensagem};
+    await focar('cli-email');
+    return;
+  }
   // o banco devolve o que gravou (celular só com dígitos)
   const {nome, celular, email} = data as Cliente;
   Object.assign(aberta.value!, {nome, celular, email});
@@ -244,7 +250,8 @@ async function apagar() {
         </Field>
         <Field>
           <FieldLabel for="cli-email">E-mail (opcional)</FieldLabel>
-          <Input id="cli-email" v-model="f.email" type="email" inputmode="email" maxlength="254" autocomplete="off" />
+          <Input id="cli-email" v-model="f.email" type="email" inputmode="email" maxlength="254" autocomplete="off" :aria-invalid="!!erros.email" />
+          <FieldError v-if="erros.email">{{ erros.email }}</FieldError>
         </Field>
         <div class="flex flex-wrap gap-2">
           <Button type="submit" :disabled="ocupado">Salvar dados</Button>

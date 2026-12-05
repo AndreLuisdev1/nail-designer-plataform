@@ -19,3 +19,10 @@ describe('horaValida', () => {
   it.each(['00:00', '09:30', '23:59'])('%s vale', (h) => expect(horaValida(h)).toBe(true));
   it.each(['', '9:30', '24:00', '09:60', '09:30:00'])('%j não vale', (h) => expect(horaValida(h)).toBe(false));
 });
+
+describe('buscarClientes: número colado e texto', () => {
+  it.each(['+55 (12) 99657-9458', '5512996579458', '551299657945'])('tira o 55 de %j', (q) => {
+    expect(buscarClientes(lista, q).map((x) => x.nome)).toEqual(['Ana Souza']);
+  });
+  it('busca com letras não casa por dígitos', () => expect(buscarClientes(lista, 'maria 1')).toEqual([]));
+});

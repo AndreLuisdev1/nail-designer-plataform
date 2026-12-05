@@ -3,7 +3,6 @@ export type Dependencias = {
   autenticarAdmin(token: string): Promise<boolean>;
   contaDaFicha(clienteId: string): Promise<string | null>;
   trocarSenha(userId: string, senha: string): Promise<void>;
-  encerrarSessoes(userId: string): Promise<void>;
   gerarSenha(): string;
 };
 
@@ -56,6 +55,7 @@ export function criarHandler(deps: Dependencias) {
       if (!conta) return responder(404, {ok: false});
       userId = conta;
       senha = deps.gerarSenha();
+      // Não há passo para encerrar sessões: o Auth (GoTrue) já as encerra quando o admin troca a senha.
       await deps.trocarSenha(userId, senha);
       console.log('redefinir-senha: senha redefinida', clienteId); // rastro: só o id da ficha
     } catch {
@@ -63,8 +63,6 @@ export function criarHandler(deps: Dependencias) {
       return responder(500, {ok: false});
     }
 
-    // A senha já mudou: falhar aqui não pode esconder a nova de quem precisa entregá-la.
-    await deps.encerrarSessoes(userId).catch(() => console.error('redefinir-senha: falha ao encerrar sessoes'));
     return responder(200, {ok: true, senha});
   };
 }
