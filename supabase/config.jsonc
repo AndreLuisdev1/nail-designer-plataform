@@ -503,6 +503,12 @@
       "enabled": true,
       "verify_jwt": false,
       "entrypoint": "./functions/excluir-conta/index.ts"
+    },
+    // Redefinir senha (painel): a função confere que quem chama é administradora com aal2 (sou_admin).
+    "redefinir-senha": {
+      "enabled": true,
+      "verify_jwt": false,
+      "entrypoint": "./functions/redefinir-senha/index.ts"
     }
   }
 }

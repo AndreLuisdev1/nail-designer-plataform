@@ -29,6 +29,7 @@ São 132 testes de unidade em 13 arquivos, todos em `vitest`:
 | `tests/e2e/servidor.test.ts` | 5 |
 | `tests/excluir-conta.test.ts` | 12 |
 | `tests/movimento.test.ts` | 4 |
+| `tests/redefinir-senha.test.ts` | 22 |
 
 ## agenda.test.ts (3 testes)
 

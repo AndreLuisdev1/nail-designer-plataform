@@ -8,7 +8,11 @@ import {
   entrarNoPainel,
   esperarAnimacoes,
   livres,
+  redefinirSenhaApi,
+  renovarApi,
   reservarApi,
+  sessaoApi,
+  tentarEntrarApi,
   senhaNoPainel as senha,
 } from './ajudantes';
 import {formatarDataLonga} from '../../app/features/agendamento/lib/agenda';
@@ -665,6 +669,68 @@ test('clientes: apagar a ficha manual confirma antes, roda uma vez, cancela a re
     {nome: null, celular: null, email: null, a: true},
   ]);
   expect(await consultar('select status from public.agendamentos where id = $1', [c.reserva])).toEqual([{status: 'cancelado'}]);
+});
+
+test('clientes: redefinir a senha confirma antes, mostra a provisória uma vez e derruba a antiga', async ({page, context}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const nome = nomeUnico();
+  const {email} = await criarContaApi(nome);
+  const antiga = await sessaoApi(email);
+  const [{id}] = await consultar<{id: string}>('select id from public.clientes where nome = $1', [nome]);
+
+  // a função de verdade recusa quem não é administradora com aal2
+  const admin = await criarAdminApi();
+  expect(await redefinirSenhaApi(id)).toBe(401);
+  expect(await redefinirSenhaApi(id, antiga.access_token)).toBe(401);
+  expect(await redefinirSenhaApi(id, (await sessaoApi(admin.email)).access_token)).toBe(401); // aal1
+  expect((await tentarEntrarApi(email)).status).toBe(200);
+
+  await entrarNoPainel(page, admin);
+  await page.getByRole('link', {name: 'Clientes', exact: true}).click();
+  await abrirFicha(page, nome);
+  await page.getByRole('button', {name: 'Redefinir senha'}).click();
+  await expect(page.getByRole('group', {name: `Redefinir a senha de ${nome}?`})).toContainText(
+    'A senha antiga deixa de funcionar. Confira pelo WhatsApp que é a própria cliente antes.',
+  );
+  await page.getByRole('button', {name: 'Sim, redefinir a senha'}).click();
+  const campo = page.getByTestId('senha-provisoria');
+  await expect(campo).toHaveText(/^[A-Za-z0-9]{16}$/);
+  const provisoria = (await campo.textContent())!;
+  await expect(page.getByText('some quando você sair desta tela')).toBeVisible();
+  await esperarAnimacoes(page);
+  expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
+
+  await page.getByRole('button', {name: 'Copiar senha'}).click();
+  await expect(page.getByRole('status')).toHaveText('Senha copiada.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(provisoria);
+  expect(await page.evaluate(() => JSON.stringify([{...localStorage}, {...sessionStorage}]))).not.toContain(provisoria);
+
+  expect((await tentarEntrarApi(email)).codigo).toBe('invalid_credentials');
+  expect((await tentarEntrarApi(email, provisoria)).status).toBe(200);
+  expect(await renovarApi(antiga.refresh_token)).toBe(400); // a sessão antiga foi encerrada
+
+  await page.getByRole('button', {name: 'Voltar para a lista'}).click();
+  await abrirFicha(page, nome);
+  await expect(page.getByRole('button', {name: 'Redefinir senha'})).toBeVisible();
+  await expect(campo).toHaveCount(0);
+});
+
+test('clientes: falha ao redefinir a senha mostra o aviso e nenhuma senha; ficha manual não tem o botão', async ({page}) => {
+  const nome = nomeUnico();
+  await criarContaApi(nome);
+  const manual = await fichaManual();
+  await page.route('**/functions/v1/redefinir-senha', (r) =>
+    r.request().method() === 'OPTIONS' ? r.continue() : r.fulfill({status: 500, json: {ok: false}, headers: {'access-control-allow-origin': '*'}}),
+  );
+  await abrirClientes(page);
+  await abrirFicha(page, manual.nome);
+  await expect(page.getByRole('button', {name: 'Redefinir senha'})).toHaveCount(0);
+  await page.getByRole('button', {name: 'Voltar para a lista'}).click();
+  await abrirFicha(page, nome);
+  await page.getByRole('button', {name: 'Redefinir senha'}).click();
+  await page.getByRole('button', {name: 'Sim, redefinir a senha'}).click();
+  await expect(page.getByRole('alert').filter({hasText: 'Não foi possível redefinir a senha.'})).toBeVisible();
+  await expect(page.getByTestId('senha-provisoria')).toHaveCount(0);
 });
 
 test('clientes: ficha com conta é só leitura', async ({page}) => {
