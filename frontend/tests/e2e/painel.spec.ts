@@ -558,3 +558,113 @@ test('mexer em faixa com reserva pede confirmação citando a cliente e não mex
     await limparSemana(destino);
   }
 });
+
+// ---- Clientes ----
+
+const celularUnico = () => `129${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`;
+const mascarado = (c: string) => `(${c.slice(0, 2)}) ${c.slice(2, 7)}-${c.slice(7)}`;
+
+/** Ficha manual com uma reserva futura bem adiante (fora dos dias que o site oferece). */
+async function fichaManual() {
+  const nome = `Íris ${nomeUnico()}`;
+  const celular = celularUnico();
+  const [{id}] = await consultar<{id: string}>(
+    "insert into public.clientes (origem, nome, celular, email) values ('manual', $1, $2, 'iris@exemplo.com') returning id",
+    [nome, celular],
+  );
+  let ag: {id: string} | undefined;
+  for (let t = 0; t < 5 && !ag; t++) {
+    [ag] = await consultar<{id: string}>(
+      `insert into public.agendamentos (cliente_id, servico_id, inicio, duracao_min, intervalo_min, origem, preco_centavos, prazo_cancelamento_horas)
+       values ($1, (select id from public.servicos where slug = 'gel'), now() + interval '90 days' + (random() * 100000)::int * interval '1 minute', 60, 0, 'manual', 10000, 24)
+       on conflict do nothing returning id`,
+      [id],
+    );
+  }
+  return {id, nome, celular, reserva: ag!.id};
+}
+
+async function abrirClientes(page: Page) {
+  await entrarNoPainel(page, await criarAdminApi());
+  await page.getByRole('link', {name: 'Clientes', exact: true}).click();
+  await expect(page.getByRole('heading', {name: 'Clientes', level: 1})).toBeVisible();
+}
+
+async function abrirFicha(page: Page, nome: string) {
+  await page.getByLabel('Buscar por nome ou celular').fill(nome);
+  await page.getByRole('button', {name: `Ver ficha de ${nome}`}).click();
+  await expect(page.getByRole('heading', {name: nome})).toBeFocused();
+}
+
+test('clientes: a busca acha por nome sem acento e por celular com máscara; a ficha mostra o histórico', async ({page}) => {
+  const c = await fichaManual();
+  await abrirClientes(page);
+  const busca = page.getByLabel('Buscar por nome ou celular');
+  const item = page.getByRole('listitem').filter({hasText: c.nome});
+  await busca.fill(c.nome.replace('Íris', 'iris'));
+  await expect(item).toContainText('Manual');
+  await expect(item).toContainText('1 reserva');
+  await busca.fill(mascarado(c.celular));
+  await expect(item).toBeVisible();
+  await expect(page.getByRole('button', {name: /^Ver ficha de/})).toHaveCount(1);
+  await esperarAnimacoes(page);
+  expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
+  expect(new URL(page.url()).search).toBe('');
+  await page.getByRole('button', {name: `Ver ficha de ${c.nome}`}).click();
+  await expect(page.getByRole('listitem').filter({hasText: 'Confirmado'})).toHaveCount(1);
+  await esperarAnimacoes(page);
+  expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
+});
+
+test('clientes: editar a ficha manual grava', async ({page}) => {
+  const c = await fichaManual();
+  await abrirClientes(page);
+  await abrirFicha(page, c.nome);
+  await page.getByRole('button', {name: 'Editar dados'}).click();
+  await page.getByLabel('Celular').fill('123');
+  await page.getByRole('button', {name: 'Salvar dados'}).click();
+  await expect(page.getByLabel('Celular')).toBeFocused();
+  const celular = celularUnico();
+  await page.getByLabel('Nome').fill(`${c.nome} nova`);
+  await page.getByLabel('Celular').fill(mascarado(celular));
+  await page.getByLabel('E-mail (opcional)').fill('');
+  await page.getByRole('button', {name: 'Salvar dados'}).click();
+  await expect(page.getByRole('heading', {name: `${c.nome} nova`})).toBeVisible();
+  expect(await consultar('select nome, celular, email from public.clientes where id = $1', [c.id])).toEqual([
+    {nome: `${c.nome} nova`, celular, email: null},
+  ]);
+});
+
+test('clientes: apagar a ficha manual confirma antes, roda uma vez, cancela a reserva e some da lista', async ({page}) => {
+  const c = await fichaManual();
+  await abrirClientes(page);
+  await abrirFicha(page, c.nome);
+  const pedidos: string[] = [];
+  page.on('request', (r) => r.method() === 'POST' && r.url().includes('admin_anonimizar') && pedidos.push(r.url()));
+  await page.getByRole('button', {name: 'Apagar dados desta cliente'}).click();
+  const confirmacao = page.getByRole('group', {name: 'Confirmação'});
+  await expect(confirmacao).toBeFocused();
+  await expect(confirmacao).toContainText(/Nome, celular e e-mail.*horários futuros.*cancelados.*sem identificação/s);
+  await esperarAnimacoes(page);
+  expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
+  expect(pedidos).toEqual([]);
+  await confirmacao.getByRole('button', {name: 'Sim, apagar os dados'}).dblclick();
+  await expect(page.getByRole('status')).toContainText('Dados apagados.');
+  await page.getByLabel('Buscar por nome ou celular').fill(c.nome);
+  await expect(page.getByText('Ninguém encontrado.')).toBeVisible();
+  expect(pedidos).toHaveLength(1);
+  expect(await consultar('select nome, celular, email, anonimizado_em is not null as a from public.clientes where id = $1', [c.id])).toEqual([
+    {nome: null, celular: null, email: null, a: true},
+  ]);
+  expect(await consultar('select status from public.agendamentos where id = $1', [c.reserva])).toEqual([{status: 'cancelado'}]);
+});
+
+test('clientes: ficha com conta é só leitura', async ({page}) => {
+  const nome = nomeUnico();
+  await criarContaApi(nome);
+  await abrirClientes(page);
+  await abrirFicha(page, nome);
+  await expect(page.getByText('Esta cliente tem conta')).toBeVisible();
+  await expect(page.getByText('Nenhuma reserva ainda.')).toBeVisible();
+  await expect(page.getByRole('button', {name: /Apagar|Editar/})).toHaveCount(0);
+});

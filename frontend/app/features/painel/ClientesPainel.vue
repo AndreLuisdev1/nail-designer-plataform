@@ -1,0 +1,253 @@
+<script setup lang="ts">
+import {traduzirErro} from '@/features/agendamento/lib/erros';
+import {formatarPreco} from '@/features/agendamento/lib/agenda';
+import {formatarInicio, rotuloStatus} from '@/features/conta/lib/agendamentos';
+import {buscarClientes, type ClienteResumo} from './lib/marcar';
+
+type Cliente = ClienteResumo & {
+  origem: 'cadastro' | 'manual';
+  total_agendamentos: number;
+  ultimo_agendamento: string | null;
+};
+type Reserva = {id: string; inicio: string; servico_nome: string; status: string; valor_final_centavos: number};
+
+const supabase = useSupabasePainel();
+const lista = ref<Cliente[] | null>(null);
+const falhou = ref(false);
+const busca = ref('');
+const aberta = ref<Cliente | null>(null);
+const historico = ref<Reserva[] | null>(null);
+const falhouHistorico = ref(false);
+const modo = ref<'ver' | 'editar' | 'apagar'>('ver');
+const f = reactive({nome: '', celular: '', email: ''});
+const erros = ref<Record<string, string>>({});
+const erro = ref('');
+const aviso = ref('');
+const ocupado = ref(false);
+
+const visiveis = computed(() => (busca.value.trim() ? buscarClientes(lista.value ?? [], busca.value) : (lista.value ?? [])));
+const nomeDe = (c: Cliente) => c.nome ?? 'Sem nome';
+const origemDe = (c: Cliente) => (c.origem === 'manual' ? 'Manual' : 'Conta');
+const focar = (id: string) => nextTick(() => document.getElementById(id)?.focus());
+
+// A view não diz quem foi anonimizada: os ids que ainda valem vêm de `clientes`.
+// shortcut: a lista inteira vem de uma vez (limite do PostgREST, 1000 linhas), trocar por busca no servidor se passar disso.
+async function carregar() {
+  falhou.value = false;
+  const [resumo, validas] = await Promise.all([
+    supabase
+      .from('resumo_clientes')
+      .select('cliente_id, nome, celular, email, origem, total_agendamentos, ultimo_agendamento')
+      .order('nome'),
+    supabase.from('clientes').select('id').is('anonimizado_em', null),
+  ]);
+  const falha = resumo.error ?? validas.error;
+  if (falha) {
+    falhou.value = true;
+    erro.value = traduzirErro(falha).mensagem;
+    return;
+  }
+  erro.value = '';
+  const ids = new Set((validas.data ?? []).map((c) => c.id as string));
+  lista.value = (resumo.data as Cliente[]).filter((c) => ids.has(c.cliente_id));
+}
+onMounted(carregar);
+
+async function carregarHistorico(id: string) {
+  historico.value = null;
+  falhouHistorico.value = false;
+  const {data, error} = await supabase
+    .from('agenda_admin')
+    .select('id, inicio, servico_nome, status, valor_final_centavos')
+    .eq('cliente_id', id)
+    .order('inicio', {ascending: false});
+  if (aberta.value?.cliente_id !== id) return; // chegou depois de trocar de ficha
+  if (error) falhouHistorico.value = true;
+  else historico.value = data as Reserva[];
+}
+
+function abrir(c: Cliente) {
+  aberta.value = c;
+  modo.value = 'ver';
+  erro.value = '';
+  aviso.value = '';
+  carregarHistorico(c.cliente_id);
+  focar('ficha-titulo');
+}
+
+function voltar() {
+  aberta.value = null;
+  erro.value = '';
+  focar('clientes-titulo');
+}
+
+function editar() {
+  const c = aberta.value!;
+  Object.assign(f, {nome: c.nome ?? '', celular: c.celular ?? '', email: c.email ?? ''});
+  erros.value = {};
+  erro.value = '';
+  modo.value = 'editar';
+  focar('cli-nome');
+}
+
+function pedirApagar() {
+  erro.value = '';
+  modo.value = 'apagar';
+  focar('apagar-confirmacao');
+}
+
+async function salvar() {
+  if (ocupado.value) return;
+  erro.value = '';
+  const e: Record<string, string> = {};
+  const digitos = f.celular.replace(/\D/g, '');
+  if (f.nome.trim().length < 2) e.nome = 'Digite o nome, com pelo menos 2 letras.';
+  // vazio vale: o banco aceita ficha manual sem celular; o +55 é ele quem tira
+  if (f.celular.trim() && !/^(55)?[1-9]\d{9,10}$/.test(digitos)) e.celular = 'Digite o celular com DDD, por exemplo 11 91234-5678.';
+  erros.value = e;
+  if (Object.keys(e).length) {
+    await focar(e.nome ? 'cli-nome' : 'cli-celular');
+    return;
+  }
+  ocupado.value = true;
+  const {data, error} = await supabase.rpc('admin_atualizar_cliente_manual', {
+    p_cliente_id: aberta.value!.cliente_id,
+    p_nome: f.nome.trim(),
+    p_celular: f.celular,
+    p_email: f.email.trim() || null,
+  });
+  ocupado.value = false;
+  if (error) {
+    erro.value = traduzirErro(error).mensagem;
+    return;
+  }
+  // o banco devolve o que gravou (celular só com dígitos)
+  const {nome, celular, email} = data as Cliente;
+  Object.assign(aberta.value!, {nome, celular, email});
+  modo.value = 'ver';
+  focar('ficha-titulo');
+}
+
+async function apagar() {
+  if (ocupado.value) return;
+  ocupado.value = true;
+  erro.value = '';
+  const id = aberta.value!.cliente_id;
+  const {error} = await supabase.rpc('admin_anonimizar_ficha_manual', {p_cliente_id: id});
+  ocupado.value = false;
+  if (error) {
+    erro.value = traduzirErro(error).mensagem;
+    return;
+  }
+  lista.value = (lista.value ?? []).filter((c) => c.cliente_id !== id);
+  historico.value = null;
+  busca.value = '';
+  voltar();
+  aviso.value = 'Dados apagados. Os horários futuros foram cancelados.';
+}
+</script>
+
+<template>
+  <div class="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
+    <h1 id="clientes-titulo" tabindex="-1">Clientes</h1>
+
+    <p v-if="aviso" role="status">{{ aviso }}</p>
+    <Alert v-if="erro" variant="warning" role="alert">
+      <AlertDescription>{{ erro }}</AlertDescription>
+    </Alert>
+
+    <template v-if="aberta">
+      <div><Button variant="secondary" :disabled="ocupado" @click="voltar">Voltar para a lista</Button></div>
+      <h2 id="ficha-titulo" tabindex="-1" class="wrap-anywhere">{{ nomeDe(aberta) }}</h2>
+
+      <form v-if="modo === 'editar'" novalidate class="flex flex-col gap-5" @submit.prevent="salvar">
+        <Field>
+          <FieldLabel for="cli-nome">Nome</FieldLabel>
+          <Input id="cli-nome" v-model="f.nome" maxlength="80" autocomplete="off" :aria-invalid="!!erros.nome" />
+          <FieldError v-if="erros.nome">{{ erros.nome }}</FieldError>
+        </Field>
+        <Field>
+          <FieldLabel for="cli-celular">Celular</FieldLabel>
+          <Input id="cli-celular" v-model="f.celular" type="tel" inputmode="tel" autocomplete="off" :aria-invalid="!!erros.celular" />
+          <FieldError v-if="erros.celular">{{ erros.celular }}</FieldError>
+        </Field>
+        <Field>
+          <FieldLabel for="cli-email">E-mail (opcional)</FieldLabel>
+          <Input id="cli-email" v-model="f.email" type="email" inputmode="email" maxlength="254" autocomplete="off" />
+        </Field>
+        <div class="flex flex-wrap gap-2">
+          <Button type="submit" :disabled="ocupado">Salvar dados</Button>
+          <Button type="button" variant="secondary" :disabled="ocupado" @click="modo = 'ver'">Cancelar</Button>
+        </div>
+      </form>
+
+      <template v-else>
+        <div class="flex flex-col">
+          <span>Origem: {{ origemDe(aberta) }}</span>
+          <span>Celular: {{ aberta.celular ?? 'não informado' }}</span>
+          <span class="wrap-anywhere">E-mail: {{ aberta.email ?? 'não informado' }}</span>
+        </div>
+        <p v-if="aberta.origem !== 'manual'" class="text-muted-foreground">
+          Esta cliente tem conta: só ela altera ou apaga os próprios dados.
+        </p>
+        <div v-else-if="modo === 'ver'" class="flex flex-wrap gap-2">
+          <Button variant="secondary" @click="editar">Editar dados</Button>
+          <Button variant="secondary" @click="pedirApagar">Apagar dados desta cliente</Button>
+        </div>
+        <div v-else id="apagar-confirmacao" role="group" aria-label="Confirmação" tabindex="-1" class="flex flex-col gap-3">
+          <Alert variant="warning">
+            <AlertTitle>Apagar os dados desta cliente?</AlertTitle>
+            <AlertDescription>
+              Nome, celular e e-mail serão apagados, os horários futuros serão cancelados e o histórico fica sem
+              identificação. Não dá para desfazer.
+            </AlertDescription>
+          </Alert>
+          <div class="flex flex-wrap gap-2">
+            <Button :disabled="ocupado" @click="apagar">Sim, apagar os dados</Button>
+            <Button variant="secondary" :disabled="ocupado" @click="modo = 'ver'">Cancelar</Button>
+          </div>
+        </div>
+      </template>
+
+      <h3>Histórico</h3>
+      <div v-if="falhouHistorico" class="flex flex-col items-start gap-2">
+        <p role="alert">Não foi possível carregar o histórico.</p>
+        <Button variant="secondary" @click="carregarHistorico(aberta.cliente_id)">Tentar de novo</Button>
+      </div>
+      <div v-else-if="!historico" aria-busy="true"><span class="sr-only">Carregando…</span><Skeleton class="h-24" /></div>
+      <p v-else-if="!historico.length" class="text-muted-foreground">Nenhuma reserva ainda.</p>
+      <ul v-else class="flex flex-col gap-2">
+        <li v-for="r in historico" :key="r.id" class="flex flex-col rounded-md border border-border p-3">
+          <strong>{{ formatarInicio(r.inicio) }}</strong>
+          <span class="wrap-anywhere">{{ r.servico_nome }} · {{ formatarPreco(r.valor_final_centavos) }}</span>
+          <span>{{ rotuloStatus(r.status) }}</span>
+        </li>
+      </ul>
+    </template>
+
+    <template v-else>
+      <div v-if="falhou"><Button variant="secondary" @click="carregar">Tentar de novo</Button></div>
+      <div v-else-if="!lista" aria-busy="true"><span class="sr-only">Carregando…</span><Skeleton class="h-32" /></div>
+      <p v-else-if="!lista.length" class="text-muted-foreground">Nenhuma cliente ainda.</p>
+      <template v-else>
+        <Field>
+          <FieldLabel for="cli-busca">Buscar por nome ou celular</FieldLabel>
+          <Input id="cli-busca" v-model="busca" autocomplete="off" />
+        </Field>
+        <p v-if="!visiveis.length" class="text-muted-foreground">Ninguém encontrado.</p>
+        <ul v-else class="flex flex-col gap-2">
+          <li v-for="c in visiveis" :key="c.cliente_id" class="flex flex-wrap items-center gap-3 rounded-md border border-border p-3">
+            <div class="flex min-w-0 flex-1 flex-col">
+              <strong class="wrap-anywhere">{{ nomeDe(c) }}</strong>
+              <span class="text-muted-foreground">
+                {{ origemDe(c) }} · {{ c.total_agendamentos }} {{ c.total_agendamentos === 1 ? 'reserva' : 'reservas' }}
+              </span>
+              <span v-if="c.ultimo_agendamento" class="text-muted-foreground">Última reserva: {{ formatarInicio(c.ultimo_agendamento) }}</span>
+            </div>
+            <Button variant="secondary" :aria-label="`Ver ficha de ${nomeDe(c)}`" @click="abrir(c)">Ver ficha</Button>
+          </li>
+        </ul>
+      </template>
+    </template>
+  </div>
+</template>

@@ -29,6 +29,7 @@ const MENSAGENS: Record<string, string> = {
   AGENDAMENTO_NAO_ENCONTRADO: 'Não encontramos essa reserva. Atualize a agenda.',
   CLIENTE_AMBIGUO: 'Escolha a cliente cadastrada ou preencha os dados de uma nova, não os dois.',
   CLIENTE_NAO_ENCONTRADO: 'Não encontramos essa cliente. Busque de novo.',
+  FICHA_COM_CONTA: 'Esta cliente tem conta: só ela altera ou apaga os próprios dados.',
   PRECO_INVALIDO: 'Informe um valor entre R$ 0 e R$ 100.000.',
   FAIXA_PASSADA,
   EXCLUSAO_FALHOU: 'Não foi possível excluir sua conta agora. Tente de novo em instantes.',
