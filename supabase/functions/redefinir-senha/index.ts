@@ -18,9 +18,10 @@ Deno.serve(
       return !error && data === true;
     },
     async contaDaFicha(clienteId) {
-      const {data, error} = await admin.from('clientes').select('user_id').eq('id', clienteId).maybeSingle();
+      // O banco devolve null para ficha sem conta, anonimizada ou de administradora.
+      const {data, error} = await admin.rpc('conta_da_ficha_para_redefinir', {p_cliente: clienteId});
       if (error) throw error;
-      return data?.user_id ?? null;
+      return data ?? null;
     },
     async trocarSenha(userId, senha) {
       const {error} = await admin.auth.admin.updateUserById(userId, {password: senha});

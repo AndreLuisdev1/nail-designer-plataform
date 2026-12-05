@@ -733,6 +733,38 @@ test('clientes: falha ao redefinir a senha mostra o aviso e nenhuma senha; ficha
   await expect(page.getByTestId('senha-provisoria')).toHaveCount(0);
 });
 
+test('clientes: a senha de administradora não se redefine, nem a própria nem a de outra', async ({page}) => {
+  const comNome = async (email: string) => {
+    const nome = nomeUnico();
+    const [{id}] = await consultar<{id: string}>(
+      'update public.clientes set nome = $1 where user_id = (select id from auth.users where email = $2) returning id',
+      [nome, email],
+    );
+    return {id, nome, email};
+  };
+  const admin = await criarAdminApi();
+  const propria = await comNome(admin.email);
+  const outra = await comNome((await criarAdminApi()).email);
+  await entrarNoPainel(page, admin);
+  await page.getByRole('link', {name: 'Clientes', exact: true}).click();
+
+  await abrirFicha(page, propria.nome);
+  await expect(page.getByText('Esta cliente tem conta')).toBeVisible();
+  await expect(page.getByRole('button', {name: 'Redefinir senha'})).toHaveCount(0);
+
+  // a de outra administradora o painel não sabe distinguir: quem recusa é o banco
+  await page.getByRole('button', {name: 'Voltar para a lista'}).click();
+  await abrirFicha(page, outra.nome);
+  await page.getByRole('button', {name: 'Redefinir senha'}).click();
+  await expect(page.getByText('Se sair desta tela antes de a senha aparecer')).toBeVisible();
+  const resposta = page.waitForResponse((r) => r.url().endsWith('/functions/v1/redefinir-senha') && r.request().method() === 'POST');
+  await page.getByRole('button', {name: 'Sim, redefinir a senha'}).click();
+  expect((await resposta).status()).toBe(404);
+  await expect(page.getByRole('alert').filter({hasText: 'Não dá para redefinir a senha desta ficha.'})).toBeVisible();
+  await expect(page.getByTestId('senha-provisoria')).toHaveCount(0);
+  expect((await tentarEntrarApi(outra.email)).status).toBe(200);
+});
+
 test('clientes: ficha com conta é só leitura', async ({page}) => {
   const nome = nomeUnico();
   await criarContaApi(nome);

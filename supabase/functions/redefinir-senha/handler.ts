@@ -57,6 +57,7 @@ export function criarHandler(deps: Dependencias) {
       userId = conta;
       senha = deps.gerarSenha();
       await deps.trocarSenha(userId, senha);
+      console.log('redefinir-senha: senha redefinida', clienteId); // rastro: só o id da ficha
     } catch {
       console.error('redefinir-senha: falha ao trocar a senha'); // marcador fixo: o erro pode trazer dado pessoal
       return responder(500, {ok: false});

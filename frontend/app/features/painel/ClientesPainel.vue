@@ -41,12 +41,13 @@ const focar = (id: string) => nextTick(() => document.getElementById(id)?.focus(
 // shortcut: a lista inteira vem de uma vez (limite do PostgREST, 1000 linhas), trocar por busca no servidor se passar disso.
 async function carregar() {
   falhou.value = false;
-  const [resumo, validas] = await Promise.all([
+  const [resumo, validas, sessao] = await Promise.all([
     supabase
       .from('resumo_clientes')
       .select('cliente_id, nome, celular, email, origem, total_agendamentos, ultimo_agendamento')
       .order('nome'),
     supabase.from('clientes').select('id, user_id').is('anonimizado_em', null),
+    supabase.auth.getSession(),
   ]);
   const falha = resumo.error ?? validas.error;
   if (falha) {
@@ -58,7 +59,9 @@ async function carregar() {
   cortada.value = resumo.data!.length >= 1000 || validas.data!.length >= 1000;
   const ids = new Set((validas.data ?? []).map((c) => c.id as string));
   // "tem conta" é o user_id, não a origem: ficha manual pode ter sido vinculada a uma conta
-  comConta.value = new Set((validas.data ?? []).filter((c) => c.user_id).map((c) => c.id as string));
+  // A própria ficha da administradora fica fora; a de outra quem recusa é o banco.
+  const eu = sessao.data.session?.user.id;
+  comConta.value = new Set((validas.data ?? []).filter((c) => c.user_id && c.user_id !== eu).map((c) => c.id as string));
   lista.value = (resumo.data as Cliente[]).filter((c) => ids.has(c.cliente_id));
 }
 onMounted(carregar);
@@ -147,7 +150,7 @@ async function redefinir() {
       status === 401
         ? traduzirErro({message: 'NAO_AUTENTICADA'}).mensagem
         : status === 404
-          ? 'Esta ficha não tem mais conta. Atualize a página.'
+          ? 'Não dá para redefinir a senha desta ficha.'
           : 'Não foi possível redefinir a senha. Tente de novo: a senha antiga pode já não valer.';
     return;
   }
@@ -270,6 +273,7 @@ async function apagar() {
               <AlertTitle id="redefinir-titulo" class="wrap-anywhere">Redefinir a senha de {{ nomeDe(aberta) }}?</AlertTitle>
               <AlertDescription>
                 A senha antiga deixa de funcionar. Confira pelo WhatsApp que é a própria cliente antes.
+                Se sair desta tela antes de a senha aparecer, será preciso redefinir de novo.
               </AlertDescription>
             </Alert>
             <div class="flex flex-wrap gap-2">

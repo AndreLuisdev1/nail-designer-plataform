@@ -106,7 +106,7 @@ describe('redefinir-senha', () => {
     expect(deps.encerrarSessoes).not.toHaveBeenCalled();
   });
 
-  it('sucesso: 200 com a senha, sem cache, trocando só a conta da ficha e sem registrar nada', async () => {
+  it('sucesso: 200 com a senha, sem cache, trocando só a conta da ficha e registrando só o id da ficha', async () => {
     const {deps, tratar} = montar();
     const r = await tratar(pedir('POST', 'Bearer admin', JSON.stringify({cliente_id: FICHA, user_id: 'u-9', senha: 'x'})));
     expect(r.status).toBe(200);
@@ -116,7 +116,7 @@ describe('redefinir-senha', () => {
     expect(deps.contaDaFicha).toHaveBeenCalledExactlyOnceWith(FICHA);
     expect(deps.trocarSenha).toHaveBeenCalledExactlyOnceWith('u-1', SENHA);
     expect(deps.encerrarSessoes).toHaveBeenCalledExactlyOnceWith('u-1');
-    expect(saidas).toEqual([]);
+    expect(saidas).toEqual([['redefinir-senha: senha redefinida', FICHA]]);
   });
 
   it.each(['contaDaFicha', 'trocarSenha'] as const)('falha em %s: 500 sem senha, só o marcador fixo no log', async (dep) => {
@@ -133,7 +133,7 @@ describe('redefinir-senha', () => {
     const r = await tratar(pedir());
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ok: true, senha: SENHA});
-    expect(saidas).toEqual([['redefinir-senha: falha ao encerrar sessoes']]);
+    expect(saidas).toEqual([['redefinir-senha: senha redefinida', FICHA], ['redefinir-senha: falha ao encerrar sessoes']]);
   });
 
   it('gerarSenha: 16 caracteres de [A-Za-z0-9], sem repetir', () => {

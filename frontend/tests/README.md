@@ -423,3 +423,7 @@ Cada caso abre uma conexão por cliente. A sessão A chama `criar_agendamento` e
 5. Mesma cliente pede dois horários livres diferentes em paralelo, com `max_agendamentos_futuros - 1` já marcados: um passa e o outro recebe `LIMITE_AGENDAMENTOS`; a cliente fecha com exatamente o limite.
 
 Para ver o teste falhar: apague a constraint (`alter table public.agendamentos drop constraint agendamentos_sem_sobreposicao`) no banco local e rode de novo; o caso 4 passa a dar 2 confirmados e os casos 1, 2, 3 e 5 seguem passando graças ao advisory lock. Depois `npm run db:reset:vazio`.
+
+### 080_redefinir_senha.sql (8 testes)
+
+`conta_da_ficha_para_redefinir`: só o service_role executa; devolve a conta de uma cliente e nada para administradora, ficha sem conta, inexistente ou anonimizada.
