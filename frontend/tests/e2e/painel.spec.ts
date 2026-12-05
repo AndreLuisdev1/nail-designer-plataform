@@ -604,6 +604,7 @@ test('clientes: a busca acha por nome sem acento e por celular com máscara; a f
   await busca.fill(c.nome.replace('Íris', 'iris'));
   await expect(item).toContainText('Manual');
   await expect(item).toContainText('1 reserva');
+  await expect(item).toContainText(/Última reserva: .*\d{2}\/\d{2}\/\d{4} às/);
   await busca.fill(mascarado(c.celular));
   await expect(item).toBeVisible();
   await expect(page.getByRole('button', {name: /^Ver ficha de/})).toHaveCount(1);
@@ -611,7 +612,7 @@ test('clientes: a busca acha por nome sem acento e por celular com máscara; a f
   expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
   expect(new URL(page.url()).search).toBe('');
   await page.getByRole('button', {name: `Ver ficha de ${c.nome}`}).click();
-  await expect(page.getByRole('listitem').filter({hasText: 'Confirmado'})).toHaveCount(1);
+  await expect(page.getByRole('listitem').filter({hasText: 'Confirmado'})).toContainText(/\d{2}\/\d{2}\/\d{4} às/);
   await esperarAnimacoes(page);
   expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
 });
@@ -620,6 +621,12 @@ test('clientes: editar a ficha manual grava', async ({page}) => {
   const c = await fichaManual();
   await abrirClientes(page);
   await abrirFicha(page, c.nome);
+  await page.getByRole('button', {name: 'Editar dados'}).click();
+  await page.getByRole('button', {name: 'Cancelar', exact: true}).click();
+  await expect(page.getByRole('heading', {name: c.nome})).toBeFocused();
+  await page.getByRole('button', {name: 'Apagar dados desta cliente'}).click();
+  await page.getByRole('button', {name: 'Cancelar', exact: true}).click();
+  await expect(page.getByRole('heading', {name: c.nome})).toBeFocused();
   await page.getByRole('button', {name: 'Editar dados'}).click();
   await page.getByLabel('Celular').fill('123');
   await page.getByRole('button', {name: 'Salvar dados'}).click();
@@ -642,14 +649,15 @@ test('clientes: apagar a ficha manual confirma antes, roda uma vez, cancela a re
   const pedidos: string[] = [];
   page.on('request', (r) => r.method() === 'POST' && r.url().includes('admin_anonimizar') && pedidos.push(r.url()));
   await page.getByRole('button', {name: 'Apagar dados desta cliente'}).click();
-  const confirmacao = page.getByRole('group', {name: 'Confirmação'});
+  const confirmacao = page.getByRole('group', {name: `Apagar os dados de ${c.nome}?`});
   await expect(confirmacao).toBeFocused();
+  await expect(confirmacao).toContainText(c.celular);
   await expect(confirmacao).toContainText(/Nome, celular e e-mail.*horários futuros.*cancelados.*sem identificação/s);
   await esperarAnimacoes(page);
   expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
   expect(pedidos).toEqual([]);
   await confirmacao.getByRole('button', {name: 'Sim, apagar os dados'}).dblclick();
-  await expect(page.getByRole('status')).toContainText('Dados apagados.');
+  await expect(page.getByRole('status')).toHaveText('Dados apagados. Horários futuros, se havia, foram cancelados.');
   await page.getByLabel('Buscar por nome ou celular').fill(c.nome);
   await expect(page.getByText('Ninguém encontrado.')).toBeVisible();
   expect(pedidos).toHaveLength(1);
@@ -667,4 +675,35 @@ test('clientes: ficha com conta é só leitura', async ({page}) => {
   await expect(page.getByText('Esta cliente tem conta')).toBeVisible();
   await expect(page.getByText('Nenhuma reserva ainda.')).toBeVisible();
   await expect(page.getByRole('button', {name: /Apagar|Editar/})).toHaveCount(0);
+});
+
+test('clientes: ficha que já não existe volta para a lista atualizada com o aviso, ao salvar e ao apagar', async ({page}) => {
+  const a = await fichaManual();
+  const b = await fichaManual();
+  const sumir = (id: string) => consultar('update public.clientes set nome = null, email = null, celular = null, anonimizado_em = now() where id = $1', [id]);
+  await abrirClientes(page);
+  await expect(page.getByRole('status')).toBeAttached();
+  for (const [c, acoes] of [
+    [a, ['Editar dados', 'Salvar dados']],
+    [b, ['Apagar dados desta cliente', 'Sim, apagar os dados']],
+  ] as const) {
+    await abrirFicha(page, c.nome);
+    await page.getByRole('button', {name: acoes[0]}).click();
+    await sumir(c.id);
+    await page.getByRole('button', {name: acoes[1]}).click();
+    await expect(page.getByRole('alert')).toContainText('Não encontramos essa cliente.');
+    await expect(page.getByRole('heading', {name: 'Clientes', level: 1})).toBeVisible();
+    await page.getByLabel('Buscar por nome ou celular').fill(c.nome);
+    await expect(page.getByText('Ninguém encontrado.')).toBeVisible();
+  }
+});
+
+test('clientes: avisa quando a lista bate no limite de 1000 linhas', async ({page}) => {
+  await page.route('**/rest/v1/resumo_clientes*', (r) =>
+    r.fulfill({
+      json: Array.from({length: 1000}, (_, i) => ({cliente_id: String(i), nome: `C ${i}`, celular: null, email: null, origem: 'manual', total_agendamentos: 0, ultimo_agendamento: null})),
+    }),
+  );
+  await abrirClientes(page);
+  await expect(page.getByText('A lista chegou ao limite de 1000 clientes')).toBeVisible();
 });

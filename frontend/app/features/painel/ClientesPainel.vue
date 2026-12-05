@@ -3,6 +3,7 @@ import {traduzirErro} from '@/features/agendamento/lib/erros';
 import {formatarPreco} from '@/features/agendamento/lib/agenda';
 import {formatarInicio, rotuloStatus} from '@/features/conta/lib/agendamentos';
 import {buscarClientes, type ClienteResumo} from './lib/marcar';
+import {hojeSP} from './lib/semana';
 
 type Cliente = ClienteResumo & {
   origem: 'cadastro' | 'manual';
@@ -23,11 +24,14 @@ const f = reactive({nome: '', celular: '', email: ''});
 const erros = ref<Record<string, string>>({});
 const erro = ref('');
 const aviso = ref('');
+const cortada = ref(false);
 const ocupado = ref(false);
 
 const visiveis = computed(() => (busca.value.trim() ? buscarClientes(lista.value ?? [], busca.value) : (lista.value ?? [])));
 const nomeDe = (c: Cliente) => c.nome ?? 'Sem nome';
 const origemDe = (c: Cliente) => (c.origem === 'manual' ? 'Manual' : 'Conta');
+// O histórico atravessa anos: aqui a data leva o ano.
+const quando = (iso: string) => formatarInicio(iso).replace(' às', `/${hojeSP(new Date(iso)).slice(0, 4)} às`);
 const focar = (id: string) => nextTick(() => document.getElementById(id)?.focus());
 
 // A view não diz quem foi anonimizada: os ids que ainda valem vêm de `clientes`.
@@ -48,6 +52,7 @@ async function carregar() {
     return;
   }
   erro.value = '';
+  cortada.value = resumo.data!.length >= 1000 || validas.data!.length >= 1000;
   const ids = new Set((validas.data ?? []).map((c) => c.id as string));
   lista.value = (resumo.data as Cliente[]).filter((c) => ids.has(c.cliente_id));
 }
@@ -79,6 +84,22 @@ function voltar() {
   aberta.value = null;
   erro.value = '';
   focar('clientes-titulo');
+}
+
+function cancelar() {
+  modo.value = 'ver';
+  erro.value = '';
+  focar('ficha-titulo');
+}
+
+// A ficha sumiu (apagada em outro aparelho): volta com a lista atualizada. voltar e carregar limpam o erro, por isso a ordem.
+async function falha(error: unknown) {
+  const {codigo, mensagem} = traduzirErro(error);
+  if (codigo === 'CLIENTE_NAO_ENCONTRADO') {
+    voltar();
+    await carregar();
+  }
+  erro.value = mensagem;
 }
 
 function editar() {
@@ -117,10 +138,7 @@ async function salvar() {
     p_email: f.email.trim() || null,
   });
   ocupado.value = false;
-  if (error) {
-    erro.value = traduzirErro(error).mensagem;
-    return;
-  }
+  if (error) return falha(error);
   // o banco devolve o que gravou (celular só com dígitos)
   const {nome, celular, email} = data as Cliente;
   Object.assign(aberta.value!, {nome, celular, email});
@@ -135,15 +153,12 @@ async function apagar() {
   const id = aberta.value!.cliente_id;
   const {error} = await supabase.rpc('admin_anonimizar_ficha_manual', {p_cliente_id: id});
   ocupado.value = false;
-  if (error) {
-    erro.value = traduzirErro(error).mensagem;
-    return;
-  }
+  if (error) return falha(error);
   lista.value = (lista.value ?? []).filter((c) => c.cliente_id !== id);
   historico.value = null;
   busca.value = '';
   voltar();
-  aviso.value = 'Dados apagados. Os horários futuros foram cancelados.';
+  aviso.value = 'Dados apagados. Horários futuros, se havia, foram cancelados.';
 }
 </script>
 
@@ -151,9 +166,13 @@ async function apagar() {
   <div class="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
     <h1 id="clientes-titulo" tabindex="-1">Clientes</h1>
 
-    <p v-if="aviso" role="status">{{ aviso }}</p>
+    <p role="status">{{ aviso }}</p>
     <Alert v-if="erro" variant="warning" role="alert">
       <AlertDescription>{{ erro }}</AlertDescription>
+    </Alert>
+
+    <Alert v-if="cortada && !aberta" variant="warning">
+      <AlertDescription>A lista chegou ao limite de 1000 clientes: algumas podem não aparecer aqui.</AlertDescription>
     </Alert>
 
     <template v-if="aberta">
@@ -177,7 +196,7 @@ async function apagar() {
         </Field>
         <div class="flex flex-wrap gap-2">
           <Button type="submit" :disabled="ocupado">Salvar dados</Button>
-          <Button type="button" variant="secondary" :disabled="ocupado" @click="modo = 'ver'">Cancelar</Button>
+          <Button type="button" variant="secondary" :disabled="ocupado" @click="cancelar">Cancelar</Button>
         </div>
       </form>
 
@@ -194,17 +213,18 @@ async function apagar() {
           <Button variant="secondary" @click="editar">Editar dados</Button>
           <Button variant="secondary" @click="pedirApagar">Apagar dados desta cliente</Button>
         </div>
-        <div v-else id="apagar-confirmacao" role="group" aria-label="Confirmação" tabindex="-1" class="flex flex-col gap-3">
+        <div v-else id="apagar-confirmacao" role="group" aria-labelledby="apagar-titulo" tabindex="-1" class="flex flex-col gap-3">
           <Alert variant="warning">
-            <AlertTitle>Apagar os dados desta cliente?</AlertTitle>
+            <AlertTitle id="apagar-titulo" class="wrap-anywhere">Apagar os dados de {{ nomeDe(aberta) }}?</AlertTitle>
             <AlertDescription>
+              <span v-if="aberta.celular">Celular: {{ aberta.celular }}.</span>
               Nome, celular e e-mail serão apagados, os horários futuros serão cancelados e o histórico fica sem
               identificação. Não dá para desfazer.
             </AlertDescription>
           </Alert>
           <div class="flex flex-wrap gap-2">
             <Button :disabled="ocupado" @click="apagar">Sim, apagar os dados</Button>
-            <Button variant="secondary" :disabled="ocupado" @click="modo = 'ver'">Cancelar</Button>
+            <Button variant="secondary" :disabled="ocupado" @click="cancelar">Cancelar</Button>
           </div>
         </div>
       </template>
@@ -218,7 +238,7 @@ async function apagar() {
       <p v-else-if="!historico.length" class="text-muted-foreground">Nenhuma reserva ainda.</p>
       <ul v-else class="flex flex-col gap-2">
         <li v-for="r in historico" :key="r.id" class="flex flex-col rounded-md border border-border p-3">
-          <strong>{{ formatarInicio(r.inicio) }}</strong>
+          <strong>{{ quando(r.inicio) }}</strong>
           <span class="wrap-anywhere">{{ r.servico_nome }} · {{ formatarPreco(r.valor_final_centavos) }}</span>
           <span>{{ rotuloStatus(r.status) }}</span>
         </li>
@@ -242,7 +262,7 @@ async function apagar() {
               <span class="text-muted-foreground">
                 {{ origemDe(c) }} · {{ c.total_agendamentos }} {{ c.total_agendamentos === 1 ? 'reserva' : 'reservas' }}
               </span>
-              <span v-if="c.ultimo_agendamento" class="text-muted-foreground">Última reserva: {{ formatarInicio(c.ultimo_agendamento) }}</span>
+              <span v-if="c.ultimo_agendamento" class="text-muted-foreground">Última reserva: {{ quando(c.ultimo_agendamento) }}</span>
             </div>
             <Button variant="secondary" :aria-label="`Ver ficha de ${nomeDe(c)}`" @click="abrir(c)">Ver ficha</Button>
           </li>
