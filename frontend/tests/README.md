@@ -253,8 +253,7 @@ Como restaurar uma cópia de verdade: [docs/ops/backup.md](../../docs/ops/backup
 O repositório é público. Regra usada aqui: o que roda no CI e prova uma regra do sistema fica. Verifiquei os arquivos de teste, os scripts e os workflows em busca de segredo e de dado pessoal real.
 
 - Segredos: nenhum. Os únicos valores parecidos são as credenciais padrão do banco local do Supabase CLI (`postgres:postgres@127.0.0.1`), que são públicas, e a chave anon de demonstração do Supabase em `frontend/.env.example`. O `frontend/.env` é ignorado pelo git. As chaves de produção só existem como variável ou segredo do repositório.
-- Dados pessoais: os e-mails são fictícios (`@teste.local`, `@exemplo.com`, `@exemplo.test`), os nomes são comuns (Ana Souza, Bia Costa) e as senhas são de mentira. Os celulares são de exemplo, com uma exceção.
-- A exceção: `(12) 99657-9458` (`5512996579458`) aparece como celular de cliente de exemplo em `painel.spec.ts`, `conta.spec.ts`, `ajudantes.ts` e `marcar.test.ts`. É o WhatsApp do estúdio, que o `marca.ts` declara como real e que já está publicado no site. Não é dado de cliente, mas convém trocar por um número inventado (como `11 91234-5678`, que outros testes já usam). O endereço do estúdio também é conferido por `agendar.spec.ts` e é o mesmo que o site mostra.
+- Dados pessoais: os e-mails são fictícios (`@teste.local`, `@exemplo.com`, `@exemplo.test`), os nomes são comuns (Ana Souza, Bia Costa), os celulares são inventados (como `11 98765-4321`) e as senhas são de mentira. O endereço do estúdio é conferido por `agendar.spec.ts` e é o mesmo que o site mostra, já público.
 - O seed (`supabase/seed.sql`) só tem categorias e serviços.
 
 | Item | Roda no CI? | Fica no GitHub? | Observação |

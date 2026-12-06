@@ -8,7 +8,7 @@ Um desenvolvedor júnior, que trabalha com Vue, construiu e mantém o projeto pa
 
 ## Capturas de tela
 
-As capturas são da fase de demonstração, com dados de exemplo rotulados com o selo "Exemplo". O assistente de agendamento mudou depois: hoje ele tem o passo de cadastro e login, que não aparece aqui.
+As capturas vêm do site rodando contra o banco local, com os serviços de exemplo do `seed.sql` e clientes inventadas (Ana Souza, Bia Costa, Carla Mendes). Nenhum dado real aparece.
 
 ![Página inicial no desktop, com título, serviços e horários livres dos próximos dias](docs/capturas/inicio-desktop.webp)
 
@@ -18,7 +18,13 @@ As capturas são da fase de demonstração, com dados de exemplo rotulados com o
 |---|---|
 | ![Página inicial no celular](docs/capturas/inicio-celular.webp) | ![Passo de horários no celular, com calendário e botões Voltar e Continuar](docs/capturas/agendar-celular.webp) |
 
-O painel da Rachel ainda não tem capturas aqui.
+Painel da Rachel (acesso por senha e código TOTP):
+
+![Agenda da semana no painel, no desktop](docs/capturas/painel-agenda-desktop.webp)
+
+| Agenda no celular | Clientes | Serviços |
+|---|---|---|
+| ![Agenda do painel no celular](docs/capturas/painel-agenda-celular.webp) | ![Lista de clientes do painel no celular](docs/capturas/painel-clientes-celular.webp) | ![Cadastro de serviços do painel no celular](docs/capturas/painel-servicos-celular.webp) |
 
 ## O que já funciona
 
@@ -82,6 +88,21 @@ O DESIGN.md, seção 6, explica o porquê de cada escolha.
 
 As contagens foram conferidas em 06/12/2026 e o que cada teste garante está em [frontend/tests/README.md](frontend/tests/README.md). Tudo isso, menos o teste de restauração, roda no CI (`.github/workflows/ci.yml`) em todo pull request. A `main` só recebe mudança por pull request com o check `verificar` verde.
 
+## Como o projeto foi feito com o Claude Code
+
+O código foi escrito com o Claude Code, com o desenvolvedor decidindo e revisando. O que mantém o trabalho sob controle está no repositório:
+
+- **`CLAUDE.md`:** as regras do projeto, lidas em toda sessão. Só shadcn-vue para componentes, Tailwind só com tokens, nada de valor solto, revisão de segurança e de LGPD antes de fechar uma feature.
+- **Plugins:**
+  - `superpowers` conduz o fluxo: brainstorm, spec, plano, TDD, execução por tarefas com subagentes e revisão a cada tarefa.
+  - `ponytail` mantém o código mínimo e exige justificar o que se adiciona.
+- **Skills em `.claude/skills/`** (as do Emil Kowalski têm licença MIT, no `LICENSE` de cada pasta):
+  - Interface e movimento, do Emil Kowalski: `emil-design-eng`, `apple-design`, `animate`, `animation-performance`, `break-ui`, `mobile-native`, `review-animations`, `prototype`, `learn-taste`, `ask-emil`.
+  - Revisão: `impeccable`, `frontend-security`, `review-security`.
+  - Domínio: `design-system`, `lgpd`, `ui-styling` (só como referência de Tailwind).
+- **Agente `documentador`:** escreve e revisa a documentação em português, sem os cacoetes de texto gerado por IA.
+- **Revisão por camadas:** cada tarefa do painel passou por revisão de especificação e de código, e as tarefas sensíveis também por `frontend-security`, `review-security` e `lgpd`. Várias correções vieram daí, por exemplo: a administradora não pode ter a senha redefinida pelo painel, e o motivo de cancelamento escrito à mão some quando a ficha é anonimizada.
+
 ## Como rodar no computador
 
 Precisa de Node 22 (a versão do CI), npm e Docker ligado. No Windows, a pasta `bin` do Docker pode precisar estar no PATH. Todos os comandos rodam dentro de `frontend/`:
@@ -119,7 +140,7 @@ frontend/          o site (Nuxt 4), com package.json próprio
   tests/e2e/       testes no navegador
 design-system/     tokens.json (fonte única), tokens.css (gerado), logos e guia visual
 supabase/          migrações, testes pgTAP, Edge Functions e scripts de backup
-docs/              produto, operação, capturas, specs e planos
+docs/              produto, operação, capturas e specs
 .github/workflows/ ci.yml (verificação e deploy) e backup.yml
 ```
 
@@ -133,7 +154,7 @@ docs/              produto, operação, capturas, specs e planos
 | [docs/ops/backup.md](docs/ops/backup.md) | Backup, como abrir e restaurar uma cópia |
 | [docs/ops/incidente.md](docs/ops/incidente.md) | O que fazer se houver vazamento |
 | [frontend/tests/README.md](frontend/tests/README.md) | O que cada teste garante |
-| [docs/superpowers/](docs/superpowers/) | Specs e planos de cada fatia (banco, front da cliente, painel) |
+| [docs/superpowers/](docs/superpowers/) | Specs (decisões e riscos) de cada fatia (banco, front da cliente, painel) |
 
 Para ler o código por onde ele é mais interessante: `supabase/migrations/20261201000600_agendar.sql` (reserva), `supabase/tests/060_rls.sql` (permissões), `supabase/tests/concorrencia/concorrencia.mjs` (corrida) e `supabase/functions/excluir-conta/handler.ts` (exclusão de conta).
 

@@ -14,7 +14,7 @@ test('o cadastro não deixa nome nem celular nos metadados da conta; eles vão p
 }) => {
   const email = emailNovo();
   await irParaOsDados(page);
-  await cadastrarNaEtapa(page, {email, nome: '  Ana Souza ', celular: '+55 12 99657-9458'});
+  await cadastrarNaEtapa(page, {email, nome: '  Ana Souza ', celular: '+55 11 98765-4321'});
 
   const [usuario] = await consultar<{meta: Record<string, unknown>}>(
     'select raw_user_meta_data as meta from auth.users where email = $1',
@@ -29,7 +29,7 @@ test('o cadastro não deixa nome nem celular nos metadados da conta; eles vão p
           where s.cliente_id = c.id) as aceites from public.clientes c where c.email = $1`,
       [email],
     ),
-  ).toEqual([{nome: 'Ana Souza', celular: '12996579458', aceites: ['politica_privacidade', 'termos_uso']}]);
+  ).toEqual([{nome: 'Ana Souza', celular: '11987654321', aceites: ['politica_privacidade', 'termos_uso']}]);
 });
 
 test('se a ficha não grava depois de criar a conta, não fica sessão, o digitado continua e a tela diz o que fazer', async ({
@@ -39,7 +39,7 @@ test('se a ficha não grava depois de criar a conta, não fica sessão, o digita
   await page.route('**/rest/v1/rpc/atualizar_meus_dados', (r) => r.abort());
   await page.getByRole('textbox', {name: /^Nome/}).fill('Ana Souza');
   await page.getByRole('textbox', {name: /^E-mail/}).fill(emailNovo());
-  await page.getByRole('textbox', {name: /^Celular/}).fill('12 99657-9458');
+  await page.getByRole('textbox', {name: /^Celular/}).fill('11 98765-4321');
   await page.getByLabel(/^Senha/).fill(SENHA);
   await page.getByRole('checkbox', {name: /Li e aceito/}).check();
   await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
@@ -60,7 +60,7 @@ test('e-mail já cadastrado avisa, e a aba "Já tenho conta" entra com a senha c
   await irParaOsDados(page); // recarrega a página: a sessão vive só na memória
   await page.getByRole('textbox', {name: /^Nome/}).fill('Ana Souza');
   await page.getByRole('textbox', {name: /^E-mail/}).fill(email);
-  await page.getByRole('textbox', {name: /^Celular/}).fill('12 99657-9458');
+  await page.getByRole('textbox', {name: /^Celular/}).fill('11 98765-4321');
   await page.getByLabel(/^Senha/).fill(SENHA);
   await page.getByRole('checkbox', {name: /Li e aceito/}).check();
   await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
@@ -179,7 +179,7 @@ test('sem conexão com o Auth, mostra a mensagem de falta de conexão', async ({
   await page.route('**/auth/v1/**', (r) => r.abort());
   await page.getByRole('textbox', {name: /^Nome/}).fill('Ana Souza');
   await page.getByRole('textbox', {name: /^E-mail/}).fill(emailNovo());
-  await page.getByRole('textbox', {name: /^Celular/}).fill('12 99657-9458');
+  await page.getByRole('textbox', {name: /^Celular/}).fill('11 98765-4321');
   await page.getByLabel(/^Senha/).fill(SENHA);
   await page.getByRole('checkbox', {name: /Li e aceito/}).check();
   await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
