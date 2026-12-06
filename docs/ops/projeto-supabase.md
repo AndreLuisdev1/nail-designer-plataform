@@ -329,15 +329,12 @@ Mesmo com as sessões encerradas, um acesso que já estava aberto pode continuar
 
 ## 13. Levar tudo para a `main` e para o ar
 
-Antes do PR final para a `main`, confira: migrações aplicadas (passo 4), duas funções publicadas (passo 6), administradora com TOTP (passo 12) e serviços e faixas cadastrados (passo 11). Até o PR final, o `/agendar` publicado sem horários é esperado.
+Antes do PR final para a `main`, confira: migrações aplicadas (passo 4) e duas funções publicadas (passo 6). Os passos 12 e 11 vêm depois da publicação, pelo `/painel` do site no ar; até lá o `/agendar` fica sem serviços e horários, e o endereço não deve ser divulgado.
 
-O painel está em ramos próprios (`feat/painel-*`). Quais já foram mesclados e em que ordem entram é a confirmar no GitHub; a lista abaixo é a situação anterior ao painel.
+Os ramos do painel (`feat/painel-*`) e o ramo `feat/front-cliente-backup` já foram mesclados em `feat/front-cliente` (conferido em 06/12/2026). Falta só:
 
-Situação em 02/12/2026: o PR #13 já está na `main`. Os PRs #11, #12 e #14 também foram mesclados, mas na ordem inversa, e por isso o ramo `feat/front-cliente` recebeu só a primeira fatia. O ramo `feat/front-cliente-backup` (fatia 4) contém as fatias 2, 3 e 4 e as correções da revisão. Siga esta ordem:
-
-1. Abra um PR de `feat/front-cliente-backup` para `feat/front-cliente` (se ele ainda não estiver aberto). Confira na página que a base é `feat/front-cliente`, espere o `verificar` ficar verde e mescle.
-2. Confira as variáveis do passo 9.
-3. Abra o PR final, de `feat/front-cliente` para a `main`. A `main` só aceita mesclar se o ramo estiver em dia com ela, e ela já terá mudado (#13 e a PR do passo 10). Se o GitHub mostrar "Update branch" no PR final, clique nele e espere o `verificar` ficar verde de novo.
+1. Confira as variáveis do passo 9.
+2. Abra o PR final, de `feat/front-cliente` para a `main`. A `main` só aceita mesclar se o ramo estiver em dia com ela, e ela tem 3 commits que o ramo não tem (#13 e #17). Se o GitHub mostrar "Update branch" no PR final, clique nele e espere o `verificar` ficar verde de novo.
 
 Quando o PR final for mesclado, o job `deploy` publica o site em produção, já ligado ao projeto real. O `noindex` continua no código, então os buscadores ficam de fora. O endereço do site está no `DESIGN.md`. Como o endereço é público, só compartilhe depois do passo 15.
 
