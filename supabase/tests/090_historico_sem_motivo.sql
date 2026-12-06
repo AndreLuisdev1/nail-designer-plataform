@@ -1,5 +1,5 @@
 begin;
-select plan(7);
+select plan(8);
 
 -- LGPD: o motivo é texto livre e pode citar nome ou celular. Anonimizada a ficha, só sobram os motivos fixos do sistema.
 insert into public.categorias_servico (nome) values ('Esmaltação');
@@ -59,6 +59,14 @@ select testes.como((select id from auth.users where email = 'rachel@teste.local'
 select public.admin_anonimizar_ficha_manual('c1000000-0000-0000-0000-000000000001');
 select testes.voltar();
 select is(pg_temp.motivos('c1000000-0000-0000-0000-000000000001'), array['ficha apagada a pedido'], 'ficha manual: só o motivo fixo fica');
+
+-- motivo digitado depois, numa reserva antiga de ficha já anonimizada, não é guardado
+insert into public.agendamentos (cliente_id, servico_id, inicio, duracao_min, intervalo_min, origem, preco_centavos, prazo_cancelamento_horas)
+values ('c1000000-0000-0000-0000-000000000001', '5e000000-0000-0000-0000-000000000001', now() - interval '10 day', 60, 0, 'manual', 10000, 24);
+select testes.como((select id from auth.users where email = 'rachel@teste.local'), 'aal2');
+select public.admin_alterar_status((select id from public.agendamentos where inicio < now() - interval '9 day' and inicio > now() - interval '11 day' and cliente_id = 'c1000000-0000-0000-0000-000000000001'), 'concluido', 'Fulana 11999998888 pediu');
+select testes.voltar();
+select is(pg_temp.motivos('c1000000-0000-0000-0000-000000000001'), array['ficha apagada a pedido'], 'ficha anonimizada: motivo novo é ignorado');
 
 select is(pg_temp.motivos(current_setting('teste.caio')::uuid), array['Fulana 11999998888 desmarcou'], 'outra ficha não é tocada');
 update public.clientes set nome = 'Caio Novo' where id = current_setting('teste.caio')::uuid;

@@ -2,7 +2,7 @@
 
 Para o dono do projeto, que nunca usou o Supabase. Cada passo diz o que clicar ou digitar e o que você deve ver. O custo é R$ 0: só planos gratuitos. Nenhum passo pede cartão de crédito nem domínio pago.
 
-Situação em 05/12/2026: a spec do painel (`docs/superpowers/specs/2026-12-02-painel-rachel-design.md`) diz que o projeto real já existe, com as migrações do núcleo aplicadas e o TOTP ligado. O que mais deste roteiro já foi feito nele está a confirmar. Se um passo já estiver feito, confira o resultado e siga. Para o painel da Rachel, a ordem é: passo 4 (migrações novas), passo 6 (funções), passo 12 (conta e TOTP), passo 11 (serviços e horários) e passo 13 (publicar).
+Situação em 05/12/2026: a spec do painel (`docs/superpowers/specs/2026-12-02-painel-rachel-design.md`) diz que o projeto real já existe, com as migrações do núcleo aplicadas e o TOTP ligado. O que mais deste roteiro já foi feito nele está a confirmar. Se um passo já estiver feito, confira o resultado e siga. Para o painel da Rachel, a ordem é: passo 4 (migrações novas), passo 6 (funções), passo 13 (publicar o site), passo 12 (conta e TOTP da Rachel, no `/painel` do site publicado) e passo 11 (a Rachel cadastra serviços e horários sozinha, pelo painel). Enquanto ela não cadastra, o site público fica sem serviços para agendar: só divulgue o endereço depois do passo 11.
 
 Este roteiro não foi testado de ponta a ponta num projeto real. Os nomes de botões e menus do painel do Supabase podem estar um pouco diferentes. Se uma tela não bater com o texto, pare e pergunte antes de seguir.
 
@@ -56,7 +56,7 @@ npx supabase --workdir .. link --project-ref <REF>
 
 O `login` abre o navegador para você autorizar. O `link` termina com uma mensagem de que ligou o projeto; ele pode pedir a senha do banco (passo 2).
 
-Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas do banco; estão em `supabase/migrations/`. São 18 arquivos: 11 do núcleo (do `20261201000100_` ao `20261201001000_`) e 7 do painel:
+Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas do banco; estão em `supabase/migrations/`. São 19 arquivos: 11 do núcleo (do `20261201000100_` ao `20261201001000_`) e 8 do painel:
 
 - `20261202000100_faixas_atendimento.sql`
 - `20261202000200_servico_mostrar_duracao.sql`
@@ -65,8 +65,9 @@ Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas 
 - `20261202000500_admin_substituir_faixas.sql`
 - `20261205000100_redefinir_senha_sem_admin.sql`
 - `20261205000200_historico_sem_motivo_na_anonimizacao.sql`
+- `20261206000100_motivo_ignorado_em_ficha_anonimizada.sql`
 
-Se o núcleo já está no projeto real, a CLI deve listar só os 7 do painel. Aplique-os antes de publicar a função `redefinir-senha` (passo 6), que depende da `20261205000100_`, e antes do PR final para a `main` (passo 13), porque o site novo lê as tabelas novas.
+Se o núcleo já está no projeto real, a CLI deve listar só os 8 do painel. Aplique-os antes de publicar a função `redefinir-senha` (passo 6), que depende da `20261205000100_`, e antes do PR final para a `main` (passo 13), porque o site novo lê as tabelas novas.
 
 A migração `20261202000100_` apaga a tabela `expediente`. A spec diz que ela está vazia no projeto real. Confira antes, no "SQL Editor" do painel (menu da esquerda, "New query"):
 
@@ -232,9 +233,9 @@ Baixe o artefato e restaure localmente, seguindo [backup.md](backup.md), seção
 
 ## 11. Cadastrar os serviços e os horários reais
 
-Faça o passo 12 antes deste: o painel só abre para a administradora com o TOTP ativado.
+Faça os passos 13 e 12 antes deste: o painel só abre para a administradora com o TOTP ativado.
 
-Os serviços e os horários entram pelo painel da Rachel, em `/painel` (antes de o site ser publicado, rode-o no computador, como no passo 12):
+Os serviços e os horários entram pelo painel da Rachel, em `/painel` no site publicado; é ela mesma quem cadastra:
 
 1. Em `/painel/servicos`, cadastre cada serviço (nome, descrição, preço, duração, categoria e se a duração aparece para a cliente).
 2. Em `/painel/horarios`, escolha a semana e adicione as faixas de cada dia, por exemplo 09:00 às 12:00. Uma pausa de almoço são duas faixas. "Copiar a semana anterior" repete as faixas na semana escolhida. Semana sem faixa não oferece horário no site.
@@ -275,13 +276,7 @@ A linha de `configuracoes` já vem com valores padrão: 15 minutos entre atendim
 
 ## 12. Criar a conta da Rachel como administradora e ativar o TOTP
 
-Faça este passo antes do passo 13, ou seja, antes de o site público ser ligado ao banco, e com a Rachel ao seu lado, com o celular dela. Os itens 4 (tornar administradora) e 6 (ativar o TOTP) são feitos um em seguida do outro, sem pausa: entre os dois, quem souber a senha da conta consegue cadastrar o próprio aplicativo autenticador e entrar como administradora. Por isso, prepare o item 6 (painel aberto no computador, aplicativo autenticador instalado no celular dela) antes de começar o item 4.
-
-Como o site ainda não foi publicado, o painel roda no seu computador, ligado ao projeto real. Este caminho vem do código e não foi testado contra um projeto hospedado:
-
-1. Em `frontend/.env`, troque os valores de `NUXT_PUBLIC_SUPABASE_URL` e `NUXT_PUBLIC_SUPABASE_ANON_KEY` pelos do passo 3. Nunca coloque a chave `service_role` nesse arquivo.
-2. Rode `npm run dev` dentro de `frontend/` e abra o endereço que o terminal mostrar, com `/painel` no fim.
-3. Quando terminar este passo e o 11, clique em "Sair" no painel e rode `npm run db:env` para o `.env` voltar a apontar para o banco local (o Supabase local precisa estar no ar).
+Faça este passo depois do passo 13 (site publicado), com a Rachel ao seu lado, com o celular dela, abrindo `/painel` no endereço do site. Os itens 4 (tornar administradora) e 6 (ativar o TOTP) são feitos um em seguida do outro, sem pausa: entre os dois, quem souber a senha da conta consegue cadastrar o próprio aplicativo autenticador e entrar como administradora. Por isso, prepare o item 6 (aplicativo autenticador instalado no celular dela, página `/painel` aberta) antes de começar o item 4. Este caminho ainda não foi testado contra o projeto hospedado.
 
 A conta da Rachel é criada no painel do Supabase, **nunca pelo site**. O site não verifica e-mails: qualquer pessoa pode se cadastrar com o e-mail dela antes. Se você depois tornasse administradora a conta com aquele e-mail, estaria dando o acesso a essa pessoa.
 
@@ -317,7 +312,7 @@ Nas entradas seguintes o painel pede a senha e o código. A sessão fica lembrad
 
 Faça uma vez, depois de ativar o TOTP. A ideia é confirmar que trocar a senha pelo painel encerra as sessões da cliente (as entradas que ela deixou abertas). No Supabase local um teste automático prova isso; no projeto hospedado está a confirmar.
 
-1. No site rodando no computador, crie uma conta de teste agendando um horário (precisa de um serviço e uma faixa, passo 11). Deixe essa aba aberta, sem recarregar.
+1. No site publicado, crie uma conta de teste agendando um horário (precisa de um serviço e uma faixa, passo 11). Deixe essa aba aberta, sem recarregar.
 2. No SQL Editor, conte as sessões dela (o resultado deve ser 1 ou mais):
 
    ```sql
@@ -449,4 +444,4 @@ O banco não tem gatilho que recuse esse `update` (a regra de troca de status fi
 
 ## Não conferido
 
-Os nomes de menus e botões do painel do Supabase, a publicação da função (inclusive o `--use-api`, que veio da ajuda do comando) e o comportamento de `verify_jwt` no projeto hospedado, se o `link` pede a senha do banco, a regra do GitHub sobre workflows só rodarem à mão se estiverem na `main`, a política de pausa do plano gratuito o limite de tentativas do TOTP, o encerramento das sessões quando a senha é redefinida e o uso do painel pelo `npm run dev` contra o projeto real vieram do que o repositório e a documentação indicam, sem teste num projeto real.
+Os nomes de menus e botões do painel do Supabase, a publicação da função (inclusive o `--use-api`, que veio da ajuda do comando) e o comportamento de `verify_jwt` no projeto hospedado, se o `link` pede a senha do banco, a regra do GitHub sobre workflows só rodarem à mão se estiverem na `main`, a política de pausa do plano gratuito o limite de tentativas do TOTP, o encerramento das sessões quando a senha é redefinida e o uso do painel no site publicado contra o projeto real vieram do que o repositório e a documentação indicam, sem teste num projeto real.

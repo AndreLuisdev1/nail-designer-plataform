@@ -344,7 +344,7 @@ Como restaurar uma cópia de verdade: [docs/ops/backup.md](../../docs/ops/backup
 
 ## Banco (pgTAP)
 
-Testes do banco Supabase local: 10 arquivos pgTAP em `supabase/tests/` (628 testes) e um script de concorrência. Precisam do Docker Desktop e do banco no ar (`npm run db:start`). Rode dentro de `frontend/`:
+Testes do banco Supabase local: 10 arquivos pgTAP em `supabase/tests/` (629 testes) e um script de concorrência. Precisam do Docker Desktop e do banco no ar (`npm run db:start`). Rode dentro de `frontend/`:
 
 - `npm run db:test`: recria o banco, aplica as migrações e roda os 10 arquivos duas vezes, com o fuso do banco em UTC e em `Pacific/Kiritimati`. Para rodar só um arquivo: `npm run db:test -- ../supabase/tests/<arquivo>.sql`.
 - `npm run db:concorrencia`: a corrida entre sessões (seção no fim).
@@ -441,7 +441,7 @@ Cobre `admin_criar_agendamento`, `admin_alterar_status`, `admin_atualizar_client
 - Fichas: `admin_atualizar_cliente_manual` limpa campos com `NULL`, recusa ficha com conta (`FICHA_COM_CONTA`), inexistente ou anonimizada e dados inválidos sem mexer na ficha. `admin_vincular_cliente` move os 2 agendamentos para a conta e a ficha manual some, sem tocar no histórico nem em outra ficha; manual com manual, conta com conta, ordem trocada, a mesma ficha e destino anonimizado dão `FICHA_INVALIDA`, id inexistente ou nulo dá `CLIENTE_NAO_ENCONTRADO`, e nada é movido nas recusas.
 - Privilégios: as 4 funções de `private` e os 4 envelopes só para `authenticated`; o validador interno `validar_ficha_manual` não é executável por ninguém; funções de `private` `SECURITY DEFINER` e envelopes `SECURITY INVOKER`, todos com `search_path` vazio.
 
-Somando: 2 + 9 + 50 + 40 + 36 + 90 + 194 + 192 + 8 + 7 = 628 testes em 10 arquivos (`000` a `090`), todos nos dois fusos.
+Somando: 2 + 9 + 50 + 40 + 36 + 90 + 194 + 192 + 8 + 8 = 629 testes em 10 arquivos (`000` a `090`), todos nos dois fusos.
 
 ### Concorrência (`supabase/tests/concorrencia/concorrencia.mjs`)
 
@@ -461,6 +461,6 @@ Para ver o teste falhar: apague a constraint (`alter table public.agendamentos d
 
 `conta_da_ficha_para_redefinir`: só o service_role executa; devolve a conta de uma cliente e nada para administradora, ficha sem conta, inexistente ou anonimizada.
 
-### 090_historico_sem_motivo.sql (7 testes)
+### 090_historico_sem_motivo.sql (8 testes)
 
 Anonimizada a ficha (por `anonimizar_conta`, pela conta apagada no Auth ou pela ficha manual apagada a pedido), os motivos escritos à mão somem do histórico e os fixos do sistema ficam; as linhas continuam, outras fichas não são tocadas e a função do gatilho não é chamável.
