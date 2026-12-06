@@ -6,21 +6,16 @@ const p = defineProps<{
   data: string | null;
   hora: string;
   duracaoMin: number;
+  mostrarDuracao: boolean;
   preco: number;
-  valorFinal: number;
 }>();
 
 const linhas = computed<[string, string][]>(() => [
   ['Serviço', p.servico],
   ['Dia', p.data ? formatarDataLonga(p.data) : 'A escolher'],
   ['Horário', p.hora || 'A escolher'],
-  ['Duração', formatarDuracao(p.duracaoMin)],
-  [
-    'Valor',
-    p.valorFinal === p.preco
-      ? formatarPreco(p.preco)
-      : `${formatarPreco(p.valorFinal)} (era ${formatarPreco(p.preco)})`,
-  ],
+  ...(p.mostrarDuracao ? ([['Duração', formatarDuracao(p.duracaoMin)]] as [string, string][]) : []),
+  ['Valor', formatarPreco(p.preco)],
 ]);
 </script>
 

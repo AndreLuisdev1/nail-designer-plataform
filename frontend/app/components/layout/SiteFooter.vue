@@ -32,7 +32,7 @@ const legais = [
         </div>
       </div>
       <p class="text-supporting">
-        Serviços, valores e horários deste site são exemplos: nada do que você preenche é enviado ou guardado.
+        As fotos do portfólio e o e-mail de contato ainda serão trocados pelos definitivos.
       </p>
     </div>
   </footer>

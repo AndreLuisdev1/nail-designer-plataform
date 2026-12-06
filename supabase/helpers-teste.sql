@@ -32,10 +32,13 @@ begin
   return v_id;
 end $$;
 
-create function testes.como(p_uid uuid, p_aal text default 'aal1') returns void
+-- aal2 traz o amr com o TOTP concluído há p_idade_totp (o Auth emite assim; eh_admin() exige no máximo 7 dias)
+create function testes.como(p_uid uuid, p_aal text default 'aal1', p_idade_totp interval default '0') returns void
 language plpgsql as $$
 begin
-  perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_aal)::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_aal,
+    'amr', case when p_aal = 'aal2' then json_build_array(json_build_object('method', 'totp',
+      'timestamp', floor(extract(epoch from now() - p_idade_totp)))) end)::text, true);
   set local role authenticated;
 end $$;
 
@@ -78,3 +81,10 @@ language plpgsql as $$
 begin
   insert into private.admins (user_id) values (p_uid);
 end $$;
+
+-- A mesma faixa em cada dia de p_de a p_ate (inclusive).
+create function testes.faixas(p_de date, p_ate date, p_inicio time, p_fim time) returns void
+language sql as $$
+  insert into public.faixas_atendimento (data, hora_inicio, hora_fim)
+  select p_de + g, p_inicio, p_fim from generate_series(0, p_ate - p_de) g
+$$;

@@ -1,5 +1,5 @@
 // Servidor estático mínimo para os e2e: serve o resultado de `nuxt generate` com os mesmos
-// cabeçalhos que o Cloudflare Pages aplica (public/_headers). Uso: node servidor.mjs <pasta> <porta>
+// cabeçalhos que o Cloudflare Pages aplica (<pasta>/_headers). Uso: node servidor.mjs <pasta> <porta>
 import {createServer} from 'node:http';
 import {readFileSync, statSync} from 'node:fs';
 import {extname, join, resolve, sep} from 'node:path';
@@ -79,6 +79,7 @@ export function iniciar(pasta, porta, cabecalhos) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [pasta = '.output/public', porta = '3100'] = process.argv.slice(2);
-  const cabecalhos = lerCabecalhos(new URL('../../public/_headers', import.meta.url));
+  // o _headers já com o marcador trocado (aplicar-csp.mjs), igual ao que vai para produção
+  const cabecalhos = lerCabecalhos(join(resolve(pasta), '_headers'));
   iniciar(pasta, Number(porta), cabecalhos).then(({porta: p}) => console.log(`http://127.0.0.1:${p}`));
 }

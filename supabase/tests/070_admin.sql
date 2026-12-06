@@ -1,5 +1,5 @@
 begin;
-select plan(150);
+select plan(192);
 
 -- Nenhuma data é fixa: futuras saem de testes.proxima_data, passadas de pg_temp.passado (hoje em São Paulo menos N dias),
 -- então tudo vale em qualquer dia e nos dois fusos do banco.
@@ -9,7 +9,7 @@ insert into public.categorias_servico (nome) values ('Esmaltação');
 insert into public.servicos (id, slug, nome, nome_curto, duracao_min, preco_centavos, categoria_id, ativo) values
   ('5e000000-0000-0000-0000-000000000001', 'gel', 'Gel na unha', 'Gel', 60, 12000, (select id from public.categorias_servico limit 1), true),
   ('5e000000-0000-0000-0000-000000000002', 'inativo', 'Serviço inativo', 'Inativo', 30, 5000, (select id from public.categorias_servico limit 1), false);
--- sem expediente nenhum de propósito: a admin passa por cima dele
+-- sem faixa nenhuma de propósito: a admin passa por cima dele
 
 select testes.criar_usuaria('rachel@teste.local', 'Rachel Admin', '11987654329');
 select testes.criar_usuaria('sonia@teste.local', 'Sonia Admin', '11987654328');
@@ -107,7 +107,9 @@ insert into chamadas (funcao, sql) values
   ('admin_criar_agendamento', $q$select public.admin_criar_agendamento('5e000000-0000-0000-0000-000000000001', testes.proxima_data(2, 1), '10:00', null, 'Fulana Teste')$q$),
   ('admin_alterar_status', $q$select public.admin_alterar_status('aa000000-0000-0000-0000-0000000000ff', 'cancelado')$q$),
   ('admin_atualizar_cliente_manual', $q$select public.admin_atualizar_cliente_manual('c1000000-0000-0000-0000-000000000001', 'Outro Nome', null, null)$q$),
-  ('admin_vincular_cliente', $q$select public.admin_vincular_cliente('c1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000002')$q$);
+  ('admin_vincular_cliente', $q$select public.admin_vincular_cliente('c1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000002')$q$),
+  ('admin_anonimizar_ficha_manual', $q$select public.admin_anonimizar_ficha_manual('c1000000-0000-0000-0000-000000000001')$q$),
+  ('admin_substituir_faixas', $q$select public.admin_substituir_faixas(testes.proxima_data(2, 1), testes.proxima_data(2, 1), '[]')$q$);
 
 -- ---------- Quem não é admin ----------
 select testes.como(pg_temp.uid('ana@teste.local'), 'aal2');
@@ -180,12 +182,12 @@ select is((select preco_centavos from public.agendamentos where id = current_set
 select is((select preco_centavos from public.servicos where id = '5e000000-0000-0000-0000-000000000001'), 12000,
   'o preço combinado não mexe no preço do serviço');
 
--- a admin passa por cima de expediente, bloqueio, grade e antecedência
+-- a admin passa por cima de faixa, bloqueio, grade e antecedência
 select set_config('teste.a7', pg_temp.nova(testes.proxima_data(4, 1), '03:30', p_cliente => current_setting('teste.ana_cli')::uuid)::text, true);
 select set_config('teste.a8', pg_temp.nova(pg_temp.passado(5), '10:07', p_cliente => current_setting('teste.ana_cli')::uuid)::text, true);
 select is(
   (select inicio = (testes.proxima_data(4, 1) + time '03:30') at time zone 'America/Sao_Paulo' from public.agendamentos where id = current_setting('teste.a7')::uuid),
-  true, 'horário fora do expediente, fora da grade e dentro de um bloqueio é aceito');
+  true, 'horário fora da faixa, fora da grade e dentro de um bloqueio é aceito');
 select is(
   (select inicio = (pg_temp.passado(5) + time '10:07') at time zone 'America/Sao_Paulo' from public.agendamentos where id = current_setting('teste.a8')::uuid),
   true, 'horário no passado e fora da grade é aceito');
@@ -403,6 +405,34 @@ select is((select cliente_id from public.agendamentos where id = current_setting
 select is(pg_temp.hist(current_setting('teste.m1')::uuid) || '#' || pg_temp.hist(current_setting('teste.m2')::uuid), '->confirmado|~#->confirmado|~',
   'o histórico dos agendamentos movidos fica como estava');
 
+-- ---------- admin_anonimizar_ficha_manual ----------
+select set_config('teste.o1', pg_temp.nova(testes.proxima_data(2, 1), '18:00', p_nome => 'Olga Manual', p_celular => '11912345600', p_email => 'olga@exemplo.com')::text, true);
+select set_config('teste.olga', (select cliente_id::text from public.agendamentos where id = current_setting('teste.o1')::uuid), true);
+select set_config('teste.o2', pg_temp.nova(testes.proxima_data(3, 1), '18:00', p_cliente => current_setting('teste.olga')::uuid)::text, true);
+select set_config('teste.o3', pg_temp.nova(pg_temp.passado(6), '18:00', p_cliente => current_setting('teste.olga')::uuid)::text, true);
+select set_config('teste.o4', pg_temp.nova(testes.proxima_data(2, 1), '19:30', p_cliente => current_setting('teste.nina')::uuid)::text, true);
+
+select is(pg_temp.erro(format($q$select public.admin_anonimizar_ficha_manual(%L::uuid)$q$, v.id)), v.esperado, v.caso)
+from (values
+  ('c1ffffff-0000-0000-0000-000000000001', 'P0001|CLIENTE_NAO_ENCONTRADO|Não encontramos essa cliente.', 'ficha que não existe'),
+  (current_setting('teste.zoe_cli'), 'P0001|CLIENTE_NAO_ENCONTRADO|Não encontramos essa cliente.', 'ficha já anonimizada'),
+  (current_setting('teste.bia_cli'), 'P0001|FICHA_COM_CONTA|Esta cliente tem conta e só ela exclui os próprios dados.', 'ficha com conta')
+) v(id, esperado, caso);
+select is(pg_temp.erro($q$select public.admin_anonimizar_ficha_manual(null)$q$),
+  'P0001|CLIENTE_NAO_ENCONTRADO|Não encontramos essa cliente.', 'anonimizar com id nulo');
+
+select is(pg_temp.erro(format($q$select public.admin_anonimizar_ficha_manual(%L::uuid)$q$, current_setting('teste.olga'))),
+  'sem erro', 'anonimizar a ficha manual funciona');
+select is((select concat_ws('|', nome is null, email is null, celular is null, anonimizado_em is not null)
+           from public.clientes where id = current_setting('teste.olga')::uuid), 't|t|t|t', 'a ficha fica sem dados pessoais e anonimizada');
+select is((select string_agg(status::text, ',' order by inicio) from public.agendamentos where id in (current_setting('teste.o1')::uuid, current_setting('teste.o2')::uuid)),
+  'cancelado,cancelado', 'as reservas futuras da ficha foram canceladas');
+select is(pg_temp.ult(current_setting('teste.o1')::uuid), 'confirmado>cancelado|ficha apagada a pedido', 'o histórico registra o motivo');
+select is((select status::text from public.agendamentos where id = current_setting('teste.o3')::uuid), 'confirmado', 'a reserva passada da ficha fica intacta');
+select is((select status::text from public.agendamentos where id = current_setting('teste.o4')::uuid), 'confirmado', 'reserva de outra ficha não é tocada');
+select is(pg_temp.erro(format($q$select public.admin_anonimizar_ficha_manual(%L::uuid)$q$, current_setting('teste.olga'))),
+  'P0001|CLIENTE_NAO_ENCONTRADO|Não encontramos essa cliente.', 'a segunda chamada dá CLIENTE_NAO_ENCONTRADO');
+
 -- ---------- Admin removida: o mesmo JWT aal2 perde o acesso na hora ----------
 select testes.voltar();
 select testes.como(pg_temp.uid('sonia@teste.local'), 'aal2');
@@ -424,30 +454,98 @@ select is(
      'public.admin_alterar_status(uuid,public.status_agendamento,text)', 'private.admin_alterar_status(uuid,public.status_agendamento,text)',
      'public.admin_atualizar_cliente_manual(uuid,text,text,text)', 'private.admin_atualizar_cliente_manual(uuid,text,text,text)',
      'public.admin_vincular_cliente(uuid,uuid)', 'private.admin_vincular_cliente(uuid,uuid)',
+     'public.admin_anonimizar_ficha_manual(uuid)', 'private.admin_anonimizar_ficha_manual(uuid)',
+     'public.admin_substituir_faixas(date,date,jsonb)', 'private.admin_substituir_faixas(date,date,jsonb)',
      'private.validar_ficha_manual(text,text,text)']) with ordinality t(fn, n)),
   array['public.admin_criar_agendamento(uuid,date,time,uuid,text,text,text,int)=010', 'private.admin_criar_agendamento(uuid,date,time,uuid,text,text,text,int)=010',
         'public.admin_alterar_status(uuid,public.status_agendamento,text)=010', 'private.admin_alterar_status(uuid,public.status_agendamento,text)=010',
         'public.admin_atualizar_cliente_manual(uuid,text,text,text)=010', 'private.admin_atualizar_cliente_manual(uuid,text,text,text)=010',
         'public.admin_vincular_cliente(uuid,uuid)=010', 'private.admin_vincular_cliente(uuid,uuid)=010',
+        'public.admin_anonimizar_ficha_manual(uuid)=010', 'private.admin_anonimizar_ficha_manual(uuid)=010',
+        'public.admin_substituir_faixas(date,date,jsonb)=010', 'private.admin_substituir_faixas(date,date,jsonb)=010',
         'private.validar_ficha_manual(text,text,text)=000'],
-  'as 4 funções e os 4 envelopes: só authenticated executa (anon e service_role não); o validador interno não é de ninguém');
+  'as funções e os envelopes: só authenticated executa (anon e service_role não); o validador interno não é de ninguém');
 select is(
   (select array_agg(p.proname || '=' || p.prosecdef::text || '|' || coalesce(p.proconfig::text, '-') order by p.proname)
    from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'admin\_%'),
-  array['admin_alterar_status=false|{"search_path=\"\""}', 'admin_atualizar_cliente_manual=false|{"search_path=\"\""}',
-        'admin_criar_agendamento=false|{"search_path=\"\""}', 'admin_vincular_cliente=false|{"search_path=\"\""}'],
+  array['admin_alterar_status=false|{"search_path=\"\""}', 'admin_anonimizar_ficha_manual=false|{"search_path=\"\""}', 'admin_atualizar_cliente_manual=false|{"search_path=\"\""}',
+        'admin_criar_agendamento=false|{"search_path=\"\""}', 'admin_substituir_faixas=false|{"search_path=\"\""}', 'admin_vincular_cliente=false|{"search_path=\"\""}'],
   'os envelopes são SECURITY INVOKER com search_path vazio');
 select is(
   (select array_agg(p.proname || '=' || p.prosecdef::text || '|' || coalesce(p.proconfig::text, '-') order by p.proname)
    from pg_proc p where p.pronamespace = 'private'::regnamespace and p.proname like 'admin\_%'),
-  array['admin_alterar_status=true|{"search_path=\"\""}', 'admin_atualizar_cliente_manual=true|{"search_path=\"\""}',
-        'admin_criar_agendamento=true|{"search_path=\"\""}', 'admin_vincular_cliente=true|{"search_path=\"\""}'],
+  array['admin_alterar_status=true|{"search_path=\"\""}', 'admin_anonimizar_ficha_manual=true|{"search_path=\"\""}', 'admin_atualizar_cliente_manual=true|{"search_path=\"\""}',
+        'admin_criar_agendamento=true|{"search_path=\"\""}', 'admin_substituir_faixas=true|{"search_path=\"\""}', 'admin_vincular_cliente=true|{"search_path=\"\""}'],
   'as 4 funções de private são SECURITY DEFINER com search_path vazio');
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
    where p.pronamespace = 'private'::regnamespace and has_function_privilege('authenticated', p.oid, 'EXECUTE') and p.proname like 'admin\_%'),
-  array['admin_alterar_status', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento', 'admin_vincular_cliente'],
-  'authenticated executa as 4 funções admin_* de private e nenhuma outra com esse prefixo');
+  array['admin_alterar_status', 'admin_anonimizar_ficha_manual', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento', 'admin_substituir_faixas',
+        'admin_vincular_cliente'],
+  'authenticated executa as funções admin_* de private e nenhuma outra com esse prefixo');
+
+-- ---------- admin_substituir_faixas ----------
+-- p_faixas: [{"data":"AAAA-MM-DD","hora_inicio":"HH:MM","hora_fim":"HH:MM"}], todo data entre p_de e p_ate; tudo ou nada.
+select set_config('teste.de', testes.proxima_data(0, 8)::text, true);
+select testes.faixas(testes.proxima_data(0, 8), testes.proxima_data(0, 8) + 2, '09:00', '12:00');
+-- vizinhas do trecho (véspera e dia seguinte ao fim) e uma passada: nenhuma pode mudar
+select testes.faixas(testes.proxima_data(0, 8) - 1, testes.proxima_data(0, 8) - 1, '09:00', '12:00');
+select testes.faixas(testes.proxima_data(0, 8) + 7, testes.proxima_data(0, 8) + 7, '09:00', '12:00');
+select testes.faixas(pg_temp.passado(3), pg_temp.passado(3), '09:00', '12:00');
+-- retrato de todas as faixas, com dias relativos ao início do trecho
+create function pg_temp.faixas() returns text language sql volatile as $$
+  select coalesce(string_agg((data - current_setting('teste.de')::date) || ' ' || to_char(hora_inicio, 'HH24:MI') || '-' || to_char(hora_fim, 'HH24:MI'),
+                             ';' order by data, hora_inicio), '')
+  from public.faixas_atendimento where data >= (now() at time zone 'America/Sao_Paulo')::date
+$$;
+-- elementos [dias depois do início, hora_inicio, hora_fim] viram o jsonb da função; o trecho é p_de..p_de+6
+create function pg_temp.subst(p_elementos text[]) returns text language sql volatile as $$
+  select pg_temp.erro(format('select public.admin_substituir_faixas(%L::date, %L::date, %L::jsonb)',
+    current_setting('teste.de'), current_setting('teste.de')::date + 6,
+    (select coalesce(jsonb_agg(jsonb_build_object('data', current_setting('teste.de')::date + split_part(e, ' ', 1)::int,
+       'hora_inicio', split_part(e, ' ', 2), 'hora_fim', split_part(e, ' ', 3)) order by n), '[]'::jsonb)
+     from unnest(p_elementos) with ordinality u(e, n))))
+$$;
+grant execute on function pg_temp.faixas(), pg_temp.subst(text[]) to public;
+select set_config('teste.antes', pg_temp.faixas(), true);
+select is(current_setting('teste.antes'), '-1 09:00-12:00;0 09:00-12:00;1 09:00-12:00;2 09:00-12:00;7 09:00-12:00', 'cenário das faixas');
+
+select testes.como(pg_temp.uid('rachel@teste.local'), 'aal2');
+select matches(pg_temp.subst(array['0 14:00 18:00', '3 09:00 12:00', '3 11:00 13:00']),
+  '^23P01\|conflicting key value violates exclusion constraint "faixas_sem_sobreposicao"\|',
+  'sobreposição no meio do lote: 23P01');
+select is(pg_temp.faixas(), current_setting('teste.antes'), '... e nada foi apagado nem gravado');
+select matches(pg_temp.subst(array['0 14:00 18:00', '3 12:00 09:00']), '^23514\|', 'faixa que termina antes de começar: 23514');
+select matches(pg_temp.subst(array['0 14:00 18:00', '3 09:00:30 12:00']), '^23514\|', 'hora com segundos: 23514');
+select matches(pg_temp.erro(format($q$select public.admin_substituir_faixas(%L::date, %L::date, jsonb_build_array(jsonb_build_object('data', %L, 'hora_fim', '12:00')))$q$,
+  current_setting('teste.de'), current_setting('teste.de'), current_setting('teste.de'))), '^23502\|', 'elemento sem hora_inicio: 23502');
+select is(pg_temp.subst(array['0 14:00 18:00', '7 14:00 18:00']),
+  'P0001|FAIXA_FORA_DO_PERIODO|Há uma faixa fora do período escolhido.', 'data depois de p_ate');
+select is(pg_temp.subst(array['-1 14:00 18:00']), 'P0001|FAIXA_FORA_DO_PERIODO|Há uma faixa fora do período escolhido.', 'data antes de p_de');
+select is(pg_temp.erro(format($q$select public.admin_substituir_faixas(%L::date, %L::date, '[{"hora_inicio":"09:00","hora_fim":"10:00"}]')$q$,
+  current_setting('teste.de'), current_setting('teste.de'))), 'P0001|FAIXA_FORA_DO_PERIODO|Há uma faixa fora do período escolhido.', 'elemento sem data');
+select is(pg_temp.erro(format('select public.admin_substituir_faixas(%L::date, %L::date, %s)', pg_temp.passado(1), current_setting('teste.de'), v.f)),
+  'P0001|FAIXA_PASSADA|Só dá para mexer em faixas de hoje em diante.', 'p_de antes de hoje é recusado (' || v.f || ')')
+from (values ($v$'[]'$v$)) v(f);
+select is(pg_temp.erro(format($q$select public.admin_substituir_faixas(%L::date, %L::date, %s)$q$, v.de, v.ate, v.f)),
+  'P0001|PERIODO_INVALIDO|Escolha um período válido.', v.caso)
+from (values
+  (current_setting('teste.de')::date + 1, current_setting('teste.de')::date, $v$'[]'$v$, 'p_ate antes de p_de'),
+  (null, current_setting('teste.de')::date, $v$'[]'$v$, 'p_de nulo'),
+  (current_setting('teste.de')::date, null, $v$'[]'$v$, 'p_ate nulo')
+) v(de, ate, f, caso);
+select is(pg_temp.erro(format($q$select public.admin_substituir_faixas(%L::date, %L::date, %s)$q$,
+  current_setting('teste.de'), current_setting('teste.de'), v.f)), 'P0001|FAIXAS_INVALIDAS|Lista de faixas inválida.', v.caso)
+from (values ('null', 'p_faixas nulo não apaga o trecho'), ($v$'{}'$v$, 'p_faixas que não é array')) v(f, caso);
+select is(pg_temp.faixas(), current_setting('teste.antes'), 'nenhuma recusa mexeu nas faixas');
+
+select is(pg_temp.subst(array['0 14:00 18:00', '3 09:00 12:00', '3 12:00 13:00']), 'sem erro', 'substitui o trecho (faixas encostadas valem)');
+select is(pg_temp.faixas(), '-1 09:00-12:00;0 14:00-18:00;3 09:00-12:00;3 12:00-13:00;7 09:00-12:00',
+  'o trecho é trocado e as vizinhas ficam');
+select is(pg_temp.subst(array[]::text[]), 'sem erro', 'lista vazia');
+select is(pg_temp.faixas(), '-1 09:00-12:00;7 09:00-12:00', 'lista vazia apaga só o trecho');
+select testes.voltar();
+select is((select count(*) from public.faixas_atendimento where data = pg_temp.passado(3)), 1::bigint, 'a faixa passada continua');
 
 select * from finish();
 rollback;

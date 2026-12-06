@@ -2,7 +2,9 @@
 
 Para o dono do projeto, que nunca usou o Supabase. Cada passo diz o que clicar ou digitar e o que você deve ver. O custo é R$ 0: só planos gratuitos. Nenhum passo pede cartão de crédito nem domínio pago.
 
-O projeto real ainda não existe, então este roteiro não foi testado de ponta a ponta. Os nomes de botões e menus do painel do Supabase podem estar um pouco diferentes. Se uma tela não bater com o texto, pare e pergunte antes de seguir.
+Situação em 05/12/2026: a spec do painel (`docs/superpowers/specs/2026-12-02-painel-rachel-design.md`) diz que o projeto real já existe, com as migrações do núcleo aplicadas e o TOTP ligado. O que mais deste roteiro já foi feito nele está a confirmar. Se um passo já estiver feito, confira o resultado e siga. Para o painel da Rachel, a ordem é: passo 4 (migrações novas), passo 6 (funções), passo 13 (publicar o site), passo 12 (conta e TOTP da Rachel, no `/painel` do site publicado) e passo 11 (a Rachel cadastra serviços e horários sozinha, pelo painel). Enquanto ela não cadastra, o site público fica sem serviços para agendar: só divulgue o endereço depois do passo 11.
+
+Este roteiro não foi testado de ponta a ponta num projeto real. Os nomes de botões e menus do painel do Supabase podem estar um pouco diferentes. Se uma tela não bater com o texto, pare e pergunte antes de seguir.
 
 O que você precisa ter à mão:
 
@@ -54,7 +56,28 @@ npx supabase --workdir .. link --project-ref <REF>
 
 O `login` abre o navegador para você autorizar. O `link` termina com uma mensagem de que ligou o projeto; ele pode pedir a senha do banco (passo 2).
 
-Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas do banco; estão em `supabase/migrations/` (11 arquivos, do `20261201000100_` ao `20261201001000_`). Primeiro só veja o que seria aplicado:
+Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas do banco; estão em `supabase/migrations/`. São 19 arquivos: 11 do núcleo (do `20261201000100_` ao `20261201001000_`) e 8 do painel:
+
+- `20261202000100_faixas_atendimento.sql`
+- `20261202000200_servico_mostrar_duracao.sql`
+- `20261202000300_admin_anonimizar_ficha.sql`
+- `20261202000400_e_admin_cadastrada.sql`
+- `20261202000500_admin_substituir_faixas.sql`
+- `20261205000100_redefinir_senha_sem_admin.sql`
+- `20261205000200_historico_sem_motivo_na_anonimizacao.sql`
+- `20261206000100_motivo_ignorado_em_ficha_anonimizada.sql`
+
+Se o núcleo já está no projeto real, a CLI deve listar só os 8 do painel. Aplique-os antes de publicar a função `redefinir-senha` (passo 6), que depende da `20261205000100_`, e antes do PR final para a `main` (passo 13), porque o site novo lê as tabelas novas.
+
+A migração `20261202000100_` apaga a tabela `expediente`. A spec diz que ela está vazia no projeto real. Confira antes, no "SQL Editor" do painel (menu da esquerda, "New query"):
+
+```sql
+select count(*) from public.expediente;
+```
+
+O esperado é `0` (ou o erro de que a tabela não existe, se as migrações do painel já foram aplicadas). Se vier outro número, pare e pergunte: a própria migração também se recusa a apagar a tabela com linhas e interrompe o `db push`.
+
+Primeiro só veja o que seria aplicado:
 
 ```
 npx supabase --workdir .. db push --remote --dry-run
@@ -65,7 +88,7 @@ O `--remote` diz que o alvo é o projeto ligado no passo anterior; sem ele, a CL
 
 **Não use `--include-seed`.** O `supabase/seed.sql` tem serviços e horários de exemplo, só para o computador local. O `db push` não o aplica por padrão.
 
-Para conferir: no painel, "Table Editor" deve listar 9 tabelas no schema `public` (`agendamentos`, `bloqueios`, `categorias_servico`, `clientes`, `configuracoes`, `consentimentos`, `expediente`, `historico_status`, `servicos`). Só `configuracoes` tem uma linha; as outras estão vazias.
+Para conferir: no painel, "Table Editor" deve listar 9 tabelas no schema `public` (`agendamentos`, `bloqueios`, `categorias_servico`, `clientes`, `configuracoes`, `consentimentos`, `faixas_atendimento`, `historico_status`, `servicos`). Num projeto recém-criado, só `configuracoes` tem uma linha.
 
 ## 5. Ajustar o login (Authentication)
 
@@ -87,27 +110,39 @@ Site URL é o endereço do site em produção, o que está em `DESIGN.md`, seç�
 
 Limite de cadastros: o `config.jsonc` local permite 200 cadastros ou logins a cada 5 minutos por endereço de internet (`auth.rate_limit.sign_in_sign_ups`), valor alto só para os testes automáticos rodarem. No projeto real, deixe o limite que o painel já mostra em "Rate Limits" e anote o valor. Se clientes reclamarem de "Muitas tentativas", é aí que se aumenta.
 
-O comentário do `config.jsonc` diz que MFA é do plano Pro. Não conferi isso para o TOTP. Se o painel não deixar ligar o TOTP no plano gratuito, pare e pergunte: a conta da Rachel só vira administradora com TOTP (passo 12).
+TOTP no plano gratuito: a spec registra que o dono o ligou no projeto real em 02/12/2026 (o comentário "plano Pro" no `config.jsonc` vem do modelo da CLI). Se o painel não deixar ligar, pare e pergunte: sem TOTP a Rachel não entra no painel dela (passo 12).
 
-## 6. Publicar a função de exclusão de conta
+Dois valores para conferir nesta tela e anotar (os dois a confirmar no projeto hospedado):
 
-A função `excluir-conta` (em `supabase/functions/excluir-conta/`) apaga a conta de uma cliente quando ela pede em "Meus agendamentos". Dentro de `frontend/`:
+- Em "Rate Limits", veja se há um limite de tentativas para o código do TOTP (verificação de segundo fator) e qual é. Sem limite, alguém que descubra a senha da Rachel poderia testar códigos de 6 dígitos em sequência. Se não encontrar o limite, anote isso e pergunte.
+- A validade do token de acesso (a "chave" temporária que o navegador usa depois do login; procure "JWT expiry" nas configurações de sessão ou de JWT). O esperado é 3600 segundos (1 hora), como no `config.jsonc`. A política de privacidade diz "até 1 hora".
+
+## 6. Publicar as duas funções
+
+Edge Function é um pequeno programa que roda nos servidores do Supabase, onde a chave `service_role` fica protegida. São duas:
+
+- `excluir-conta` (`supabase/functions/excluir-conta/`) apaga a conta de uma cliente quando ela pede em "Meus agendamentos".
+- `redefinir-senha` (`supabase/functions/redefinir-senha/`) gera uma senha provisória para uma cliente quando a Rachel pede no painel.
+
+Antes, o passo 4 precisa estar feito: a `redefinir-senha` usa uma função do banco criada pela migração `20261205000100_`. Dentro de `frontend/`:
 
 ```
 npx supabase --workdir .. functions deploy excluir-conta --use-api
+npx supabase --workdir .. functions deploy redefinir-senha --use-api
 ```
 
 O `--use-api` publica sem usar o Docker. Ele aparece na ajuda do comando (`functions deploy --help`), mas não testei: se der erro, instale o Docker Desktop, ligue-o e rode o comando sem `--use-api`.
 
-O `verify_jwt` dessa função é `false` no `supabase/config.jsonc` (bloco `functions`), e a CLI lê esse arquivo ao publicar. Isso desliga a checagem de login que o Supabase faria antes de a função rodar. É necessário porque o navegador manda uma pergunta prévia (`OPTIONS`) sem login, e a checagem a recusaria. A função confere o login sozinha, dentro dela: sem um token válido, responde 401.
+O `verify_jwt` das duas é `false` no `supabase/config.jsonc` (bloco `functions`), e a CLI lê esse arquivo ao publicar. Isso desliga a checagem de login que o Supabase faria antes de a função rodar. É necessário porque o navegador manda uma pergunta prévia (`OPTIONS`) sem login, e a checagem a recusaria. Cada função confere o login sozinha: a `excluir-conta` exige o token da própria cliente, e a `redefinir-senha` exige o da administradora com o segundo fator. Sem isso, respondem 401.
 
-Confira que a função respondeu ela mesma, e não o Supabase. No terminal (`curl.exe`, com `.exe`, porque no PowerShell `curl` é outro comando):
+Confira que cada função respondeu ela mesma, e não o Supabase. No terminal (`curl.exe`, com `.exe`, porque no PowerShell `curl` é outro comando):
 
 ```
 curl.exe -i -X POST https://<REF>.supabase.co/functions/v1/excluir-conta
+curl.exe -i -X POST https://<REF>.supabase.co/functions/v1/redefinir-senha
 ```
 
-Esperado: `401` com o texto `{"ok":false}`. Se vier outra mensagem de 401 (por exemplo, falando de "authorization header"), o `verify_jwt` não foi aplicado: publique de novo com `--no-verify-jwt` no fim do comando (`... functions deploy excluir-conta --use-api --no-verify-jwt`).
+Esperado nas duas: `401` com o texto `{"ok":false}`. Se vier outra mensagem de 401 (por exemplo, falando de "authorization header"), o `verify_jwt` não foi aplicado: publique de novo aquela função com `--no-verify-jwt` no fim do comando (`... functions deploy <NOME> --use-api --no-verify-jwt`).
 
 ## 7. Gerar a chave do backup
 
@@ -160,7 +195,7 @@ Troque `[YOUR-PASSWORD]` (ou `<SENHA-DO-BANCO>`) pela senha do passo 2. O usuár
 
 ## 9. Dar ao site o endereço do projeto
 
-O job `deploy` do `.github/workflows/ci.yml` gera o site e o publica no Cloudflare. O site precisa saber a URL e a chave pública no momento de gerar. Hoje o job não as recebe. No bloco `env:` desse job (o que já tem `CLOUDFLARE_API_TOKEN`), acrescente:
+O job `deploy` do `.github/workflows/ci.yml` gera o site e o publica no Cloudflare. O site precisa saber a URL e a chave pública no momento de gerar. O `ci.yml` deste ramo já as passa ao job, então não há nada para editar: confira só que o bloco `env:` tem estas linhas:
 
 ```yaml
       NUXT_PUBLIC_SUPABASE_URL: ${{ github.event_name == 'push' && vars.SUPABASE_URL || '' }}
@@ -172,8 +207,6 @@ São os mesmos valores do passo 8, com os nomes que o site lê. Só o job `deplo
 O `github.event_name == 'push' && ... || ''` quer dizer: use o valor só quando o job roda por um push, que neste `ci.yml` só acontece na `main`; nos outros casos, deixe vazio. Sem essa condição, a prévia de cada PR (a cópia de teste do site que o job publica antes do merge) gravaria cadastros e agendamentos no banco real. Com a URL vazia, a prévia abre, mas as partes que dependem do banco mostram o estado de erro. Isso é esperado.
 
 Na hora de gerar, o `frontend/scripts/aplicar-csp.mjs` pega `NUXT_PUBLIC_SUPABASE_URL` e a coloca no `connect-src` da política de segurança do site (a lista de endereços com que o navegador pode falar). Ele só aceita `https://`. Sem essas variáveis, o site é gerado mas não consegue falar com o banco.
-
-Faça essa edição no ramo `feat/front-cliente`, depois de mesclar nele o PR da fatia 4 e antes do PR final. A ordem está no passo 13.
 
 ## 10. Rodar o backup uma vez e restaurar a cópia
 
@@ -198,18 +231,28 @@ Você deve ver a rodada verde e, no fim da página dela, um artefato `backup-<n�
 
 Baixe o artefato e restaure localmente, seguindo [backup.md](backup.md), seção "Restaurar". Faça isso numa pasta fora do repositório: a cópia aberta tem dados de clientes, e o repositório é público. Essa primeira restauração prova o caminho (dump, criptografia, restauração) com o banco ainda quase vazio. A prova com dados vem no passo 15, com uma conta de teste.
 
-## 11. Cadastrar os serviços e o expediente reais
+## 11. Cadastrar os serviços e os horários reais
 
-Enquanto o painel da Rachel não existe, os serviços e o expediente entram pelo SQL Editor do Supabase (menu da esquerda). Clique em "New query", cole o texto, clique em "Run".
+Faça os passos 13 e 12 antes deste: o painel só abre para a administradora com o TOTP ativado.
 
-Regras que o banco confere (`supabase/migrations/20261201000200_tabelas.sql`):
+Os serviços e os horários entram pelo painel da Rachel, em `/painel` no site publicado; é ela mesma quem cadastra:
+
+1. Em `/painel/servicos`, cadastre cada serviço (nome, descrição, preço, duração, categoria e se a duração aparece para a cliente).
+2. Em `/painel/horarios`, escolha a semana e adicione as faixas de cada dia, por exemplo 09:00 às 12:00. Uma pausa de almoço são duas faixas. "Copiar a semana anterior" repete as faixas na semana escolhida. Semana sem faixa não oferece horário no site.
+
+O site mostra os próximos 30 dias (`dias_abertos`). Preço alterado aparece sem publicar o site de novo.
+
+### Plano B: pelo SQL Editor
+
+Use só se o painel não abrir. No SQL Editor, clique em "New query", cole o texto, clique em "Run".
+
+Regras que o banco confere:
 
 - Preço em **centavos**: R$ 180,00 vira `18000`.
 - `duracao_min`: de 5 a 720 minutos.
 - `slug`: texto curto sem acento, em minúsculas, com hífen no lugar de espaço (`gel`, `manutencao-gel`). É único e vai na URL.
 - `nome_curto`: até 20 caracteres. `descricao`: até 500.
-- `dia_semana`: 0 é domingo, 1 segunda, e assim até 6, sábado.
-- Horário de expediente em horas cheias ou meias (sem segundos). Duas janelas no mesmo dia não podem se sobrepor; a pausa do almoço são duas linhas.
+- Faixas de horário (`faixas_atendimento`): cada uma tem a data, o início e o fim, sem segundos. O fim vem depois do início, e duas faixas do mesmo dia não podem se sobrepor.
 
 Exemplo. Os nomes e valores são inventados: troque pelos da Rachel.
 
@@ -221,19 +264,19 @@ select 'gel', 'Alongamento em gel', 'Gel', 'Texto que a cliente lê no site.', 1
 from public.categorias_servico
 where nome = 'Alongamento';
 
-insert into public.expediente (dia_semana, hora_inicio, hora_fim) values
-  (2, '09:00', '12:00'),
-  (2, '13:00', '19:00'),
-  (6, '08:00', '14:00');
+insert into public.faixas_atendimento (data, hora_inicio, hora_fim) values
+  ('2026-12-15', '09:00', '12:00'),
+  ('2026-12-15', '13:00', '19:00'),
+  ('2026-12-19', '08:00', '14:00');
 ```
 
 Para trocar um preço: `update public.servicos set preco_centavos = 19000 where slug = 'gel';`. Para tirar um serviço do site, desative em vez de apagar: `update public.servicos set ativo = false where slug = 'gel';` (serviço que já tem agendamento não pode ser apagado). O site lê os serviços a cada visita, então a mudança aparece sem publicar o site de novo.
 
-A linha de `configuracoes` já vem com valores padrão: 15 minutos entre atendimentos, horários de 30 em 30 minutos, 2 h de antecedência mínima, 30 dias de agenda aberta, 3 horários futuros por cliente.
+A linha de `configuracoes` já vem com valores padrão: 15 minutos entre atendimentos, horários de 30 em 30 minutos, 2 h de antecedência mínima, 30 dias de agenda aberta, 3 horários futuros por cliente. O painel não tem tela para mudar essas regras; a mudança é por SQL. Também não há tela de bloqueio: para fechar um período, tire ou encurte a faixa.
 
-## 12. Criar a conta da Rachel como administradora
+## 12. Criar a conta da Rachel como administradora e ativar o TOTP
 
-Faça este passo antes do passo 13, ou seja, antes de o site público ser ligado ao banco.
+Faça este passo depois do passo 13 (site publicado), com a Rachel ao seu lado, com o celular dela, abrindo `/painel` no endereço do site. Os itens 4 (tornar administradora) e 6 (ativar o TOTP) são feitos um em seguida do outro, sem pausa: entre os dois, quem souber a senha da conta consegue cadastrar o próprio aplicativo autenticador e entrar como administradora. Por isso, prepare o item 6 (aplicativo autenticador instalado no celular dela, página `/painel` aberta) antes de começar o item 4. Este caminho ainda não foi testado contra o projeto hospedado.
 
 A conta da Rachel é criada no painel do Supabase, **nunca pelo site**. O site não verifica e-mails: qualquer pessoa pode se cadastrar com o e-mail dela antes. Se você depois tornasse administradora a conta com aquele e-mail, estaria dando o acesso a essa pessoa.
 
@@ -254,18 +297,44 @@ A Rachel é administradora quando duas coisas são verdadeiras: o `id` da conta 
    ```
 
 5. Confira: `select * from private.admins;` deve mostrar uma linha, com esse `id`.
+6. Logo em seguida, ative o TOTP. TOTP é o código de 6 dígitos que um aplicativo autenticador (Google Authenticator, por exemplo) mostra no celular e troca a cada 30 segundos.
+   1. Em `/painel`, a Rachel digita o e-mail e a senha dela e clica em "Entrar".
+   2. Na primeira entrada aparece a tela "Ativar o código", com um QR code e uma chave escrita.
+   3. No aplicativo autenticador do celular dela, adicione uma conta e leia o QR code (ou digite a chave). Não fotografe nem copie o QR code ou a chave: quem os tiver gera os mesmos códigos.
+   4. Digite o código de 6 dígitos e clique em "Ativar e entrar".
+   5. A agenda deve abrir.
+
+Nas entradas seguintes o painel pede a senha e o código. A sessão fica lembrada no aparelho por até 7 dias, e "Sair" apaga na hora. Se ela perder o celular com o aplicativo, o fator precisa ser removido da conta pelo painel do Supabase ou por SQL (caminho a confirmar; não foi testado).
 
 **Pare** se a consulta do item 1 mostrar alguma linha, se o painel (ou o site) disser que o e-mail já tem conta, ou se o item 3 mostrar um `created_at` que não é de agora. Outra pessoa pode ter criado essa conta. Não rode o `insert`: apague a conta em "Authentication", "Users", e recomece do item 1. Se já tiver rodado o `insert` numa conta errada, apague a conta (a linha em `private.admins` sai junto) e siga [incidente.md](incidente.md).
 
-Ainda não existe tela para cadastrar o TOTP: o painel da Rachel não foi construído. Até lá, a linha em `private.admins` fica sem efeito, e serviços, expediente e agendamentos continuam pelo SQL Editor.
+### Conferir a redefinição de senha
+
+Faça uma vez, depois de ativar o TOTP. A ideia é confirmar que trocar a senha pelo painel encerra as sessões da cliente (as entradas que ela deixou abertas). No Supabase local um teste automático prova isso; no projeto hospedado está a confirmar.
+
+1. No site publicado, crie uma conta de teste agendando um horário (precisa de um serviço e uma faixa, passo 11). Deixe essa aba aberta, sem recarregar.
+2. No SQL Editor, conte as sessões dela (o resultado deve ser 1 ou mais):
+
+   ```sql
+   select count(*) from auth.sessions s
+   join auth.users u on u.id = s.user_id
+   where u.email = '<E-MAIL-DA-CONTA-DE-TESTE>';
+   ```
+
+3. Em outro navegador (ou janela anônima), em `/painel/clientes`, abra a ficha de teste, clique em "Redefinir senha" e em "Sim, redefinir a senha". A senha provisória aparece uma vez.
+4. Rode a contagem de novo. O esperado é `0`. Se continuar maior que zero, as sessões não são encerradas: pare e pergunte, porque a política de privacidade diz que são.
+5. Entre com a senha provisória em "Meus agendamentos" e troque-a em "Meus dados", "Alterar senha". Depois exclua a conta de teste.
+
+Mesmo com as sessões encerradas, um acesso que já estava aberto pode continuar valendo até o token vencer (até 1 hora). Se o SQL Editor não deixar ler `auth.sessions`, anote e pergunte.
 
 ## 13. Levar tudo para a `main` e para o ar
 
-Situação em 02/12/2026: o PR #13 já está na `main`. Os PRs #11, #12 e #14 também foram mesclados, mas na ordem inversa, e por isso o ramo `feat/front-cliente` recebeu só a primeira fatia. O ramo `feat/front-cliente-backup` (fatia 4) contém as fatias 2, 3 e 4 e as correções da revisão. Siga esta ordem:
+Antes do PR final para a `main`, confira: migrações aplicadas (passo 4) e duas funções publicadas (passo 6). Os passos 12 e 11 vêm depois da publicação, pelo `/painel` do site no ar; até lá o `/agendar` fica sem serviços e horários, e o endereço não deve ser divulgado.
 
-1. Abra um PR de `feat/front-cliente-backup` para `feat/front-cliente` (se ele ainda não estiver aberto). Confira na página que a base é `feat/front-cliente`, espere o `verificar` ficar verde e mescle.
-2. Faça o passo 9 (variáveis no `ci.yml`), direto em `feat/front-cliente`.
-3. Abra o PR final, de `feat/front-cliente` para a `main`. A `main` só aceita mesclar se o ramo estiver em dia com ela, e ela já terá mudado (#13 e a PR do passo 10). Se o GitHub mostrar "Update branch" no PR final, clique nele e espere o `verificar` ficar verde de novo.
+Os ramos do painel (`feat/painel-*`) e o ramo `feat/front-cliente-backup` já foram mesclados em `feat/front-cliente` (conferido em 06/12/2026). Falta só:
+
+1. Confira as variáveis do passo 9.
+2. Abra o PR final, de `feat/front-cliente` para a `main`. A `main` só aceita mesclar se o ramo estiver em dia com ela, e ela tem 3 commits que o ramo não tem (#13 e #17). Se o GitHub mostrar "Update branch" no PR final, clique nele e espere o `verificar` ficar verde de novo.
 
 Quando o PR final for mesclado, o job `deploy` publica o site em produção, já ligado ao projeto real. O `noindex` continua no código, então os buscadores ficam de fora. O endereço do site está no `DESIGN.md`. Como o endereço é público, só compartilhe depois do passo 15.
 
@@ -368,8 +437,8 @@ O limite de horários futuros é por conta, e o e-mail não é verificado, entã
 
 5. Apague as contas falsas em "Authentication", "Users", e religue o cadastro.
 
-O banco não tem gatilho que recuse esse `update` (a regra de troca de status fica na função que o futuro painel vai usar), mas não rodei esses comandos. Para dificultar uma repetição, existe o Cloudflare Turnstile (captcha gratuito) ligado no Auth do Supabase; ele pede mudança no código e está nas pendências do `DESIGN.md`.
+O banco não tem gatilho que recuse esse `update` (a regra de troca de status fica na função que o painel usa), mas não rodei esses comandos. Para dificultar uma repetição, existe o Cloudflare Turnstile (captcha gratuito) ligado no Auth do Supabase; ele pede mudança no código e está nas pendências do `DESIGN.md`.
 
 ## Não conferido
 
-Os nomes de menus e botões do painel do Supabase, a publicação da função (inclusive o `--use-api`, que veio da ajuda do comando) e o comportamento de `verify_jwt` no projeto hospedado, se o `link` pede a senha do banco, a regra do GitHub sobre workflows só rodarem à mão se estiverem na `main`, a política de pausa do plano gratuito e a disponibilidade do TOTP no plano gratuito vieram do que o repositório e a documentação indicam, sem teste num projeto real.
+Os nomes de menus e botões do painel do Supabase, a publicação da função (inclusive o `--use-api`, que veio da ajuda do comando) e o comportamento de `verify_jwt` no projeto hospedado, se o `link` pede a senha do banco, a regra do GitHub sobre workflows só rodarem à mão se estiverem na `main`, a política de pausa do plano gratuito o limite de tentativas do TOTP, o encerramento das sessões quando a senha é redefinida e o uso do painel no site publicado contra o projeto real vieram do que o repositório e a documentação indicam, sem teste num projeto real.

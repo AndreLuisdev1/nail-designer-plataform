@@ -1,4 +1,4 @@
-// Dados da marca. Instagram e e-mail ainda são exemplos e aparecem rotulados no site.
+// Dados da marca. Endereço, telefone e Instagram são os reais; o e-mail ainda é um exemplo (`exemplo: true`) e aparece rotulado no site.
 export const marca = {
   nome: 'Rachel Ferreira Nail Designer',
   nomeCompleto: 'Rachel Ferreira',

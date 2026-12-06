@@ -21,7 +21,8 @@ const forwardedProps = useForwardProps(delegatedProps)
     :class="cn(
       buttonVariants({ variant: 'ghost' }),
       'size-(--calendar-cell) p-0 text-base font-normal aria-selected:opacity-100',
-      '[&[data-today]:not([data-selected])]:bg-accent [&[data-today]:not([data-selected])]:text-accent-foreground',
+      // Hoje só se destaca quando dá para escolher: desativado, parece como os outros desativados.
+      '[&[data-today]:not([data-selected]):not([data-disabled]):not([data-unavailable])]:bg-accent [&[data-today]:not([data-selected]):not([data-disabled]):not([data-unavailable])]:text-accent-foreground',
       // Selected
       // Marcado: igual ao horário marcado (dourado, contorno de 2 px, negrito).
       'data-[selected]:bg-primary data-[selected]:text-primary-foreground data-[selected]:ring-2 data-[selected]:ring-inset data-[selected]:ring-selected-border data-[selected]:font-semibold data-[selected]:hover:bg-primary',

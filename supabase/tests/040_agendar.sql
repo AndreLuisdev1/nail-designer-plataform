@@ -9,7 +9,7 @@ insert into public.servicos (id, slug, nome, nome_curto, duracao_min, preco_cent
   ('5e000000-0000-0000-0000-000000000001', 'gel', 'Gel na unha', 'Gel', 60, 12000, (select id from public.categorias_servico limit 1), true),
   ('5e000000-0000-0000-0000-000000000004', 'inativo', 'Serviço inativo', 'Inativo', 30, 5000, (select id from public.categorias_servico limit 1), false);
 -- todos os dias, 09:00 às 18:00: assim qualquer data de teste tem horário
-insert into public.expediente (dia_semana, hora_inicio, hora_fim) select d, '09:00', '18:00' from generate_series(0, 6) d;
+select testes.faixas(private.hoje(), private.hoje() + 90, '09:00', '18:00');
 
 select testes.criar_usuaria('ana@teste.local', 'Ana Teste', '11987654321');
 select testes.criar_usuaria('bia@teste.local', 'Bia Teste', '11987654322');
@@ -126,7 +126,7 @@ select is(pg_temp.erro('5e000000-0000-0000-0000-000000000001', testes.proxima_da
   'HORARIO_INDISPONIVEL: hora fora da grade de 30 min');
 select is(pg_temp.erro('5e000000-0000-0000-0000-000000000001', testes.proxima_data(2, 1), '08:00'),
   'P0001|HORARIO_INDISPONIVEL|Esse horário acabou de ser reservado. Escolha outro abaixo.',
-  'HORARIO_INDISPONIVEL: hora fora do expediente');
+  'HORARIO_INDISPONIVEL: hora fora da faixa');
 -- dias_abertos = 30 dias corridos contando hoje: hoje + 30 já está fora
 select is(pg_temp.erro('5e000000-0000-0000-0000-000000000001', (now() at time zone 'America/Sao_Paulo')::date + 30, '10:00'),
   'P0001|HORARIO_INDISPONIVEL|Esse horário acabou de ser reservado. Escolha outro abaixo.',

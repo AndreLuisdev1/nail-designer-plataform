@@ -1,60 +1,58 @@
 <script setup lang="ts">
 import {parseDate, type DateValue} from '@internationalized/date';
 import {Check} from '@lucide/vue';
-import {
-  aplicarCupom,
-  formatarDataLonga,
-  horariosLivres,
-  proximosDias,
-  type Agora,
-} from '@/features/agendamento/lib/agenda';
-import type {Inicial} from '@/features/agendamento/lib/parametros';
-import {primeiroNome as primeiroNomeDe, validarDados, type Dados} from '@/features/agendamento/lib/validacao';
+import {formatarDataLonga} from '@/features/agendamento/lib/agenda';
+import {agruparPorDia} from '@/features/agendamento/lib/horarios';
+import {resolverInicial, type Pedido} from '@/features/agendamento/lib/parametros';
+import {traduzirErro} from '@/features/agendamento/lib/erros';
+import {primeiroNome as primeiroNomeDe, type Dados} from '@/features/agendamento/lib/validacao';
+import FormularioConta from '@/features/conta/FormularioConta.vue';
 import ResumoAgendamento from '@/features/agendamento/ResumoAgendamento.vue';
-import {cupons, expediente, regras, reservasDeExemplo} from '@/data/agenda-exemplo';
 import {marca} from '@/data/marca';
-import {buscarServico, servicos} from '@/data/servicos';
+import {buscarPorSlug} from '@/features/agendamento/lib/servicos';
 
-const {agora, inicial} = defineProps<{agora: Agora; inicial: Inicial}>();
+const {pedido} = defineProps<{pedido: Pedido}>();
+
+const {servicos, erro, carregar} = useServicos();
+const {usuario, sair} = useSessao();
 
 const PASSOS = ['Serviço', 'Dia e horário', 'Seus dados', 'Revisão'] as const;
+const AVISOS = [
+  'Escolha um serviço para continuar.',
+  'Escolha o dia e o horário para continuar.',
+  'Entre ou crie sua conta para continuar.',
+];
 const TITULOS = ['Qual serviço você quer?', 'Escolha o dia e o horário', 'Seus dados', 'Confira e confirme'];
 
-const passo = ref(inicial.passo);
-const servicoId = ref(inicial.servicoId);
-const data = ref<string | null>(inicial.data);
-const hora = ref(inicial.hora);
+const passo = ref(0);
+const servicoId = ref(pedido.slug ?? ''); // slug do serviço; um slug que não existe é limpo em resolver()
+const data = ref<string | null>(null);
+const hora = ref('');
+// Link com serviço: o passo inicial só se decide depois de ler os serviços e os horários dele.
+const resolvido = ref(!pedido.slug);
 // Dados pessoais só na memória da página: nada vai para localStorage, sessionStorage ou URL.
 const dados = reactive<Dados>({nome: '', email: '', celular: '', aceite: false});
-const promo = ref(false);
-const erros = ref<Partial<Record<keyof Dados, string>>>({});
-const cupomTexto = ref('');
-const cupom = ref<ReturnType<typeof aplicarCupom> | null>(null);
 const enviando = ref(false);
 const concluido = ref(false);
 const aviso = ref('');
 const titulo = useTemplateRef<HTMLHeadingElement>('titulo');
 
-const servico = computed(() => buscarServico(servicoId.value));
-const dias = proximosDias(agora.data, regras.diasAbertos, expediente, true);
-const reservas = reservasDeExemplo(dias);
-const livres = (d: string) =>
-  servico.value
-    ? horariosLivres({...regras, data: d, duracaoMin: servico.value.duracaoMin, expediente, reservas, agora})
-    : [];
-const horasDoDia = computed(() => (data.value ? livres(data.value) : []));
-const diasComHorario = computed(() => new Set(dias.filter((d) => livres(d).length > 0)));
-const valorFinal = computed(() => (cupom.value?.ok ? cupom.value.valorFinal : (servico.value?.preco ?? 0)));
+const servico = computed(() => buscarPorSlug(servicos.value ?? [], servicoId.value));
+const {horarios, erro: erroHorarios, recarregar} = useHorarios(computed(() => servico.value?.id ?? null));
+const porDia = computed(() => agruparPorDia(horarios.value ?? []));
+const dias = computed(() => [...porDia.value.keys()]);
+const horasDoDia = computed(() => (data.value ? (porDia.value.get(data.value) ?? []) : []));
 const podeAvancar = computed(
   () =>
     (passo.value === 0 && !!servico.value) ||
     (passo.value === 1 && !!data.value && !!hora.value) ||
-    passo.value === 2,
+    (passo.value === 2 && !!usuario.value),
 );
 
 // Calendário do Reka trabalha com DateValue; o resto do fluxo, com 'AAAA-MM-DD'.
-const minDia = parseDate(dias[0]!);
-const maxDia = parseDate(dias[dias.length - 1]!);
+// Só são lidos com horários na tela, então `dias` não está vazio.
+const minDia = computed(() => parseDate(dias.value[0]!));
+const maxDia = computed(() => parseDate(dias.value[dias.value.length - 1]!));
 const dia = computed({
   get: () => (data.value ? parseDate(data.value) : undefined),
   set: (v: DateValue | undefined) => {
@@ -62,26 +60,50 @@ const dia = computed({
     hora.value = '';
   },
 });
-// Abre no mês do primeiro dia com vaga (perto da virada do mês, o mês atual pode não ter nenhum).
-const primeiroComVaga = computed(() => parseDate(dias.find((d) => diasComHorario.value.has(d)) ?? dias[0]!));
-const diaSemVaga = (d: DateValue) => !diasComHorario.value.has(d.toString());
+// O calendário abre no mês do primeiro dia com vaga (perto da virada do mês, o atual pode não ter nenhum).
+const diaSemVaga = (d: DateValue) => !porDia.value.has(d.toString());
 
 // Leva o foco ao título da etapa quando ela muda, para leitor de tela e teclado (não ao abrir a página).
 const trocou = ref(false);
+// Fixar o passo do link ao abrir não é "trocar de etapa": sem foco e sem animação.
+let abrindo = false;
 // O resumo só anima quando aparece (da etapa 0 para a 1), não ao abrir a página nem a cada etapa em que já está lá.
 const mostrarResumo = computed(() => !!servico.value && passo.value > 0 && passo.value < 3);
 const resumoEntra = ref(false);
-watch(mostrarResumo, (v) => (resumoEntra.value = v));
+// Por mudança de etapa (não por mostrarResumo): os serviços chegam depois, e isso não pode animar o resumo.
+watch(passo, (p, o) => {
+  const visivel = (n: number) => n > 0 && n < 3;
+  if (!abrindo && visivel(p) !== visivel(o)) resumoEntra.value = visivel(p);
+});
 watch([passo, concluido], () => {
+  if (abrindo) return;
   trocou.value = true;
   nextTick(() => titulo.value?.focus());
+});
+
+watch(
+  [servicos, horarios],
+  () => {
+    if (resolvido.value || !servicos.value || (servico.value && !horarios.value)) return;
+    const i = resolverInicial(pedido, servicos.value, horarios.value);
+    abrindo = true;
+    ({passo: passo.value, servicoId: servicoId.value, data: data.value, hora: hora.value} = i);
+    resolvido.value = true;
+    nextTick(() => (abrindo = false)); // depois dos observadores de passo
+  },
+  {immediate: true},
+);
+// Horários recarregados (outro serviço, "tentar de novo"): o dia ou a hora escolhidos podem ter deixado de existir.
+watch(horarios, (h) => {
+  if (!h || !resolvido.value) return;
+  if (data.value && !porDia.value.has(data.value)) data.value = null;
+  if (!horasDoDia.value.includes(hora.value)) hora.value = '';
 });
 
 function escolherServico(id: unknown) {
   aviso.value = '';
   servicoId.value = String(id);
   hora.value = '';
-  cupom.value = null;
 }
 
 function escolherHora(h: string) {
@@ -91,61 +113,73 @@ function escolherHora(h: string) {
 
 function voltarPara(etapa: unknown) {
   const i = Number(etapa) - 1;
-  if (i < passo.value) passo.value = i;
-}
-
-function aplicar() {
-  if (!servico.value) return;
-  cupom.value = aplicarCupom({
-    codigo: cupomTexto.value,
-    servicoId: servico.value.id,
-    preco: servico.value.preco,
-    cupons,
-    hoje: agora.data,
-  });
+  if (i >= passo.value) return;
+  aviso.value = '';
+  passo.value = i;
 }
 
 function avancar() {
   if (!podeAvancar.value) {
-    aviso.value =
-      passo.value === 0 ? 'Escolha um serviço para continuar.' : 'Escolha o dia e o horário para continuar.';
+    aviso.value = AVISOS[passo.value] ?? '';
     return;
   }
   aviso.value = '';
-  if (passo.value === 2) {
-    erros.value = validarDados(dados);
-    if (Object.keys(erros.value).length) {
-      nextTick(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
-      return;
-    }
-  }
   passo.value++;
 }
 
 async function confirmar() {
-  if (enviando.value) return;
+  if (enviando.value || !servico.value || !data.value || !hora.value) return;
   enviando.value = true;
-  // Demonstração: nada é enviado nem guardado.
-  await new Promise((r) => setTimeout(r, 700));
-  enviando.value = false;
-  concluido.value = true;
+  aviso.value = '';
+  try {
+    const {error} = await useSupabase().rpc('criar_agendamento', {
+      p_servico_id: servico.value.id,
+      p_data: data.value,
+      p_hora: hora.value,
+    });
+    if (error) throw error;
+    concluido.value = true;
+  } catch (e) {
+    const {codigo, mensagem} = traduzirErro(e);
+    aviso.value = mensagem;
+    if (codigo === 'HORARIO_INDISPONIVEL') {
+      hora.value = '';
+      passo.value = 1;
+      recarregar();
+    } else if (codigo === 'NAO_AUTENTICADA') {
+      passo.value = 2;
+      sair(); // o token já não vale: zera a sessão local para o formulário pedir a entrada
+    }
+  } finally {
+    enviando.value = false;
+  }
 }
 
 function recomecar() {
+  aviso.value = '';
   concluido.value = false;
   passo.value = 0;
   servicoId.value = '';
   data.value = null;
   hora.value = '';
-  Object.assign(dados, {nome: '', email: '', celular: '', aceite: false});
-  promo.value = false;
-  cupom.value = null;
-  cupomTexto.value = '';
-  erros.value = {};
+  limparDados();
 }
 
+function limparDados() {
+  Object.assign(dados, {nome: '', email: '', celular: '', aceite: false});
+}
+// Sair (ou a sessão expirar) num computador compartilhado leva embora os dados pessoais; serviço e horário ficam.
+watch(usuario, (u) => {
+  if (u) return;
+  limparDados();
+  // A sessão acabou na revisão (expirou): sem conta não se confirma.
+  if (passo.value === 3 && !concluido.value) {
+    aviso.value = traduzirErro({message: 'NAO_AUTENTICADA'}).mensagem;
+    passo.value = 2;
+  }
+});
+
 const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
-const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : undefined);
 </script>
 
 <template>
@@ -154,20 +188,18 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
     <Alert variant="success" role="status">
       <AlertTitle>{{ servico.nome }}: {{ formatarDataLonga(data) }}, às {{ hora }}</AlertTitle>
       <AlertDescription>
-        Endereço: {{ marca.endereco.linha1 }}, {{ marca.endereco.linha2 }}. Avisos por e-mail ainda estão em
-        definição.
+        Endereço: {{ marca.endereco.linha1 }}, {{ marca.endereco.linha2 }}.
       </AlertDescription>
     </Alert>
-    <Alert variant="warning" role="note">
-      <AlertTitle>Isto é uma demonstração</AlertTitle>
-      <AlertDescription>
-        Nenhum horário foi reservado e nada do que você digitou foi enviado ou guardado.
-      </AlertDescription>
-    </Alert>
+    <p>Guarde este horário: não enviamos e-mail de confirmação.</p>
     <div class="flex flex-wrap gap-3">
-      <Button size="lg" as-child><NuxtLink to="/">Voltar ao início</NuxtLink></Button>
+      <Button size="lg" as-child><NuxtLink to="/meus-agendamentos">Ver meus agendamentos</NuxtLink></Button>
+      <Button variant="secondary" size="lg" as-child><NuxtLink to="/">Voltar ao início</NuxtLink></Button>
       <Button variant="secondary" size="lg" @click="recomecar">Marcar outro horário</Button>
+      <!-- Computador emprestado: a sessão em memória continuaria até fechar a página. -->
+      <Button v-if="usuario" variant="secondary" size="lg" @click="sair">Sair desta conta</Button>
     </div>
+    <p v-if="!usuario" role="status">Você saiu desta conta.</p>
   </div>
 
   <div v-else class="flex flex-col gap-8">
@@ -225,202 +257,104 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
     <div class="flex flex-col gap-8 lg:grid lg:grid-cols-3 lg:items-start">
       <Card class="py-0 lg:col-span-2">
         <div class="flex flex-col gap-6 p-4 md:p-6">
+          <!-- Link com serviço: até saber o passo (serviços e horários lidos), só o esqueleto ou o erro com nova tentativa. -->
+          <div v-if="!resolvido" :aria-busy="!erro && !erroHorarios" class="flex flex-col gap-6">
+            <ErroServicos v-if="erro" @tentar="carregar" />
+            <ErroServicos v-else-if="erroHorarios" assunto="os horários" @tentar="recarregar" />
+            <template v-else>
+              <span class="sr-only">Carregando…</span>
+              <Skeleton class="h-64" />
+            </template>
+          </div>
           <!-- A chave refaz o bloco a cada etapa, e a entrada toca só depois da primeira troca (não ao abrir a
                página). Os botões ficam fora: o que a cliente acabou de tocar não pisca. -->
-          <div :key="passo" :class="['flex flex-col gap-6', trocou && 'entrada']">
+          <div v-else :key="passo" :class="['flex flex-col gap-6', trocou && 'entrada']">
             <h2 ref="titulo" tabindex="-1">{{ TITULOS[passo] }}</h2>
 
-            <RadioGroup
-              v-if="passo === 0"
-              :model-value="servicoId"
-              aria-label="Serviço"
-              class="gap-0"
-              @update:model-value="escolherServico"
-            >
-              <Label
-                v-for="s in servicos"
-                :key="s.id"
-                :for="`servico-${s.id}`"
-                class="flex cursor-pointer items-start gap-3 py-2 text-base leading-normal font-normal"
+            <template v-if="passo === 0">
+              <ErroServicos v-if="erro" @tentar="carregar" />
+              <div v-else-if="!servicos" aria-busy="true">
+                <span class="sr-only">Carregando…</span>
+                <Skeleton class="h-64" />
+              </div>
+              <SemServicos v-else-if="!servicos.length" />
+              <RadioGroup
+                v-else
+                :model-value="servicoId"
+                aria-label="Serviço"
+                class="gap-0"
+                @update:model-value="escolherServico"
               >
-                <RadioGroupItem :id="`servico-${s.id}`" :value="s.id" class="mt-0.5" />
-                <span class="flex flex-1 flex-col gap-1">
-                  <span>{{ s.nome }}</span>
-                  <span class="text-supporting text-muted-foreground">{{ s.descricao }}</span>
-                </span>
-                <PrecoDuracao :preco="s.preco" :duracao-min="s.duracaoMin" />
-              </Label>
-            </RadioGroup>
+                <Label
+                  v-for="s in servicos"
+                  :key="s.id"
+                  :for="`servico-${s.slug}`"
+                  class="flex cursor-pointer items-start gap-3 py-2 text-base leading-normal font-normal"
+                >
+                  <RadioGroupItem :id="`servico-${s.slug}`" :value="s.slug" class="mt-0.5" />
+                  <span class="flex flex-1 flex-col gap-1">
+                    <span>{{ s.nome }}</span>
+                    <span class="text-supporting text-muted-foreground">{{ s.descricao }}</span>
+                  </span>
+                  <PrecoDuracao :preco="s.preco" :duracao-min="s.duracaoMin" :mostrar-duracao="s.mostrarDuracao" />
+                </Label>
+              </RadioGroup>
+            </template>
 
             <div
               v-if="passo === 1 && servico"
-              class="flex flex-col gap-6 md:grid md:grid-cols-2 md:items-start"
+              :aria-busy="!horarios && !erroHorarios"
+              class="flex flex-col gap-6"
             >
-              <div class="flex flex-col gap-2">
-                <span class="font-medium">Dia</span>
-                <Calendar
-                  v-model="dia"
-                  locale="pt-BR"
-                  :min-value="minDia"
-                  :max-value="maxDia"
-                  :is-date-disabled="diaSemVaga"
-                  :default-placeholder="dia ?? primeiroComVaga"
-                  calendar-label="Dia do atendimento"
-                  weekday-format="short"
-                  prevent-deselect
-                />
-                <p class="text-supporting text-muted-foreground">
-                  Dias sem horário livre para {{ servico.nome.toLowerCase() }} ficam desativados.
-                </p>
-              </div>
-              <div class="flex flex-col gap-2">
-                <p v-if="!data" class="text-muted-foreground">Escolha um dia para ver os horários.</p>
-                <template v-else>
-                  <span class="font-medium">Horários livres em {{ formatarDataLonga(data) }}</span>
-                  <!-- Botões soltos (não um grupo de rádio): quebram de linha quando há muitos horários. -->
-                  <div
-                    role="group"
-                    :aria-label="`Horários livres em ${formatarDataLonga(data)}`"
-                    class="flex flex-wrap gap-2"
-                  >
-                    <Toggle
-                      v-for="h in horasDoDia"
-                      :key="h"
-                      :model-value="hora === h"
-                      @update:model-value="escolherHora(h)"
+              <ErroServicos v-if="erroHorarios" assunto="os horários" @tentar="recarregar" />
+              <template v-else-if="!horarios">
+                <span class="sr-only">Carregando…</span>
+                <Skeleton class="h-64" />
+              </template>
+              <SemHorarios v-else-if="!horarios.length" />
+              <div v-else class="flex flex-col gap-6 md:grid md:grid-cols-2 md:items-start">
+                <div class="flex flex-col gap-2">
+                  <span class="font-medium">Dia</span>
+                  <Calendar
+                    v-model="dia"
+                    locale="pt-BR"
+                    :min-value="minDia"
+                    :max-value="maxDia"
+                    :is-date-disabled="diaSemVaga"
+                    :default-placeholder="dia ?? minDia"
+                    calendar-label="Dia do atendimento"
+                    weekday-format="short"
+                    prevent-deselect
+                  />
+                  <p class="text-supporting text-muted-foreground">
+                    Dias sem horário livre para {{ servico.nome.toLowerCase() }} ficam desativados.
+                  </p>
+                </div>
+                <div class="flex flex-col gap-2">
+                  <p v-if="!data" class="text-muted-foreground">Escolha um dia para ver os horários.</p>
+                  <template v-else>
+                    <span class="font-medium">Horários livres em {{ formatarDataLonga(data) }}</span>
+                    <!-- Botões soltos (não um grupo de rádio): quebram de linha quando há muitos horários. -->
+                    <div
+                      role="group"
+                      :aria-label="`Horários livres em ${formatarDataLonga(data)}`"
+                      class="flex flex-wrap gap-2"
                     >
-                      {{ h }}
-                    </Toggle>
-                  </div>
-                  <Exemplo label="Horários de exemplo" />
-                </template>
+                      <Toggle
+                        v-for="h in horasDoDia"
+                        :key="h"
+                        :model-value="hora === h"
+                        @update:model-value="escolherHora(h)"
+                      >
+                        {{ h }}
+                      </Toggle>
+                    </div>
+                  </template>
+                </div>
               </div>
             </div>
 
-            <form v-if="passo === 2" novalidate class="flex flex-col gap-5" @submit.prevent="avancar">
-              <p class="text-muted-foreground">
-                Usamos seus dados só para confirmar e lembrar o horário. Veja a
-                <NuxtLink to="/privacidade" class="link text-link hover:text-link-hover"
-                  >política de privacidade</NuxtLink
-                >.
-              </p>
-              <Field>
-                <FieldLabel for="nome"
-                  >Nome <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
-                >
-                <Input
-                  id="nome"
-                  :model-value="dados.nome"
-                  autocomplete="name"
-                  autocapitalize="words"
-                  required
-                  :aria-invalid="!!erros.nome"
-                  :aria-describedby="erroId('nome')"
-                  @update:model-value="dados.nome = String($event).slice(0, 80)"
-                />
-                <FieldError v-if="erros.nome" id="erro-nome">{{ erros.nome }}</FieldError>
-              </Field>
-              <Field>
-                <FieldLabel for="email"
-                  >E-mail <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
-                >
-                <Input
-                  id="email"
-                  type="email"
-                  :model-value="dados.email"
-                  autocomplete="email"
-                  inputmode="email"
-                  autocapitalize="off"
-                  required
-                  :aria-invalid="!!erros.email"
-                  :aria-describedby="erroId('email')"
-                  @update:model-value="dados.email = String($event).slice(0, 254)"
-                />
-                <FieldError v-if="erros.email" id="erro-email">{{ erros.email }}</FieldError>
-              </Field>
-              <Field>
-                <FieldLabel for="celular"
-                  >Celular com DDD
-                  <span class="font-normal text-muted-foreground">(obrigatório)</span></FieldLabel
-                >
-                <FieldDescription id="celular-dica">Só para avisos sobre o seu horário.</FieldDescription>
-                <Input
-                  id="celular"
-                  type="tel"
-                  :model-value="dados.celular"
-                  autocomplete="tel-national"
-                  inputmode="tel"
-                  required
-                  :aria-invalid="!!erros.celular"
-                  :aria-describedby="['celular-dica', erroId('celular')].filter(Boolean).join(' ')"
-                  @update:model-value="dados.celular = String($event).slice(0, 20)"
-                />
-                <FieldError v-if="erros.celular" id="erro-celular">{{ erros.celular }}</FieldError>
-              </Field>
-              <div class="flex flex-col gap-2">
-                <div class="flex flex-wrap items-end gap-2">
-                  <Field class="w-56">
-                    <FieldLabel for="cupom"
-                      >Cupom <span class="font-normal text-muted-foreground">(opcional)</span></FieldLabel
-                    >
-                    <Input
-                      id="cupom"
-                      :model-value="cupomTexto"
-                      autocapitalize="characters"
-                      @update:model-value="((cupomTexto = String($event).slice(0, 30)), (cupom = null))"
-                    />
-                  </Field>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="lg"
-                    :disabled="!cupomTexto.trim() || !servico"
-                    @click="aplicar"
-                  >
-                    Aplicar
-                  </Button>
-                </div>
-                <p v-if="cupom" role="status" :class="['font-medium', cupom.ok && 'text-accent-text']">
-                  {{ cupom.mensagem }}
-                </p>
-                <p class="text-supporting text-muted-foreground">Cupom de exemplo para testar: BEMVINDA10.</p>
-              </div>
-              <Field orientation="horizontal" class="items-start">
-                <Checkbox
-                  id="aceite"
-                  :model-value="dados.aceite"
-                  required
-                  :aria-invalid="!!erros.aceite"
-                  :aria-describedby="erroId('aceite')"
-                  class="mt-0.5"
-                  @update:model-value="dados.aceite = $event === true"
-                />
-                <div class="flex flex-col gap-1">
-                  <FieldLabel for="aceite" class="text-base font-normal">
-                    <span
-                      >Li e aceito os termos de uso e estou ciente da política de privacidade.
-                      <span class="font-normal text-muted-foreground">(obrigatório)</span></span
-                    >
-                  </FieldLabel>
-                  <FieldError v-if="erros.aceite" id="erro-aceite">{{ erros.aceite }}</FieldError>
-                </div>
-              </Field>
-              <Field orientation="horizontal" class="items-start">
-                <Checkbox
-                  id="promo"
-                  :model-value="promo"
-                  aria-describedby="promo-dica"
-                  class="mt-0.5"
-                  @update:model-value="promo = $event === true"
-                />
-                <div class="flex flex-col gap-1">
-                  <FieldLabel for="promo" class="text-base font-normal">
-                    Quero receber promoções por e-mail.
-                  </FieldLabel>
-                  <FieldDescription id="promo-dica">Opcional. Você pode sair quando quiser.</FieldDescription>
-                </div>
-              </Field>
-            </form>
+            <FormularioConta v-if="passo === 2" v-model:dados="dados" @entrou="avancar" />
 
             <div v-if="passo === 3 && servico && data" class="flex flex-col gap-5">
               <ResumoAgendamento
@@ -428,8 +362,8 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
                 :data="data"
                 :hora="hora"
                 :duracao-min="servico.duracaoMin"
+:mostrar-duracao="servico.mostrarDuracao"
                 :preco="servico.preco"
-                :valor-final="valorFinal"
               />
               <Alert variant="info" role="note">
                 <AlertTitle
@@ -440,11 +374,16 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
             </div>
           </div>
 
-          <p v-if="aviso" role="alert" class="entrada font-medium">{{ aviso }}</p>
-          <div class="flex flex-row-reverse flex-wrap justify-end gap-3">
-            <Button v-if="passo < 3" size="lg" @click="avancar">Continuar</Button>
-            <Button v-else size="lg" :aria-busy="enviando" @click="confirmar"> Confirmar agendamento </Button>
-            <Button v-if="passo > 0" variant="secondary" size="lg" @click="passo--">Voltar</Button>
+          <Alert v-if="aviso" variant="warning" class="entrada">
+            <AlertDescription>{{ aviso }}</AlertDescription>
+          </Alert>
+          <div v-if="resolvido" class="flex flex-row-reverse flex-wrap justify-end gap-3">
+            <Button v-if="passo < 2 || (passo === 2 && usuario)" size="lg" @click="avancar">Continuar</Button>
+            <Button v-else-if="passo === 3 && usuario" size="lg" :aria-busy="enviando" @click="confirmar">
+              Confirmar agendamento
+            </Button>
+            <AvisoEnvio :ativo="enviando" />
+            <Button v-if="passo > 0" variant="secondary" size="lg" @click="voltarPara(passo)">Voltar</Button>
           </div>
         </div>
       </Card>
@@ -460,8 +399,8 @@ const erroId = (campo: keyof Dados) => (erros.value[campo] ? `erro-${campo}` : u
             :data="data"
             :hora="hora"
             :duracao-min="servico.duracaoMin"
+:mostrar-duracao="servico.mostrarDuracao"
             :preco="servico.preco"
-            :valor-final="valorFinal"
           />
         </div>
       </Card>
