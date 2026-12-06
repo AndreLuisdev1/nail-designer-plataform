@@ -1,81 +1,154 @@
 # Agenda da Rachel
 
-Site e agendamento online da Rachel, nail designer. O site lê serviços, horários e expediente de um banco Supabase e grava cadastros e agendamentos nele. O projeto Supabase real ainda não foi criado: o roteiro está em [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md). Até lá, o site publicado é uma demonstração, e o desenvolvimento usa o Supabase local (Docker).
+Site de agendamento online de uma nail designer. A cliente escolhe um serviço, vê os horários livres e marca sem trocar mensagens. A dona do estúdio, a Rachel, cuida da agenda, dos serviços, dos horários e das clientes num painel protegido por senha e código TOTP (o código de 6 dígitos de um aplicativo autenticador).
 
-- O que o produto faz e para quem: [PRODUCT.md](PRODUCT.md) e [docs/product/](docs/product/)
-- Visual, tom de voz, componentes e regras: [DESIGN.md](DESIGN.md)
+Hoje a Rachel marca tudo por WhatsApp e anota em papel. O projeto troca isso por um sistema em que o horário livre é calculado pelo banco e ninguém reserva o mesmo horário duas vezes. O produto está descrito em [PRODUCT.md](PRODUCT.md).
 
-O site usa Nuxt 4, Vue 3 e shadcn-vue, e fica na pasta `frontend/`.
+Um desenvolvedor júnior, que trabalha com Vue, construiu e mantém o projeto para essa cliente real. O site público está em https://rachelferreira-nails.rachel-ferreira-nails.workers.dev. Ele ainda não foi divulgado e está marcado como `noindex` (fora dos buscadores) até os itens da seção "Status" fecharem.
 
-## Rodar
+## Capturas de tela
 
-Todos os comandos rodam dentro de `frontend/`:
+As capturas são da fase de demonstração, com dados de exemplo rotulados com o selo "Exemplo". O assistente de agendamento mudou depois: hoje ele tem o passo de cadastro e login, que não aparece aqui.
+
+![Página inicial no desktop, com título, serviços e horários livres dos próximos dias](docs/capturas/inicio-desktop.webp)
+
+![Passo "Dia e horário" do agendamento no desktop, com calendário e resumo lateral](docs/capturas/agendar-desktop.webp)
+
+| Início no celular | Escolha de horário no celular |
+|---|---|
+| ![Página inicial no celular](docs/capturas/inicio-celular.webp) | ![Passo de horários no celular, com calendário e botões Voltar e Continuar](docs/capturas/agendar-celular.webp) |
+
+O painel da Rachel ainda não tem capturas aqui.
+
+## O que já funciona
+
+Site público:
+
+- Início, serviços, portfólio, sobre, contato, privacidade e termos. Serviços, preços e horários vêm do banco.
+- Agendamento em 4 passos (serviço, dia e horário, dados, revisão). Só aparecem horários em que o serviço cabe inteiro, com 15 minutos de folga entre atendimentos e 2 horas de antecedência.
+- Cadastro e login por e-mail e senha, dentro do próprio agendamento.
+- "Meus agendamentos": próximos e histórico, edição de nome e celular, promoções ligadas ou desligadas, troca de senha, download dos dados e exclusão da conta (direitos da LGPD).
+
+Painel da Rachel (`/painel`):
+
+- Agenda por dia e por semana, com mudança da situação de cada reserva (concluído, faltou, cancelado).
+- Marcar horário para uma cliente nova ou já cadastrada, com preço editável.
+- Serviços: criar, editar, desativar e escolher se a duração aparece.
+- Horários em faixas por data, com cópia da semana anterior e aviso quando há reserva dentro da faixa.
+- Clientes: busca, edição e anonimização de ficha manual, e redefinição de senha com senha provisória.
+
+Ainda não existe: cancelar e reagendar pelo site, cupons, depoimentos, portfólio dinâmico, dashboard e notificações por e-mail. A lista completa de pendências está na seção 9 do [DESIGN.md](DESIGN.md).
+
+## Stack
+
+| Camada | Escolha |
+|---|---|
+| Site | Nuxt 4, Vue 3 e TypeScript, gerado como site estático (`nuxt generate`) |
+| Componentes | shadcn-vue (Reka UI), copiados para `frontend/app/components/ui/` |
+| Estilo | Tailwind CSS v4 ligado aos tokens de design |
+| Banco e login | Supabase: Postgres com RLS (regras de acesso por linha), Auth e Edge Functions, em São Paulo |
+| Hospedagem | Cloudflare Workers, só com arquivos estáticos |
+| Automação | GitHub Actions: verificação, deploy e backup diário |
+| Testes | Vitest, Playwright com axe, pgTAP e scripts de Node contra o banco |
+
+O DESIGN.md, seção 6, explica o porquê de cada escolha.
+
+## Decisões de engenharia
+
+**Segurança no banco.** As 9 tabelas têm RLS ligada. Quem escreve na agenda é sempre uma função do banco, nunca o site direto. O painel só aceita quem está em `private.admins`, entrou com o segundo fator (`aal2`) e digitou o código TOTP nos últimos 7 dias. O teste `supabase/tests/060_rls.sql` compara os privilégios de cada papel com o conjunto exato esperado: uma tabela ou permissão nova que ninguém revisou derruba o teste.
+
+**LGPD.** O site coleta só nome, e-mail e celular, e o celular nunca aparece em público. A sessão da cliente fica só na memória do navegador, e os testes conferem que nome, e-mail e celular não vão para o armazenamento nem para a URL. A sessão da Rachel no painel é a exceção, por decisão do dono: fica lembrada no aparelho dela por até 7 dias e some no "Sair". A exclusão de conta roda numa Edge Function que confere o token e apaga só a conta dele: a ficha é anonimizada e os horários futuros são cancelados. Os motivos de cancelamento escritos à mão somem do histórico na anonimização. O site não carrega fonte nem script de terceiros: as fontes são auto-hospedadas e a única exceção é o próprio projeto Supabase.
+
+**Fuso de São Paulo.** Datas e horários seguem `America/Sao_Paulo`. Os testes do banco rodam duas vezes, com o fuso do servidor em UTC e em `Pacific/Kiritimati` (o mais distante), para pegar erros de data que só aparecem em certo fuso.
+
+**Sem reserva dupla.** Duas barreiras no banco: as funções de agenda se enfileiram com um lock (`pg_advisory_xact_lock`), e uma restrição `EXCLUDE` barra qualquer escrita que sobreponha outra, inclusive a folga de 15 minutos. `npm run db:concorrencia` abre duas sessões reais disputando o mesmo horário e prova cada barreira sozinha.
+
+**Backup criptografado.** Todo dia o GitHub Actions gera um dump do banco, criptografa com `age` e guarda o arquivo por 30 dias. O dump não leva sessões, tokens nem o log de acesso do Auth. A restauração está provada num Supabase local (`npm run db:restaurar-teste`), e o roteiro está em [docs/ops/backup.md](docs/ops/backup.md).
+
+**Custo de R$ 0.** Só planos gratuitos: Cloudflare Workers, Supabase Free e GitHub Actions. O mesmo workflow do backup mantém o projeto Supabase ativo, porque o plano gratuito pausa projetos parados.
+
+**Tokens de design como fonte única.** Cores, fontes, espaços, raios e sombras ficam em `design-system/tokens.json`. O comando `npm run tokens` gera o `tokens.css`, que o Tailwind e o shadcn-vue leem. `npm run check:tokens` falha se houver cor em hex ou `px` solto no código, e `npm run check:contrast` confere o contraste WCAG AA de 56 pares de cor.
+
+**Testes em camadas.** Cada camada prova uma coisa diferente:
+
+| Camada | Tamanho |
+|---|---|
+| Unidade (Vitest) | 249 testes em 23 arquivos |
+| Navegador (Playwright, celular e desktop, com axe) | 115 testes, 230 execuções |
+| Banco (pgTAP, nos dois fusos) | 629 verificações em 10 arquivos |
+| Concorrência entre sessões reais | 5 casos |
+| Cadastro e login sem navegador | 5 casos |
+| Backup e restauração (só local) | 1 script |
+
+As contagens foram conferidas em 06/12/2026 e o que cada teste garante está em [frontend/tests/README.md](frontend/tests/README.md). Tudo isso, menos o teste de restauração, roda no CI (`.github/workflows/ci.yml`) em todo pull request. A `main` só recebe mudança por pull request com o check `verificar` verde.
+
+## Como rodar no computador
+
+Precisa de Node 22 (a versão do CI), npm e Docker ligado. No Windows, a pasta `bin` do Docker pode precisar estar no PATH. Todos os comandos rodam dentro de `frontend/`:
 
 ```bash
 cd frontend
 npm install
-npm run dev          # http://localhost:3000
+npm run db:start    # sobe o Supabase local (Postgres, Auth, API e as Edge Functions)
+npm run db:reset    # recria o banco com os dados de exemplo
+npm run db:env      # grava frontend/.env (fora do git) com a URL e a chave públicas do banco local
+npm run dev         # http://localhost:3000
 ```
 
-O site precisa do banco. Antes do `npm run dev`, suba o Supabase local (Docker ligado) com `npm run db:start`, `npm run db:reset` e `npm run db:env`. Os detalhes estão no [DESIGN.md](DESIGN.md), em "Como rodar tudo no computador".
+Sem o `db:env`, as telas de serviço mostram "Tentar de novo". O `db:start` sobe todos os serviços do Supabase; o CI sobe só os necessários, e o comando está em [frontend/tests/README.md](frontend/tests/README.md).
 
-| Comando | Para quê |
+| Comando | O que faz |
 |---|---|
-| `npm test` | Testes unitários (regras de agenda, validação, tradução de erros, função de exclusão de conta, servidor dos e2e) |
-| `npm run test:e2e` | Testes no navegador: acessibilidade, celular, fluxo de agendamento. Gera o site antes e precisa do Supabase local no ar |
+| `npm test` | Testes de unidade |
+| `npm run test:e2e` | Gera o site e roda os testes no navegador. Precisa do banco local no ar |
+| `npm run db:test` | Recria o banco sem dados de exemplo e roda o pgTAP nos dois fusos. Depois, rode `npm run db:reset` |
+| `npm run db:concorrencia` | Corrida entre duas sessões. Exige o banco sem dados de exemplo (`npm run db:reset:vazio`) |
+| `npm run db:cadastro` | Cadastro e login por senha, sem navegador |
+| `npm run db:restaurar-teste` | Backup e restauração no banco local. Apaga o banco local e termina com `db:reset` |
+| `npm run lint` e `npm run typecheck` | Qualidade do código |
+| `npm run check:contrast` e `npm run check:tokens` | Contraste e tokens |
 | `npm run generate` | Gera o site estático em `frontend/.output/public` |
-| `npm run lint` / `npm run typecheck` | Qualidade do código |
-| `npm run tokens` | Gera `design-system/tokens.css` a partir de `design-system/tokens.json` |
-| `npm run check:contrast` | Confere o contraste WCAG de todas as cores |
-| `npm run check:tokens` | Procura cor (hex) e px soltos no código do site |
 
-O guia do que cada teste garante está em [frontend/tests/README.md](frontend/tests/README.md).
-
-## Onde fica cada coisa
+## Pastas e documentos
 
 ```
-├─ README.md, PRODUCT.md, DESIGN.md   comece por aqui
-├─ CLAUDE.md                          instruções para agentes de IA
-│
-├─ frontend/               o site (Nuxt 4), com package.json próprio
-│  ├─ app/
-│  │  ├─ pages/            uma página por endereço (/servicos, /agendar…)
-│  │  ├─ features/
-│  │  │  ├─ agendamento/   fluxo de agendamento, horários livres e suas regras (lib/ + testes)
-│  │  │  └─ conta/         Meus agendamentos, Meus dados e exclusão de conta
-│  │  ├─ components/
-│  │  │  ├─ layout/        cabeçalho, rodapé e faixa de página
-│  │  │  └─ ui/            componentes do shadcn-vue, copiados pela CLI; as variantes ficam aqui
-│  │  ├─ data/             dados fixos: marca e portfólio (de exemplo)
-│  │  ├─ composables/      lógica com estado compartilhada (Supabase, sessão, serviços, horários, expediente)
-│  │  └─ assets/css/       main.css: liga os tokens ao shadcn e ao Tailwind
-│  ├─ public/              fontes (auto-hospedadas) e _headers (cabeçalhos de segurança)
-│  └─ tests/e2e/           testes no navegador (os unitários ficam ao lado do código, *.test.ts)
-│
-├─ design-system/          identidade visual (fonte única)
-│  ├─ tokens.json          cores, tipografia, espaçamento: edite aqui
-│  ├─ tokens.css           gerado, não editar
-│  ├─ brand/               logos e guia visual (demo.html)
-│  └─ scripts/             verificação de contraste
-│
-├─ docs/                   requisitos, notas de produto e design, planos
-├─ supabase/               banco, login e a função excluir-conta: migrações, testes, backup e config local
-└─ .github/workflows/      CI (verificações e deploy) e backup diário do banco
+frontend/          o site (Nuxt 4), com package.json próprio
+  app/pages/       uma página por endereço, inclusive /painel
+  app/features/    agendamento, conta da cliente e painel
+  app/components/  layout e ui (shadcn-vue)
+  tests/e2e/       testes no navegador
+design-system/     tokens.json (fonte única), tokens.css (gerado), logos e guia visual
+supabase/          migrações, testes pgTAP, Edge Functions e scripts de backup
+docs/              produto, operação, capturas, specs e planos
+.github/workflows/ ci.yml (verificação e deploy) e backup.yml
 ```
 
-Pastas que começam com ponto (`.claude`, `.impeccable`, `.obsidian`) são de ferramentas. `node_modules`, `.nuxt` e `.output` são geradas e não vão para o git.
+| Documento | Conteúdo |
+|---|---|
+| [PRODUCT.md](PRODUCT.md) | Quem usa, para quê, o que a marca promete |
+| [DESIGN.md](DESIGN.md) | Visual, tom de voz, componentes, stack, fluxo de trabalho e pendências |
+| [docs/product/REQUIREMENTS.md](docs/product/REQUIREMENTS.md) | Requisitos funcionais e não funcionais |
+| [docs/product/MODELAGEM-BANCO.md](docs/product/MODELAGEM-BANCO.md) | Tabelas, RLS, funções, migrações e decisões do banco |
+| [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md) | Roteiro do projeto Supabase e lista do que falta antes de abrir para clientes |
+| [docs/ops/backup.md](docs/ops/backup.md) | Backup, como abrir e restaurar uma cópia |
+| [docs/ops/incidente.md](docs/ops/incidente.md) | O que fazer se houver vazamento |
+| [frontend/tests/README.md](frontend/tests/README.md) | O que cada teste garante |
+| [docs/superpowers/](docs/superpowers/) | Specs e planos de cada fatia (banco, front da cliente, painel) |
 
-## Onde o site é publicado
+Para ler o código por onde ele é mais interessante: `supabase/migrations/20261201000600_agendar.sql` (reserva), `supabase/tests/060_rls.sql` (permissões), `supabase/tests/concorrencia/concorrencia.mjs` (corrida) e `supabase/functions/excluir-conta/handler.ts` (exclusão de conta).
 
-No Cloudflare Workers, só com arquivos estáticos (configuração em `frontend/wrangler.jsonc`). Produção: https://rachelferreira-nails.rachel-ferreira-nails.workers.dev
+## Status
 
-O deploy roda no CI (`.github/workflows/ci.yml`, job `deploy`), depois que a verificação passa:
+A versão 1.0 técnica está no ar, ligada ao projeto Supabase real. A decisão de divulgar o endereço é do dono, e o roteiro ([docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md), passo 15) lista o que fecha antes disso. Os itens abertos hoje:
 
-- Push na `main` publica em produção.
-- Cada PR ganha um preview em `https://<branch>-rachelferreira-nails.rachel-ferreira-nails.workers.dev`, sem mexer na produção. PR de fork não publica.
+- Os textos de privacidade e de termos são rascunhos e precisam de revisão profissional, inclusive sobre a transferência internacional de dados (Supabase, GitHub e Cloudflare são empresas do exterior).
+- Faltam o acordo com quem cuida do sistema, o registro das operações de tratamento, a regra de retenção de 24 meses (a rotina não existe) e o prazo dos registros de acesso do login.
+- O e-mail de contato, as fotos do portfólio e o texto da página "Sobre" ainda são de exemplo, rotulados no site. A logo é uma reconstrução, à espera do arquivo oficial.
+- Os testes de navegador rodam só em Chromium (Pixel 7 emulado e desktop). Não há Safari nem Firefox.
+- A restauração do backup está provada só no banco local, não no projeto hospedado.
 
-A `main` só recebe mudança por PR com o check `verificar` verde. Push direto é recusado, inclusive para administradores.
+Dois pontos não foram conferidos na fonte: se o projeto Supabase tem as 19 migrações e as duas Edge Functions publicadas (o DESIGN.md registra como informado pelo dono) e se o workflow de backup já rodou no GitHub (a confirmar na aba Actions).
 
-## Trocar dados de exemplo pelos reais
+## Licença
 
-O que ainda é fictício está em `frontend/app/data/` (e marcado no site com o selo "Exemplo"); serviços e horários vêm do banco e se cadastram como descreve [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md), passo 11. A logo (reconstruída até chegar o arquivo oficial) está em `design-system/brand/`: veja o [README da marca](design-system/brand/README.md).
+MIT, em [LICENSE](LICENSE). Os ícones (Lucide, licença ISC) e as fontes (Young Serif e Jost, SIL Open Font License 1.1) têm licença própria.

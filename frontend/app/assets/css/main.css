@@ -1,4 +1,4 @@
-/* Estilo global. Nenhum valor de cor, fonte, raio ou sombra nasce aqui: tudo aponta para
+/* Nenhum valor de cor, fonte, raio ou sombra nasce aqui: tudo aponta para
    design-system/tokens.css, gerado de tokens.json (fonte única; npm run tokens). */
 @import 'tailwindcss';
 @import 'tw-animate-css';

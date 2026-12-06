@@ -1,5 +1,7 @@
 # Painel da Rachel — design
 
+Status em 06/12/2026: implementado (rotas `/painel`, `/painel/marcar`, `/painel/servicos`, `/painel/horarios` e `/painel/clientes`) e publicado, segundo o dono. Este arquivo é o registro das decisões de 02/12. As frases "ainda não publicado" descrevem aquele dia. Continua por fazer: a escolha do visual das telas com `/prototype`.
+
 Data: 02/12/2026. Requisitos cobertos: RF-20 (com mudança, abaixo), RF-22, RF-23, RF-27 e a parte de clientes do RNF-01; recuperação de senha pela Rachel (decisão de 01/12, RF-11); exclusão de ficha manual (LGPD, art. 18). Base: o banco do núcleo (`supabase/migrations/`, já aplicado no projeto real) e o front da cliente (`feat/front-cliente`, ainda não publicado).
 
 ## Intenção
@@ -29,7 +31,7 @@ Decisões do dono nesta conversa (02/12/2026):
 
 ## Fora do escopo
 
-- Pedidos de cancelamento e reagendamento feitos pela cliente (RF-14, RF-25), cupons (RF-24), dashboard (RF-30), feedbacks e portfólio (RF-2, RF-28, RF-29): fatias próprias depois.
+- Pedidos de cancelamento e reagendamento feitos pela cliente (RF-14, RF-25), cupons (RF-24), dashboard (RF-30), feedbacks e portfólio (RF-02, RF-15, RF-28, RF-29): fatias próprias depois.
 - Tela de bloqueios pontuais (a tabela `bloqueios` continua e continua sendo respeitada; com faixas por data, a Rachel bloqueia um período tirando ou encurtando a faixa).
 - Mais de uma administradora, papéis, auditoria de quem mudou o quê além do `historico_status` que já existe.
 - Avisos por e-mail ou WhatsApp (não há SMTP).

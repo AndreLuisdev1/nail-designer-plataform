@@ -1,5 +1,7 @@
 # Banco do núcleo (Supabase): plano de execução
 
+**Status em 06/12/2026:** executado; as migrações de `20261201000100_` a `20261201001000_` são o resultado. Os passos ficaram sem marcar. Este arquivo é o registro do que foi decidido, não o estado atual do banco. Diferenças que o código já tem: a tabela `expediente` foi trocada por `faixas_atendimento` (migração `20261202000100_`); o login da cliente é por e-mail e senha, não por código; a configuração do Supabase é `supabase/config.jsonc`, não `config.toml`; e o Apêndice A do `MODELAGEM-BANCO.md` foi retirado (as colunas estão em `supabase/migrations/20261201000200_tabelas.sql`). O estado atual está em `docs/product/MODELAGEM-BANCO.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Criar em `supabase/` o banco da primeira fatia (serviços, expediente, bloqueios, configuração, clientes, consentimentos, agendamentos, RLS e as RPCs de agendar e administrar), com testes pgTAP e de concorrência, rodando num Supabase local.

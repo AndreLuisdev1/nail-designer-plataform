@@ -104,8 +104,6 @@ test('Sair volta para a entrada e limpa o armazenamento', async ({page}) => {
   await expect(page.getByRole('heading', {name: 'Entrar no painel'})).toBeVisible();
 });
 
-// ---- Agenda ----
-
 const nomeUnico = () => `Ana ${Math.random().toString(36).slice(2, 8).replace(/\d/g, 'x')}`;
 
 /** Uma reserva do site para uma cliente nova, no primeiro horário livre. */
@@ -631,8 +629,6 @@ test('mexer em faixa com reserva pede confirmação citando a cliente e não mex
     await limparSemana(destino);
   }
 });
-
-// ---- Clientes ----
 
 const celularUnico = () => `129${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`;
 const mascarado = (c: string) => `(${c.slice(0, 2)}) ${c.slice(2, 7)}-${c.slice(7)}`;

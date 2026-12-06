@@ -1,5 +1,7 @@
 # Painel da Rachel — plano de implementação
 
+**Status em 06/12/2026:** executado (o painel está em `/painel`); os passos ficaram sem marcar. Este arquivo é o registro do que foi decidido. Duas diferenças do código atual: a função `redefinir-senha` não tem o passo `encerrarSessoes` (ela conta com o Auth encerrar as sessões ao trocar a senha), e os testes pgTAP não têm um README próprio: estão descritos em `frontend/tests/README.md`. O visual final das telas do painel continua por escolher com `/prototype`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** a Rachel opera a agenda pelo celular, em `/painel`: serviços, faixas de horário semana a semana, agenda com mudança de situação, reserva feita por ela, clientes e redefinição de senha.
@@ -33,7 +35,6 @@ Branch de trabalho: `feat/painel-rachel` (já existe, a partir de `feat/front-cl
 - Erros mostrados sempre via `traduzirErro` (`frontend/app/features/agendamento/lib/erros.ts`); acrescentar ali os códigos novos.
 - Textos em português do Brasil. Comentário só para um porquê não óbvio, uma linha. Commits em português com a linha `Co-Authored-By` que a sessão indicar.
 - Cada tarefa termina com `npm run lint`, `npm run typecheck`, `npm test` verdes (em `frontend/`); tarefas de banco também com `npm run db:test` (os dois fusos); tarefas de tela também com `npm run test:e2e` (com `npm run db:reset` antes).
-- Windows: Docker em `D:\Dev\Docker\resources\bin` (pôr no PATH); vitest com caminho `D:` maiúsculo.
 
 ## Foco da revisão
 

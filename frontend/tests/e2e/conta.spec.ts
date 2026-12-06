@@ -106,7 +106,6 @@ test('recarregar volta ao passo 1 e pede e-mail e senha; nada fica no navegador'
   await cadastrarNaEtapa(page);
 
   // O Vue Router guarda só posições de rolagem no sessionStorage; nenhum dado da cliente.
-  // O Vue Router guarda só posições de rolagem no sessionStorage; nenhum dado da cliente.
   const guardado = () =>
     page.evaluate(() => {
       const sessao: Record<string, string> = {...sessionStorage};

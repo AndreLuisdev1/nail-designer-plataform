@@ -203,7 +203,7 @@ const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
   </div>
 
   <div v-else class="flex flex-col gap-8">
-    <!-- Barras como no site anterior: dourada nas etapas feitas e na atual. No celular só as barras;
+    <!-- Barras douradas nas etapas feitas e na atual. No celular só as barras;
          o nome da etapa fica para o leitor de tela. -->
     <Stepper
       :model-value="passo + 1"

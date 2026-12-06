@@ -1,5 +1,7 @@
 # Front da cliente ligado ao Supabase — plano de implementação
 
+**Status em 06/12/2026:** executado e publicado; os passos ficaram sem marcar. Este arquivo é o registro do que foi decidido. Arquivos citados abaixo que não existem mais: `features/agendamento/lib/expediente.ts`, `composables/useExpediente.ts`, `composables/useAgora.ts`, `data/servicos.ts` e `data/agenda-exemplo.ts` (a leitura do expediente virou leitura das faixas de atendimento, e os serviços vêm do banco). O estado atual está em `DESIGN.md` e em `docs/product/MODELAGEM-BANCO.md`.
+
 > **Para quem for executar:** SUB-SKILL OBRIGATÓRIA: `superpowers:subagent-driven-development` (recomendada) ou `superpowers:executing-plans`. Os passos usam caixas `- [ ]` para acompanhar.
 
 **Objetivo:** a cliente escolhe serviço e horário reais, cria conta (ou entra) com e-mail e senha dentro do agendamento, confirma, e depois vê e gerencia seus dados em `/meus-agendamentos`; o banco é protegido por backup gratuito.
@@ -37,7 +39,6 @@ O PR final para a `main` e o projeto Supabase real (fatia 5 da spec) **não faze
 - Ações do GitHub fixadas por SHA, como em `.github/workflows/ci.yml`.
 - Cada tarefa termina com `npm run lint`, `npm run typecheck`, `npm test` verdes (em `frontend/`).
 - Commits em português, com a linha `Co-Authored-By` que a sessão indicar.
-- No Windows: Docker fica em `D:\Dev\Docker\resources\bin` (colocar no PATH da sessão); rodar vitest com caminho `D:` maiúsculo.
 
 ## Foco da revisão
 

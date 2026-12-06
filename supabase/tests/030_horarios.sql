@@ -1,8 +1,7 @@
 begin;
 select plan(40);
 
--- Portado de frontend/app/features/agendamento/lib/agenda.test.ts (horariosLivres e proximosDias).
--- Diferenças deliberadas do TypeScript:
+-- Horários livres e próximos dias, calculados no banco. Regras:
 --  * a antecedência é um instante (agora + antecedencia_min), não só a comparação no dia de hoje;
 --  * o horizonte é de dias corridos (dias_abertos, contando hoje), não de dias com faixa;
 --  * a lista de dias vem de horarios_disponiveis e inclui hoje se ainda sobrar horário.

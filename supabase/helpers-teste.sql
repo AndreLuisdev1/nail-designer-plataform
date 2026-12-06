@@ -75,7 +75,7 @@ language sql stable as $$
   where extract(dow from d) = p_dia_semana
 $$;
 
--- Admin = linha em private.admins (a tabela nasce na tarefa 7; a função só a consulta ao ser chamada).
+-- Admin = linha em private.admins (a função só consulta a tabela ao ser chamada).
 create function testes.promover_admin(p_uid uuid) returns void
 language plpgsql as $$
 begin

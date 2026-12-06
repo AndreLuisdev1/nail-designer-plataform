@@ -51,7 +51,7 @@ insert into public.bloqueios (inicio, fim, motivo)
 values ((testes.proxima_data(4, 1) + time '00:00') at time zone 'America/Sao_Paulo',
         (testes.proxima_data(4, 1) + 1 + time '00:00') at time zone 'America/Sao_Paulo', 'Folga');
 
--- status que nenhuma função desta fatia deixa mudar: reagendado e recusado, e um pendente do mesmo grupo
+-- status que nenhuma função de status deixa mudar: reagendado e recusado, e um pendente do mesmo grupo
 insert into public.clientes (id, origem, nome) values ('c1000000-0000-0000-0000-000000000001', 'manual', 'Ficha Fixa');
 insert into public.agendamentos (id, grupo_id, substitui_id, cliente_id, servico_id, inicio, duracao_min, intervalo_min, status, origem,
                                  preco_centavos, prazo_cancelamento_horas)
@@ -286,7 +286,7 @@ select is((select concat_ws('|', count(*), bool_and(alterado_por = current_setti
            from public.historico_status where agendamento_id = current_setting('teste.ap')::uuid),
   '9|t', 'toda linha do histórico tem alterado_por = a admin');
 
--- concluido e faltou só depois do início; os outros alvos não existem nesta fatia
+-- concluido e faltou só depois do início; os outros alvos não existem
 select set_config('teste.af', pg_temp.nova(testes.proxima_data(5, 1), '09:00', p_cliente => current_setting('teste.ana_cli')::uuid)::text, true);
 select is(pg_temp.erro(format($q$select pg_temp.alt(current_setting('teste.af')::uuid, %L)$q$, v.alvo)), 'P0001|TRANSICAO_INVALIDA|Esse status não pode ser escolhido agora.', v.alvo || ' antes do início: TRANSICAO_INVALIDA')
 from (values ('concluido'), ('faltou')) v(alvo);
@@ -299,7 +299,7 @@ select is(pg_temp.alt(current_setting('teste.af')::uuid, 'cancelado', repeat('x'
 select is((select char_length(motivo) from public.historico_status where agendamento_id = current_setting('teste.af')::uuid and status_novo = 'cancelado'),
   500, 'motivo com mais de 500 caracteres é cortado em 500');
 
--- estados que só as próximas fatias mexem
+-- estados que nenhuma função de status altera
 select is(pg_temp.erro(format($q$select pg_temp.alt(%L::uuid, 'confirmado')$q$, v.id)), 'P0001|TRANSICAO_INVALIDA|Esse status não pode ser escolhido agora.', 'de ' || v.status || ' não se sai nesta fatia')
 from (values ('aa000000-0000-0000-0000-000000000001', 'reagendado'), ('aa000000-0000-0000-0000-000000000002', 'reagendamento_pendente'),
              ('aa000000-0000-0000-0000-000000000003', 'recusado')) v(id, status);
