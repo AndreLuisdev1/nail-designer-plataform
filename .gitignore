@@ -50,7 +50,6 @@ Thumbs.db
 .claude/settings.local.json
 
 # Obsidian (estado local do editor)
-.obsidian/workspace.json
 
 # Impeccable (runtime local)
 .impeccable/review/
@@ -58,7 +57,6 @@ Thumbs.db
 .impeccable/questions/
 
 # Notas pessoais (não versionar)
-O-QUE-FOI-FEITO.md
 
 # Backup do banco: o dump tem dados de clientes e a chave privada abre os backups. Nunca versionar (o repositório é público).
 *.dump
@@ -67,3 +65,6 @@ chave-privada*
 
 # Fotos originais do portfólio (pesadas; vão para o Supabase Storage, não para o git nem para o site)
 portfolio-originais/
+
+# Configuração do Obsidian (editor de notas): pessoal
+.obsidian/
