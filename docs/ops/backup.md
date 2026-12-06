@@ -17,7 +17,7 @@ A conexão do job com o banco exige criptografia (`PGSSLMODE=require`). O log da
 
 Entram três schemas do banco (`dump.sh`: `--schema=public --schema=private --schema=auth`):
 
-- `public`: clientes, consentimentos, agendamentos, histórico de status, serviços, categorias, expediente, bloqueios e configurações.
+- `public`: clientes, consentimentos, agendamentos, histórico de status, serviços, categorias, faixas de atendimento, bloqueios e configurações.
 - `private`: a lista de administradoras (`private.admins`).
 - `auth`: as contas do login, com e-mail e a senha já transformada em hash (impossível de ler, mas ainda é dado pessoal), as identidades de login e o segredo do TOTP da Rachel. Por isso, perder a chave privada do `age` vaza mais do que hashes de senha.
 
@@ -27,7 +27,7 @@ Não entram:
 - Arquivos do Storage (fotos do portfólio e do feedback). O Storage ainda não é usado; quando for, essas fotos precisam de outro backup.
 - Os outros schemas do projeto (os que o Supabase mantém por conta própria).
 - O que se configura no painel do Supabase (Site URL, regras do Auth). Está descrito em [projeto-supabase.md](projeto-supabase.md).
-- O código da Edge Function `excluir-conta`. Ele está no repositório, em `supabase/functions/`.
+- O código das Edge Functions `excluir-conta` e `redefinir-senha`. Ele está no repositório, em `supabase/functions/`.
 
 ## Onde a cópia fica e quem pode baixar
 

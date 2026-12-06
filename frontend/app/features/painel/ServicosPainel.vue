@@ -66,7 +66,7 @@ async function carregar() {
 }
 onMounted(carregar);
 
-function abrir(s: Linha | null) {
+async function abrir(s: Linha | null) {
   editando.value = s;
   erros.value = {};
   erro.value = '';
@@ -88,6 +88,8 @@ function abrir(s: Linha | null) {
       : vazio(),
   );
   aberto.value = true;
+  await nextTick();
+  document.getElementById('serv-titulo')?.focus();
 }
 
 const inteiro = (t: string) => (/^\d+$/.test(t.trim()) ? Number(t) : null);
@@ -156,6 +158,8 @@ async function salvar() {
     await carregar();
   } catch (e) {
     erro.value = traduzirErro(e).mensagem;
+    await nextTick();
+    document.getElementById('servicos-erro')?.focus();
   } finally {
     enviando.value = false;
   }
@@ -166,12 +170,14 @@ async function salvar() {
   <div class="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
     <h1>Serviços</h1>
 
-    <Alert v-if="erro" variant="warning" role="alert">
-      <AlertDescription>{{ erro }}</AlertDescription>
-    </Alert>
+    <div v-if="erro" id="servicos-erro" tabindex="-1">
+      <Alert variant="warning" role="alert">
+        <AlertDescription>{{ erro }}</AlertDescription>
+      </Alert>
+    </div>
 
     <template v-if="aberto">
-      <h2>{{ editando ? `Editar ${editando.nome}` : 'Novo serviço' }}</h2>
+      <h2 id="serv-titulo" tabindex="-1" class="wrap-anywhere">{{ editando ? `Editar ${editando.nome}` : 'Novo serviço' }}</h2>
       <form novalidate class="flex flex-col gap-5" @submit.prevent="salvar">
         <Field>
           <FieldLabel for="serv-nome">Nome</FieldLabel>

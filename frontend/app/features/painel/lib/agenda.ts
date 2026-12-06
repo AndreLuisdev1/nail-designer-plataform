@@ -1,19 +1,13 @@
 import {hojeSP} from './semana';
 
-/** Colunas de `agenda_admin` mais `criado_em` (vem de `agendamentos`). */
+/** Colunas lidas de `agenda_admin` mais `criado_em` (vem de `agendamentos`). */
 export type LinhaAgenda = {
   id: string;
   inicio: string;
-  fim: string;
   status: string;
-  origem: string;
-  servico_id: string;
   servico_nome: string;
-  cliente_id: string;
   cliente_nome: string | null;
   cliente_celular: string | null;
-  cliente_email: string | null;
-  preco_centavos: number;
   valor_final_centavos: number;
   criado_em: string;
 };

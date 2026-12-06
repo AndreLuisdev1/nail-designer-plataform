@@ -19,7 +19,10 @@ const busca = ref('');
 const aberta = ref<Cliente | null>(null);
 const historico = ref<Reserva[] | null>(null);
 const falhouHistorico = ref(false);
-const modo = ref<'ver' | 'editar' | 'apagar'>('ver');
+const modo = ref<'ver' | 'editar' | 'apagar' | 'senha'>('ver');
+const comConta = ref(new Set<string>());
+// A senha provisória só existe aqui, na memória da tela: some ao trocar de ficha, voltar ou sair da página.
+const provisoria = ref('');
 const f = reactive({nome: '', celular: '', email: ''});
 const erros = ref<Record<string, string>>({});
 const erro = ref('');
@@ -38,12 +41,13 @@ const focar = (id: string) => nextTick(() => document.getElementById(id)?.focus(
 // shortcut: a lista inteira vem de uma vez (limite do PostgREST, 1000 linhas), trocar por busca no servidor se passar disso.
 async function carregar() {
   falhou.value = false;
-  const [resumo, validas] = await Promise.all([
+  const [resumo, validas, sessao] = await Promise.all([
     supabase
       .from('resumo_clientes')
       .select('cliente_id, nome, celular, email, origem, total_agendamentos, ultimo_agendamento')
       .order('nome'),
-    supabase.from('clientes').select('id').is('anonimizado_em', null),
+    supabase.from('clientes').select('id, user_id').is('anonimizado_em', null),
+    supabase.auth.getSession(),
   ]);
   const falha = resumo.error ?? validas.error;
   if (falha) {
@@ -54,6 +58,10 @@ async function carregar() {
   erro.value = '';
   cortada.value = resumo.data!.length >= 1000 || validas.data!.length >= 1000;
   const ids = new Set((validas.data ?? []).map((c) => c.id as string));
+  // "tem conta" é o user_id, não a origem: ficha manual pode ter sido vinculada a uma conta
+  // A própria ficha da administradora fica fora; a de outra quem recusa é o banco.
+  const eu = sessao.data.session?.user.id;
+  comConta.value = new Set((validas.data ?? []).filter((c) => c.user_id && c.user_id !== eu).map((c) => c.id as string));
   lista.value = (resumo.data as Cliente[]).filter((c) => ids.has(c.cliente_id));
 }
 onMounted(carregar);
@@ -76,6 +84,7 @@ function abrir(c: Cliente) {
   modo.value = 'ver';
   erro.value = '';
   aviso.value = '';
+  provisoria.value = '';
   carregarHistorico(c.cliente_id);
   focar('ficha-titulo');
 }
@@ -83,6 +92,8 @@ function abrir(c: Cliente) {
 function voltar() {
   aberta.value = null;
   erro.value = '';
+  aviso.value = '';
+  provisoria.value = '';
   focar('clientes-titulo');
 }
 
@@ -117,6 +128,47 @@ function pedirApagar() {
   focar('apagar-confirmacao');
 }
 
+function pedirSenha() {
+  erro.value = '';
+  aviso.value = '';
+  provisoria.value = '';
+  modo.value = 'senha';
+  focar('senha-confirmacao');
+}
+
+async function redefinir() {
+  if (ocupado.value) return;
+  ocupado.value = true;
+  erro.value = '';
+  const {data, error} = await supabase.functions.invoke<{senha: string}>('redefinir-senha', {
+    body: {cliente_id: aberta.value!.cliente_id},
+  });
+  ocupado.value = false;
+  if (error || !data?.senha) {
+    const status = (error?.context as Response | undefined)?.status;
+    erro.value =
+      status === 401
+        ? traduzirErro({message: 'NAO_AUTENTICADA'}).mensagem
+        : status === 404
+          ? 'Não dá para redefinir a senha desta ficha.'
+          : 'Não foi possível redefinir a senha. Tente de novo: a senha antiga pode já não valer.';
+    return;
+  }
+  provisoria.value = data.senha;
+  modo.value = 'ver';
+  focar('senha-titulo');
+}
+
+async function copiar() {
+  aviso.value = '';
+  try {
+    await navigator.clipboard.writeText(provisoria.value);
+    aviso.value = 'Senha copiada.';
+  } catch {
+    erro.value = 'Não deu para copiar. Selecione a senha e copie à mão.';
+  }
+}
+
 async function salvar() {
   if (ocupado.value) return;
   erro.value = '';
@@ -138,7 +190,13 @@ async function salvar() {
     p_email: f.email.trim() || null,
   });
   ocupado.value = false;
-  if (error) return falha(error);
+  if (error) {
+    const {codigo, mensagem} = traduzirErro(error);
+    if (codigo !== 'EMAIL_INVALIDO') return falha(error);
+    erros.value = {email: mensagem};
+    await focar('cli-email');
+    return;
+  }
   // o banco devolve o que gravou (celular só com dígitos)
   const {nome, celular, email} = data as Cliente;
   Object.assign(aberta.value!, {nome, celular, email});
@@ -192,7 +250,8 @@ async function apagar() {
         </Field>
         <Field>
           <FieldLabel for="cli-email">E-mail (opcional)</FieldLabel>
-          <Input id="cli-email" v-model="f.email" type="email" inputmode="email" maxlength="254" autocomplete="off" />
+          <Input id="cli-email" v-model="f.email" type="email" inputmode="email" maxlength="254" autocomplete="off" :aria-invalid="!!erros.email" />
+          <FieldError v-if="erros.email">{{ erros.email }}</FieldError>
         </Field>
         <div class="flex flex-wrap gap-2">
           <Button type="submit" :disabled="ocupado">Salvar dados</Button>
@@ -206,6 +265,31 @@ async function apagar() {
           <span>Celular: {{ aberta.celular ?? 'não informado' }}</span>
           <span class="wrap-anywhere">E-mail: {{ aberta.email ?? 'não informado' }}</span>
         </div>
+        <template v-if="comConta.has(aberta.cliente_id)">
+          <div v-if="provisoria" role="group" aria-labelledby="senha-titulo" class="flex flex-col gap-3 rounded-md border border-border p-3">
+            <h3 id="senha-titulo" tabindex="-1">Senha provisória</h3>
+            <code class="wrap-anywhere select-all" data-testid="senha-provisoria">{{ provisoria }}</code>
+            <p>
+              Mande pelo WhatsApp e peça para ela trocar em "Meus dados". Ela some quando você sair desta tela e não dá
+              para ver de novo.
+            </p>
+            <div><Button variant="secondary" @click="copiar">Copiar senha</Button></div>
+          </div>
+          <div v-if="modo === 'senha'" id="senha-confirmacao" role="group" aria-labelledby="redefinir-titulo" tabindex="-1" class="flex flex-col gap-3">
+            <Alert variant="warning">
+              <AlertTitle id="redefinir-titulo" class="wrap-anywhere">Redefinir a senha de {{ nomeDe(aberta) }}?</AlertTitle>
+              <AlertDescription>
+                A senha antiga deixa de funcionar. Confira pelo WhatsApp que é a própria cliente antes.
+                Se sair desta tela antes de a senha aparecer, será preciso redefinir de novo.
+              </AlertDescription>
+            </Alert>
+            <div class="flex flex-wrap gap-2">
+              <Button :disabled="ocupado" @click="redefinir">Sim, redefinir a senha</Button>
+              <Button variant="secondary" :disabled="ocupado" @click="cancelar">Cancelar</Button>
+            </div>
+          </div>
+          <div v-else-if="modo === 'ver' && !provisoria"><Button variant="secondary" @click="pedirSenha">Redefinir senha</Button></div>
+        </template>
         <p v-if="aberta.origem !== 'manual'" class="text-muted-foreground">
           Esta cliente tem conta: só ela altera ou apaga os próprios dados.
         </p>

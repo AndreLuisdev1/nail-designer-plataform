@@ -44,7 +44,7 @@ jobs:
           npm run db:cadastro
           # Aquece a função: a primeira chamada baixa o supabase-js, e isso poderia estourar o tempo do primeiro e2e de exclusão.
           . ./.env
-          curl --silent --fail --retry 5 --retry-all-errors --retry-delay 3 -X OPTIONS "$NUXT_PUBLIC_SUPABASE_URL/functions/v1/excluir-conta"
+          curl --silent --fail --retry 5 --retry-all-errors --retry-delay 3 -X OPTIONS "$NUXT_PUBLIC_SUPABASE_URL/functions/v1/excluir-conta" "$NUXT_PUBLIC_SUPABASE_URL/functions/v1/redefinir-senha"
       # O test:e2e roda o nuxt generate (build estático) antes de abrir o navegador.
       - name: Build e testes no navegador (inclui acessibilidade com axe)
         run: npm run test:e2e

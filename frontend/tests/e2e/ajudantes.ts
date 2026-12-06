@@ -127,6 +127,18 @@ export async function tentarEntrarApi(email: string, senha = SENHA) {
   return {status: r.status, codigo: r.json?.error_code as string | undefined};
 }
 
+/** Sessão completa (para conferir o que acontece com ela depois) e a renovação pelo refresh token. */
+export async function sessaoApi(email: string) {
+  const r = await api('/auth/v1/token?grant_type=password', {email, password: SENHA});
+  return r.json as {access_token: string; refresh_token: string};
+}
+
+export const renovarApi = async (refresh_token: string) =>
+  (await api('/auth/v1/token?grant_type=refresh_token', {refresh_token})).status;
+
+export const redefinirSenhaApi = async (cliente_id: string, token?: string) =>
+  (await api('/functions/v1/redefinir-senha', {cliente_id}, token)).status;
+
 export async function entrarApi(email: string) {
   const r = await api('/auth/v1/token?grant_type=password', {email, password: SENHA});
   return r.json.access_token as string;

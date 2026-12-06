@@ -53,10 +53,14 @@ let pedido = 0;
 async function carregar() {
   const meu = ++pedido;
   carregando.value = true;
+  const inicioDaCarga = new Date().toISOString();
   const de = limiteSP(dias.value[0]!);
   const ate = limiteSP(somarDias(dias.value.at(-1)!, 1));
   const [agenda, criadas] = await Promise.all([
-    supabase.from('agenda_admin').select('*').gte('inicio', de).lt('inicio', ate),
+    supabase
+      .from('agenda_admin')
+      .select('id, inicio, status, servico_nome, valor_final_centavos, cliente_nome, cliente_celular')
+      .gte('inicio', de).lt('inicio', ate),
     supabase.from('agendamentos').select('id, criado_em').gte('inicio', de).lt('inicio', ate),
   ]);
   if (meu !== pedido) return; // chegou depois de a Rachel já ter mudado de semana
@@ -65,9 +69,28 @@ async function carregar() {
   const quando = new Map((criadas.data ?? []).map((c) => [c.id as string, c.criado_em as string]));
   linhas.value = falha ? [] : (agenda.data ?? []).map((l) => ({...l, criado_em: quando.get(l.id) ?? l.inicio}) as LinhaAgenda);
   carregando.value = false;
+  if (!falha) gravarVisita(inicioDaCarga);
 }
 
-watch([modo, dia], carregar, {immediate: true});
+// Semana ou dia novo: as linhas antigas saem para o esqueleto aparecer.
+watch(
+  [modo, dia],
+  () => {
+    linhas.value = [];
+    carregar();
+  },
+  {immediate: true},
+);
+
+// Só o instante da visita fica no aparelho, nunca dado de cliente. Gravado só depois de a agenda carregar, e o "Nova"
+// desta tela continua valendo o que foi lido ao abrir.
+function gravarVisita(quando: string) {
+  try {
+    localStorage.setItem(ULTIMA_VISITA, quando);
+  } catch {
+    /* sem armazenamento */
+  }
+}
 
 async function mudar(l: LinhaAgenda, status: string, porque?: string) {
   if (ocupado.value) return;
@@ -79,9 +102,13 @@ async function mudar(l: LinhaAgenda, status: string, porque?: string) {
     p_motivo: porque?.trim() || null,
   });
   ocupado.value = false;
-  if (error) erro.value = traduzirErro(error).mensagem;
-  else cancelando.value = null;
+  if (!error) cancelando.value = null;
   await carregar();
+  if (!error) return;
+  // depois de recarregar, que limpa o aviso
+  erro.value = traduzirErro(error).mensagem;
+  await nextTick();
+  document.getElementById('agenda-erro')?.focus();
 }
 
 async function abrirCancelar(id: string) {
@@ -90,20 +117,6 @@ async function abrirCancelar(id: string) {
   await nextTick();
   document.getElementById(`motivo-${id}`)?.focus();
 }
-
-// Só o instante da visita fica no aparelho, nunca dado de cliente. pagehide cobre fechar a aba, que não desmonta a tela.
-function gravar() {
-  try {
-    localStorage.setItem(ULTIMA_VISITA, new Date().toISOString());
-  } catch {
-    /* sem armazenamento */
-  }
-}
-onMounted(() => window.addEventListener('pagehide', gravar));
-onBeforeUnmount(() => {
-  window.removeEventListener('pagehide', gravar);
-  gravar();
-});
 
 // O banco recusa concluir/faltar antes do início; aqui nem se oferece.
 const acoesDe = (l: LinhaAgenda) =>
@@ -124,9 +137,11 @@ const acoesDe = (l: LinhaAgenda) =>
       <Button variant="secondary" @click="dia = somarDias(dia, passo)">{{ unidade }} seguinte</Button>
     </div>
 
-    <Alert v-if="erro" variant="warning" role="alert">
-      <AlertDescription>{{ erro }}</AlertDescription>
-    </Alert>
+    <div v-if="erro" id="agenda-erro" tabindex="-1">
+      <Alert variant="warning" role="alert">
+        <AlertDescription>{{ erro }}</AlertDescription>
+      </Alert>
+    </div>
 
     <Skeleton v-if="carregando && !linhas.length" class="h-40" />
     <div v-else class="flex flex-col gap-5" :aria-busy="carregando">
@@ -150,7 +165,7 @@ const acoesDe = (l: LinhaAgenda) =>
                       :href="`https://wa.me/55${l.cliente_celular}`"
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="link text-link hover:text-link-hover"
+                      class="link inline-flex min-h-11 items-center px-2 text-link hover:text-link-hover"
                       >{{ l.cliente_celular }}</a
                     >
                   </template>

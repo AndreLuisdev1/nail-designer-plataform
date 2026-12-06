@@ -37,7 +37,7 @@ A cliente entra com o e-mail e a senha cadastrados. A Rachel (admin) entra com s
 - Aceite: a sessão da cliente fica só na memória do navegador; ao recarregar a página, e-mail e senha são pedidos de novo.
 - Aceite: a sessão da Rachel no painel fica lembrada no aparelho dela por até 7 dias (decisão do dono, 02/12/2026), só para o painel; "Sair" apaga na hora. Nenhum dado de cliente é guardado no aparelho.
 - Aceite: a cliente logada pode alterar a própria senha.
-- Aceite: a recuperação de senha não é automática (não há envio de e-mail); a cliente fala com a Rachel, que redefine a senha pelo painel (RF-27, a construir).
+- Aceite: a recuperação de senha não é automática (não há envio de e-mail); a cliente fala com a Rachel, que redefine a senha pelo painel (RF-27). A senha provisória aparece uma vez; o site não obriga a cliente a trocá-la.
 
 **RF-12 — Agendar**
 A cliente escolhe o serviço, depois um horário livre, e confirma.
@@ -73,8 +73,10 @@ A cliente edita nome, e-mail e celular (o e-mail ainda não, ver abaixo), altera
 ## Rachel (Admin)
 
 **RF-20 — Janela de horários**
-Define dias da semana, faixas de horário, pausas e intervalo entre atendimentos.
+Define, semana a semana, as faixas de horário de cada data (mudança de 02/12/2026: o horário fixo por dia da semana deixou de existir). Uma pausa são duas faixas.
 - Aceite: alterações não apagam agendamentos já confirmados.
+- Entregue em `/painel/horarios`: adicionar, editar e remover faixas de hoje em diante, copiar a semana anterior, aviso de reservas afetadas e de semanas vazias.
+- **Fora do painel:** o intervalo entre atendimentos continua em `configuracoes`, mudado por SQL.
 
 **RF-21 — Bloqueios pontuais**
 Bloqueia datas ou faixas específicas (férias, feriados, compromissos).
@@ -82,9 +84,11 @@ Bloqueia datas ou faixas específicas (férias, feriados, compromissos).
 
 **RF-22 — Serviços**
 Cria, edita e desativa serviços (nome, descrição, duração, valor) sem mexer em código.
+- Entregue em `/painel/servicos`, com categoria, ordem e a opção de mostrar a duração para a cliente.
 
 **RF-23 — Agenda**
 Visualiza a agenda por dia e por semana; cria agendamento manual (cliente que marcou por fora); altera status: confirmado, concluído, faltou, cancelado.
+- Entregue em `/painel` (agenda) e `/painel/marcar` (reserva manual, para cliente nova ou existente, com preço editável).
 
 **RF-24 — Cupons e promoções**
 Cria cupons (código digitado pela cliente) e promoções (desconto automático) sem mexer em código.
@@ -100,6 +104,7 @@ Define o prazo mínimo (em horas) para a cliente solicitar cancelamento ou reage
 
 **RF-27 — Clientes**
 Lista clientes com nome, e-mail, celular e histórico de agendamentos.
+- Entregue em `/painel/clientes`: busca por nome ou celular, histórico, edição e anonimização de ficha manual, e redefinição de senha de cliente com conta.
 
 **RF-28 — Moderação de feedbacks**
 Aprova antes da publicação, oculta ou remove feedbacks.

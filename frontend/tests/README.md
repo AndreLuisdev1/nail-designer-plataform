@@ -2,7 +2,7 @@
 
 Registro do que cada teste garante. Os testes de unidade (testam uma função isolada, sem navegador e sem banco) rodam com `npm test`; os testes no navegador (Playwright) e os do banco (pgTAP) têm seções próprias mais abaixo.
 
-As contagens deste arquivo foram feitas lendo os arquivos de teste em 01/12/2026 (cada `it`, mais uma linha por item de `it.each`; cada `test`, mais um por item dos laços que geram testes). Não são a saída de uma execução. Se um número destoar do que o `npm test` mostra, vale o `npm test`.
+As contagens deste arquivo foram feitas lendo os arquivos de teste em 05/12/2026 (cada `it`, mais uma linha por item de `it.each`; cada `test`, mais um por item dos laços que geram testes). Não são a saída de uma execução. Se um número destoar do que o `npm test` mostra, vale o `npm test`.
 
 ## Como rodar
 
@@ -12,23 +12,40 @@ Dentro de `frontend/`:
 npm test
 ```
 
-São 132 testes de unidade em 13 arquivos, todos em `vitest`:
+São 249 testes de unidade em 23 arquivos, todos em `vitest`:
 
 | Arquivo | Testes |
 |---|---|
 | `app/features/agendamento/lib/agenda.test.ts` | 3 |
-| `app/features/agendamento/lib/erros.test.ts` | 25 |
+| `app/features/agendamento/lib/erros.test.ts` | 59 |
 | `app/features/agendamento/lib/horarios.test.ts` | 3 |
 | `app/features/agendamento/lib/parametros.test.ts` | 6 |
 | `app/features/agendamento/lib/servicos.test.ts` | 5 |
-| `app/features/agendamento/lib/validacao.test.ts` | 13 |
+| `app/features/agendamento/lib/validacao.test.ts` | 23 |
 | `app/features/conta/lib/agendamentos.test.ts` | 19 |
+| `app/features/painel/lib/agenda.test.ts` | 3 |
+| `app/features/painel/lib/faixas.test.ts` | 9 |
+| `app/features/painel/lib/marcar.test.ts` | 15 |
+| `app/features/painel/lib/reais.test.ts` | 21 |
+| `app/features/painel/lib/semana.test.ts` | 12 |
+| `app/features/painel/lib/servicos.test.ts` | 5 |
+| `app/features/painel/lib/sessao.test.ts` | 6 |
 | `app/lib/utils.test.ts` | 2 |
 | `tests/classes.test.ts` | 3 |
 | `tests/csp.test.ts` | 6 |
 | `tests/e2e/servidor.test.ts` | 5 |
+| `tests/e2e/totp.test.ts` | 4 |
 | `tests/excluir-conta.test.ts` | 12 |
 | `tests/movimento.test.ts` | 4 |
+| `tests/redefinir-senha.test.ts` | 21 |
+| `tests/sessao-painel.test.ts` | 3 |
+
+## Painel e funções novas
+
+- `painel/lib`: agrupar a agenda pelo dia de São Paulo e marcar o que é novo; copiar faixas entre semanas, semanas vazias, horizonte e reservas fora de faixa; busca de cliente (nome, celular e número colado com 55) e hora válida; reais para centavos; semana de domingo a sábado; endereço curto do serviço; validade de 7 dias da sessão.
+- `totp.test.ts`: o gerador de código dos e2e bate com os vetores da RFC 6238.
+- `redefinir-senha.test.ts`: o handler da função com dependências falsas.
+- `sessao-painel.test.ts`: o que vai para o aparelho ao concluir a entrada no painel e o que é apagado antes de uma entrada nova.
 
 ## agenda.test.ts (3 testes)
 
@@ -49,7 +66,7 @@ Formatação
 - Ignora hora que não está livre, mas guarda o dia.
 - Ignora lixo em qualquer parâmetro (`<script>`, `__proto__`, texto de 5.000 caracteres).
 
-## validacao.test.ts (13 testes)
+## validacao.test.ts (23 testes)
 
 - `validarDados`: aceita dados completos; para cada campo errado devolve uma mensagem que diz como corrigir (nome, e-mail com exemplo, celular com DDD, aceite da política de privacidade); aceita celular com +55 e telefone fixo com DDD.
 - `validarNomeCelular`: aceita nome e celular com DDD; recusa nome de 1 letra e celular sem DDD.
@@ -58,13 +75,14 @@ Formatação
 - `validarEntrada`: aceita e-mail válido com senha preenchida; recusa e-mail inválido e senha vazia.
 - `primeiroNome`: pega a primeira palavra do nome; pula emoji e símbolos no começo; devolve vazio quando não há letra; limita nomes muito longos a 20 caracteres, com reticências.
 
-## erros.test.ts (25 testes)
+## erros.test.ts (59 testes)
 
 `traduzirErro` transforma o erro que chega do Supabase (Auth, banco ou rede) em um código e uma mensagem em português.
 
 - 22 casos de tabela: credenciais erradas, e-mail já cadastrado, senha fraca, limite de tentativas (com o código e só com o status 429), senha igual à atual, sessão expirada (`session_not_found`, `bad_jwt`, `Auth session missing!`, `NAO_AUTENTICADA`, `PGRST301`, `PGRST303`), os erros do banco (`DADOS_INCOMPLETOS`, `ACEITE_PENDENTE`, `SERVICO_INDISPONIVEL`, `LIMITE_AGENDAMENTOS`, `HORARIO_INDISPONIVEL`, `NOME_INVALIDO`, `CELULAR_INVALIDO`), `EXCLUSAO_FALHOU` e falta de conexão (`TypeError` e a mesma mensagem como texto).
 - O erro de cadastro sem sessão lançado por `useSessao` mantém o código `CADASTRO_INDISPONIVEL`.
 - Erro desconhecido usa o `details` do banco quando há e, sem ele, a mensagem genérica.
+- Também: falhas de rede de vários navegadores, `details` nunca exibido fora do `P0001`, violações de serviço e de faixa, código do segundo fator e erros das ações da administradora.
 
 ## horarios.test.ts (3 testes)
 
@@ -93,7 +111,7 @@ Em `app/features/conta/lib/`, para a página `/meus-agendamentos`.
 - Recusa host com caractere que injeta diretiva, coringa ou substituição (`;`, `$&`, `*`, `,`).
 - Só a origem entra (o caminho da URL não).
 
-## servicos.test.ts (4 testes)
+## servicos.test.ts (5 testes)
 
 `mapearServico` e `buscarPorSlug` traduzem a linha da tabela `servicos` para o que o site usa.
 
@@ -152,19 +170,29 @@ npm run test:e2e
 
 `db:env` grava `frontend/.env` (fora do git) com a URL e a chave pública do banco local; o Playwright o lê e passa ao `generate`. Sem o banco, as telas de serviço mostram o erro "Tentar de novo" e os testes falham. Os testes rodam um de cada vez (`workers: 1`) porque agendamentos reais ocupam horários do mesmo banco. Se um teste criar agendamentos, `npm run db:reset` devolve o banco ao estado inicial.
 
-O `edge-runtime` fica ligado de propósito: ele serve a Edge Function `excluir-conta` (`supabase/functions/`) em `<URL>/functions/v1/excluir-conta`, e os e2e de "Excluir conta" chamam essa função de verdade. O `supabase start` já a serve sozinho (não precisa de `supabase functions serve`); a declaração está em `supabase/config.jsonc` (`verify_jwt: false`, porque a função confere o token por conta própria e o preflight do navegador não leva `Authorization`). Mudou o código da função com o banco no ar: o runtime recarrega no próximo pedido.
+O `edge-runtime` fica ligado de propósito: ele serve as Edge Functions `excluir-conta` e `redefinir-senha` (`supabase/functions/`) em `<URL>/functions/v1/<nome>`, e os e2e as chamam de verdade. O `supabase start` já a serve sozinho (não precisa de `supabase functions serve`); a declaração está em `supabase/config.jsonc` (`verify_jwt: false`, porque a função confere o token por conta própria e o preflight do navegador não leva `Authorization`). Mudou o código da função com o banco no ar: o runtime recarrega no próximo pedido.
 
-No CI, o job `verificar` (`.github/workflows/ci.yml`) sobe o mesmo banco com `db:start`, `db:reset` e `db:env`, roda `npm run db:cadastro` e chama a função uma vez com `curl` para aquecê-la (a primeira chamada baixa o `supabase-js` e atrasaria o primeiro e2e de exclusão), e só então roda `npm run test:e2e`.
+No CI, o job `verificar` (`.github/workflows/ci.yml`) sobe o mesmo banco com `db:start`, `db:reset` e `db:env`, roda `npm run db:cadastro` e chama as duas funções uma vez com `curl` para aquecê-las (a primeira chamada baixa o `supabase-js` e atrasaria o primeiro e2e de exclusão), e só então roda `npm run test:e2e`.
 
-Os 5 arquivos `*.spec.ts` somam 72 testes, que o Playwright roda em celular e desktop: 144 execuções, 2 delas puladas (o menu só existe no celular, e o resumo lateral só no desktop). Os testes de `agendar.spec.ts` criam agendamentos de verdade e ocupam horários: o primeiro horário livre é lido na hora, e a suíte inteira roda duas vezes seguidas (cada rodada ocupa umas 30 h da agenda de exemplo). Se os horários acabarem, rode `npm run db:reset` antes dos e2e. Cada rodada também cria dezenas de contas; o limite local de cadastros é de 200 a cada 5 minutos por IP.
+Os 6 arquivos `*.spec.ts` somam 115 testes, que o Playwright roda em celular e desktop: 230 execuções, 2 delas puladas (o menu só existe no celular, e o resumo lateral só no desktop). Os testes de `agendar.spec.ts` criam agendamentos de verdade e ocupam horários: o primeiro horário livre é lido na hora, e a suíte inteira roda duas vezes seguidas (cada rodada ocupa umas 30 h da agenda de exemplo). Se os horários acabarem, rode `npm run db:reset` antes dos e2e. Cada rodada também cria dezenas de contas; o limite local de cadastros é de 200 a cada 5 minutos por IP.
 
 | Arquivo | Testes |
 |---|---|
 | `site.spec.ts` | 28 |
 | `agendar.spec.ts` | 6 |
-| `conta.spec.ts` | 9 |
-| `area.spec.ts` | 22 |
-| `leitura.spec.ts` | 7 |
+| `conta.spec.ts` | 11 |
+| `area.spec.ts` | 24 |
+| `leitura.spec.ts` | 10 |
+| `painel.spec.ts` | 36 |
+
+## painel.spec.ts (36 testes)
+
+Contra o banco e as funções locais. A conta de administradora é criada pelo próprio teste, e o código TOTP é calculado em `tests/e2e/totp.ts`.
+
+- Entrada (6): ativação do TOTP, código errado, sessão de 8 dias, cliente comum barrada, nada guardado antes do código, "Sair".
+- Agenda (7) e marcar horário (6): situação e falha ao mudá-la, motivo do cancelamento, selo "Nova" (inclusive depois de recarregar), troca de semana, cliente nova ou existente, preço, horário ocupado, falta só do dia e releitura dos serviços.
+- Serviços (5) e horários (3): efeito no site, validação, faixa sobreposta, semana passada, cópia e aviso de reserva.
+- Clientes (9): busca, edição, anonimização, redefinição de senha (inclusive recusa para administradora) e limite de 1000 linhas.
 
 ### Outros comandos de apoio
 
@@ -223,11 +251,12 @@ Confirmação de verdade, contra o banco local. Os dados são conferidos pela AP
 - Sem conexão (`**/rpc/criar_agendamento` abortada): mostra "Sem conexão com o servidor…"; ao liberar a rota, o mesmo botão confirma e a tela diz só "Pronto." (quem entra pela conta não informa o nome).
 - Sessão expirada (`NAO_AUTENTICADA` simulada): volta para "Seus dados" com "Sua sessão expirou. Entre de novo.", o formulário pede a entrada e não há "Confirmar" nem "Continuar".
 
-## conta.spec.ts (9 testes)
+## conta.spec.ts (11 testes)
 
 A etapa "Seus dados" do assistente, contra o Supabase local (cadastro e login por e-mail e senha).
 
 - Cadastro novo avança para a revisão.
+- Nome e celular não vão para os metadados da conta, só para a ficha; se a ficha não grava, não fica sessão e a tela diz o que fazer.
 - E-mail já cadastrado avisa, e a aba "Já tenho conta" entra com a senha certa.
 - Senha errada mostra a mensagem única de login.
 - E-mail com espaços e maiúsculas entra igual ao e-mail normal.
@@ -237,7 +266,7 @@ A etapa "Seus dados" do assistente, contra o Supabase local (cadastro e login po
 - Sem conexão com o Auth, mostra a mensagem de falta de conexão.
 - A etapa é acessível (axe) nas duas abas, com erros à mostra.
 
-## area.spec.ts: "Meus agendamentos" (9 testes)
+## area.spec.ts: "Meus agendamentos" (11 testes)
 
 A página `/meus-agendamentos` (lista), contra o banco local.
 
@@ -246,6 +275,7 @@ A página `/meus-agendamentos` (lista), contra o banco local.
 - Conta sem agendamento vê o texto de lista vazia, com link para agendar.
 - Uma conta não vê o agendamento de outra, nem no mesmo computador depois de "Sair".
 - Indo de `/agendar` pelo menu, sem recarregar, a sessão continua; recarregar pede a senha.
+- "Sair" não depende da rede, e uma resposta atrasada de quem saiu não desloga a conta seguinte.
 - Sessão expirada ao carregar a lista volta ao formulário com a mensagem.
 - Falha ao carregar a lista mostra o erro, e "Tentar de novo" recarrega.
 - A página é acessível (axe) sem sessão e com a lista.
@@ -281,9 +311,9 @@ Contra a função real (ver o `edge-runtime` acima).
 - Token falso, ausente ou a chave anon (que não é de uma pessoa): a função responde 401 `{ok: false}`; `GET` dá 405, `OPTIONS` dá 204; nada muda no banco.
 - Erro 500 e falha de rede: mensagem na tela, sessão mantida, botão volta a funcionar; clique duplo manda um pedido só.
 
-## leitura.spec.ts (7 testes)
+## leitura.spec.ts (10 testes)
 
-Além dos três casos abaixo, quatro testes cobrem os horários: falha de rede na etapa de horários mostra "Tentar de novo" e, ao tentar, o calendário; link com horário e falha de rede mostra o erro (não esqueleto) e, ao tentar, abre nos dados; link com serviço, dia e horário reais abre direto nos dados; sem nenhum horário livre, aparece o aviso com o link do WhatsApp.
+Há um teste de leitura pendurada (o esqueleto vira "Tentar de novo") e um das cores do dia de hoje desativado no calendário. Além deles e dos quatro casos abaixo, quatro testes cobrem os horários: falha de rede na etapa de horários mostra "Tentar de novo" e, ao tentar, o calendário; link com horário e falha de rede mostra o erro (não esqueleto) e, ao tentar, abre nos dados; link com serviço, dia e horário reais abre direto nos dados; sem nenhum horário livre, aparece o aviso com o link do WhatsApp.
 
 - Serviços com a rede falhando: com a rota `**/rest/v1/servicos*` abortada, `/servicos` mostra "Tentar de novo" (sem esqueleto eterno); depois de liberar a rota e clicar, aparecem as categorias e os serviços. O `supabase-js` repete a leitura que falha na rede, então o erro leva alguns segundos para aparecer.
 - Serviços vazios (`[]` em `**/rest/v1/servicos*`): início, `/servicos` e `/agendar` mostram "Nenhum serviço disponível no momento." com o link do WhatsApp e nenhum esqueleto.
@@ -314,13 +344,13 @@ Como restaurar uma cópia de verdade: [docs/ops/backup.md](../../docs/ops/backup
 
 ## Banco (pgTAP)
 
-Testes do banco Supabase local: 8 arquivos pgTAP em `supabase/tests/` (554 testes) e um script de concorrência. Precisam do Docker Desktop e do banco no ar (`npm run db:start`). Rode dentro de `frontend/`:
+Testes do banco Supabase local: 10 arquivos pgTAP em `supabase/tests/` (629 testes) e um script de concorrência. Precisam do Docker Desktop e do banco no ar (`npm run db:start`). Rode dentro de `frontend/`:
 
-- `npm run db:test`: recria o banco, aplica as migrações e roda os 8 arquivos duas vezes, com o fuso do banco em UTC e em `Pacific/Kiritimati`. Para rodar só um arquivo: `npm run db:test -- ../supabase/tests/<arquivo>.sql`.
+- `npm run db:test`: recria o banco, aplica as migrações e roda os 10 arquivos duas vezes, com o fuso do banco em UTC e em `Pacific/Kiritimati`. Para rodar só um arquivo: `npm run db:test -- ../supabase/tests/<arquivo>.sql`.
 - `npm run db:concorrencia`: a corrida entre sessões (seção no fim).
-- `npm run db:reset`: recria o banco com os dados de exemplo de `supabase/seed.sql` (6 serviços, 3 categorias, 9 janelas de expediente), para desenvolver o site. `npm run db:reset:vazio`: recria sem o seed.
+- `npm run db:reset`: recria o banco com os dados de exemplo de `supabase/seed.sql` (6 serviços, 3 categorias, faixas para os próximos 35 dias), para desenvolver o site. `npm run db:reset:vazio`: recria sem o seed.
 
-O `db:test` sempre recria o banco **sem** o seed: cada arquivo cria o próprio catálogo e expediente, e o seed colidiria com eles (por exemplo, janelas de expediente que se sobrepõem). Por isso o `db:concorrencia` também exige o expediente vazio: rode `npm run db:reset:vazio` ou `npm run db:test` antes. O schema `testes` (`supabase/helpers-teste.sql`) é reaplicado depois de cada reset e só existe no banco local.
+O `db:test` sempre recria o banco **sem** o seed: cada arquivo cria o próprio catálogo e faixas, e o seed colidiria com eles (por exemplo, faixas que se sobrepõem). Por isso o `db:concorrencia` também exige a tabela de faixas sem as do seed: rode `npm run db:reset:vazio` ou `npm run db:test` antes. O schema `testes` (`supabase/helpers-teste.sql`) é reaplicado depois de cada reset e só existe no banco local.
 
 No CI, o job `banco` (`.github/workflows/ci.yml`) sobe só o Postgres e o Auth e roda os dois comandos; não é verificação obrigatória da `main`.
 
@@ -335,18 +365,20 @@ No CI, o job `banco` (`.github/workflows/ci.yml`) sobe só o Postgres e o Auth e
 - Existem os tipos `status_agendamento` (com os 7 status, na ordem do ciclo), `origem_agendamento`, `origem_cliente` e `tipo_consentimento`.
 - `private.hoje()` devolve a data de São Paulo, qualquer que seja o fuso da sessão.
 
-### 020_cadastro_e_agenda.sql (49 testes)
+### 020_cadastro_e_agenda.sql (50 testes)
 
 - As 9 tabelas do núcleo têm as colunas do dicionário de dados (sem as de cupom), RLS ligada e nenhuma política valendo para `PUBLIC`; `anon` não lê nem insere em `agendamentos`, `authenticated` não insere nem altera, e `service_role` lê.
 - `configuracoes` tem a linha única, com moderação prévia de feedback ligada e versão `rascunho-2026-11-28`, e não aceita `id = false`.
 - Agenda: `grupo_id`, `fim` e `fim_com_intervalo` saem do trigger; dois confirmados sobrepostos (grupos diferentes) dão `23P01`; encostar na folga de 15 min é permitido; o reagendamento pendente do mesmo grupo pode sobrepor o original; dois confirmados no mesmo grupo dão `23505`; pendente sem original e desconto maior que o preço são barrados.
-- Expediente: janelas sobrepostas no mesmo dia dão `23P01`; pausa de almoço (duas janelas) passa.
+- Faixas: sobrepostas no mesmo dia dão `23P01`; pausa de almoço (duas faixas) passa. `mostrar_duracao` nasce `true`.
 - Celular com 9 dígitos ou com `+55` é barrado na tabela.
 - Cadastro (`ao_criar_usuario`): cria a ficha com origem `cadastro`; normaliza nome e celular; `aceite_termos` grava termos e privacidade com a versão vigente e `aceite_promocoes` grava só as promoções; metadados hostis (`admin`, `role`, nome curto, celular inválido) não derrubam o cadastro nem criam admin; login anônimo não gera ficha.
 - `ao_atualizar_email` copia o e-mail só depois de confirmado; apagar a conta no Auth anonimiza a ficha e cancela os agendamentos futuros dela com o motivo "conta excluída" no histórico, sem tocar nos passados (`clientes_desvinculado`).
 - `historico_status` registra a criação e cada mudança de status, com o motivo de `app.motivo_status`; `atualizado_em` é carimbado a cada update (o teste parte de um valor antigo e confere `= now()`).
 
-### 030_horarios.sql (36 testes)
+### 030_horarios.sql (40 testes)
+
+Os horários vêm de `faixas_atendimento`; onde abaixo se lê "janela" ou "expediente", é a faixa da data.
 
 Cobre `public.horarios_disponiveis`, com a data de cada caso calculada a partir de hoje (nada de data fixa). Portado de `horariosLivres` e `proximosDias` do `agenda.test.ts`, com duas diferenças de propósito: a antecedência mínima é um instante (agora + antecedência), valendo também de um dia para o outro, e o horizonte é de dias corridos contando hoje.
 
@@ -383,7 +415,9 @@ Cobre `aceitar_termos_vigentes`, `definir_consentimento_promocoes`, `atualizar_m
 - `anonimizar_conta`: só `service_role` (via envelope, com `USAGE` em `private`); `authenticated` e `anon` recebem `42501` nas duas funções. Zera nome, e-mail, celular e `user_id`, cancela os futuros `confirmado` e `reagendamento_pendente` com o motivo "conta excluída" no histórico, mantém os passados e os consentimentos, não toca em outra cliente, e o `meu_cliente_id()` de um JWT ainda válido passa a devolver `NULL`. Bane a conta no Auth (`banned_until` daqui a 100 anos: finito, porque o GoTrue falha com `infinity`): com o JWT antigo, as quatro funções da cliente dão `NAO_AUTENTICADA`, `criar_agendamento` também dá `NAO_AUTENTICADA` e nenhuma ficha nova nasce com o `user_id`. Chamar de novo ou com uma conta sem ficha não dá erro; apagar depois a conta no Auth não dá erro nem cancela nada duas vezes (uma linha de cancelamento por agendamento futuro).
 - Privilégios: matriz anon/authenticated/service_role das 11 funções; envelopes `SECURITY INVOKER`; funções de `private` `SECURITY DEFINER` com `search_path` vazio.
 
-### 060_rls.sql (182 testes)
+### 060_rls.sql (194 testes)
+
+`faixas_atendimento` ocupa o lugar de `expediente` na matriz (a administradora só escreve de hoje em diante). Cobre também `sou_admin`, `e_admin_cadastrada` e o prazo de 7 dias do código TOTP.
 
 Cobre a seção 7 do spec: grants, políticas, `private.admins`, `private.eh_admin()` e as views. Cada célula da matriz (papel × tabela × operação) é um teste: o comando roda como o papel e é desfeito em seguida, e o teste confere `ok <linhas>` ou o erro exato (`42501` "permission denied" onde não há grant, `42501` "new row violates row-level security policy" onde a política barra a linha nova).
 
@@ -396,9 +430,9 @@ Cobre a seção 7 do spec: grants, políticas, `private.admins`, `private.eh_adm
 - Estrutura: `eh_admin` é `SECURITY DEFINER`, `STABLE`, com `search_path` vazio; `private.admins` tem RLS sem política; a lista de políticas é exatamente a da seção 7, cada uma com papel explícito e funções embrulhadas em `(select ...)`; as 3 views são `security_invoker` e têm as colunas combinadas.
 - Ordem dos aceites: um aceite de termos mais novo com versão antiga passa a valer e `criar_agendamento` responde `ACEITE_PENDENTE`.
 
-### 070_admin.sql (150 testes)
+### 070_admin.sql (192 testes)
 
-Cobre `admin_criar_agendamento`, `admin_alterar_status`, `admin_atualizar_cliente_manual` e `admin_vincular_cliente`. Erros de negócio são `P0001`, com `message` e `detail` conferidos por inteiro; datas sempre calculadas a partir de hoje, com o mesmo resultado em UTC e em Pacific/Kiritimati.
+Cobre `admin_criar_agendamento`, `admin_alterar_status`, `admin_atualizar_cliente_manual`, `admin_vincular_cliente`, `admin_anonimizar_ficha_manual` e `admin_substituir_faixas`. Erros de negócio são `P0001`, com `message` e `detail` conferidos por inteiro; datas sempre calculadas a partir de hoje, com o mesmo resultado em UTC e em Pacific/Kiritimati.
 
 - Acesso: cliente (mesmo com `aal2`), admin com `aal1` e admin cuja linha saiu de `private.admins` (o mesmo JWT `aal2` perde o acesso na hora) recebem `42501 ACESSO_NEGADO` de cada uma das 4 funções; `anon` e `service_role` recebem `42501` (sem `EXECUTE`) em cada envelope.
 - Criar: ficha nova (nome e e-mail aparados, celular só em dígitos, `+55` cortado, em branco vira `NULL`, origem `manual`, sem conta) ou cliente existente (sem ficha nova); agendamento `confirmado`, origem `manual`, com duração, intervalo e prazo copiados e `criado_por` da admin; preço combinado (inclusive zero) sem mexer no preço do serviço. Aceita horário no passado, fora da grade, fora do expediente e dentro de um bloqueio; nunca sobreposição (mesmo horário, meio do atendimento e folga dão `HORARIO_INDISPONIVEL`; encostar na folga passa) e a ficha nova não fica órfã. Recusa serviço inativo ou inexistente, hora com segundos, data nula, preço fora de 0 a R$ 100.000, cliente junto com nome, celular ou e-mail, cliente inexistente ou anonimizada, nome, celular e e-mail inválidos.
@@ -407,11 +441,11 @@ Cobre `admin_criar_agendamento`, `admin_alterar_status`, `admin_atualizar_client
 - Fichas: `admin_atualizar_cliente_manual` limpa campos com `NULL`, recusa ficha com conta (`FICHA_COM_CONTA`), inexistente ou anonimizada e dados inválidos sem mexer na ficha. `admin_vincular_cliente` move os 2 agendamentos para a conta e a ficha manual some, sem tocar no histórico nem em outra ficha; manual com manual, conta com conta, ordem trocada, a mesma ficha e destino anonimizado dão `FICHA_INVALIDA`, id inexistente ou nulo dá `CLIENTE_NAO_ENCONTRADO`, e nada é movido nas recusas.
 - Privilégios: as 4 funções de `private` e os 4 envelopes só para `authenticated`; o validador interno `validar_ficha_manual` não é executável por ninguém; funções de `private` `SECURITY DEFINER` e envelopes `SECURITY INVOKER`, todos com `search_path` vazio.
 
-Somando: 2 + 9 + 49 + 36 + 36 + 90 + 182 + 150 = 554 testes em 8 arquivos (`000` a `070`), todos nos dois fusos.
+Somando: 2 + 9 + 50 + 40 + 36 + 90 + 194 + 192 + 8 + 8 = 629 testes em 10 arquivos (`000` a `090`), todos nos dois fusos.
 
 ### Concorrência (`supabase/tests/concorrencia/concorrencia.mjs`)
 
-O pgTAP roda numa sessão só, então a corrida entre duas sessões de verdade fica neste script Node: `npm run db:concorrencia`, dentro de `frontend/`. Precisa do banco local no ar (`npm run db:start`), sem seed e sem expediente (aborta com a mensagem "rode `npm run db:reset:vazio`" se houver), e recusa qualquer outro destino (o host e a porta, `127.0.0.1:54322`, são fixos no código). Cria a própria massa (categoria, serviço de 60 min, expediente, contas de teste), apaga tudo no fim, mesmo quando um caso falha, e limpa sobras de uma execução que caiu. Sai com código 1 se algum caso falhar.
+O pgTAP roda numa sessão só, então a corrida entre duas sessões de verdade fica neste script Node: `npm run db:concorrencia`, dentro de `frontend/`. Precisa do banco local no ar (`npm run db:start`), sem seed e sem faixas de outra origem (aborta com a mensagem "rode `npm run db:reset:vazio`" se houver), e recusa qualquer outro destino (o host e a porta, `127.0.0.1:54322`, são fixos no código). Cria a própria massa (categoria, serviço de 60 min, faixas, contas de teste), apaga tudo no fim, mesmo quando um caso falha, e limpa sobras de uma execução que caiu. Sai com código 1 se algum caso falhar.
 
 Cada caso abre uma conexão por cliente. A sessão A chama `criar_agendamento` e segura a transação por 2 s; a B dispara 300 ms depois e tem de ficar bloqueada (o script confere que esperou pelo menos 1,2 s) até o commit de A. Cada caso usa um dia próprio, a duas semanas de hoje, e termina contando os `confirmado`.
 
@@ -422,3 +456,11 @@ Cada caso abre uma conexão por cliente. A sessão A chama `criar_agendamento` e
 5. Mesma cliente pede dois horários livres diferentes em paralelo, com `max_agendamentos_futuros - 1` já marcados: um passa e o outro recebe `LIMITE_AGENDAMENTOS`; a cliente fecha com exatamente o limite.
 
 Para ver o teste falhar: apague a constraint (`alter table public.agendamentos drop constraint agendamentos_sem_sobreposicao`) no banco local e rode de novo; o caso 4 passa a dar 2 confirmados e os casos 1, 2, 3 e 5 seguem passando graças ao advisory lock. Depois `npm run db:reset:vazio`.
+
+### 080_redefinir_senha.sql (8 testes)
+
+`conta_da_ficha_para_redefinir`: só o service_role executa; devolve a conta de uma cliente e nada para administradora, ficha sem conta, inexistente ou anonimizada.
+
+### 090_historico_sem_motivo.sql (8 testes)
+
+Anonimizada a ficha (por `anonimizar_conta`, pela conta apagada no Auth ou pela ficha manual apagada a pedido), os motivos escritos à mão somem do histórico e os fixos do sistema ficam; as linhas continuam, outras fichas não são tocadas e a função do gatilho não é chamável.

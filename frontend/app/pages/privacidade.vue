@@ -54,11 +54,19 @@ const secoes: Secao[] = [
     ],
   },
   {
+    titulo: 'Se você esquecer a senha',
+    paragrafos: [
+      `A ${marca.profissional} pode redefinir a sua senha quando você pedir. O sistema cria uma senha provisória, mostrada a ela uma vez, para ela enviar a você pelo WhatsApp. Ela não vê a senha antiga.`,
+      `Até você trocar a senha provisória, a ${marca.profissional} a conhece e quem a tiver entra na sua conta. O site não obriga a troca: faça-a em "Meus agendamentos", depois de entrar, em "Meus dados", no campo "Nova senha".`,
+      'A redefinição encerra as sessões antigas da sua conta, mas um acesso que já estava aberto pode continuar valendo por até 1 hora.',
+    ],
+  },
+  {
     titulo: 'Segurança e navegador',
     paragrafos: [
       'O site usa conexão segura (HTTPS), não carrega scripts de terceiros e não usa cookies de publicidade ou de análise.',
       'Nada sobre você fica guardado no navegador além da sessão, que vive só na memória da página: ao recarregar, você entra de novo.',
-      `A ${marca.profissional} acessa os agendamentos por um painel, com senha e um código gerado no celular dela. Esse acesso fica lembrado no aparelho dela por até 7 dias, para ela não precisar entrar a cada visita. Nenhum dado das clientes fica guardado no aparelho: o painel busca tudo no banco a cada uso.`,
+      `A ${marca.profissional} acessa os dados das clientes (nome, e-mail, celular e agendamentos) por um painel, com senha e um código gerado no celular dela. Esse acesso fica lembrado no aparelho dela por até 7 dias, para ela não precisar entrar a cada visita. Nenhum dado das clientes fica guardado no aparelho: o painel busca tudo no banco a cada uso.`,
     ],
   },
   {
@@ -69,5 +77,5 @@ const secoes: Secao[] = [
 </script>
 
 <template>
-  <TextoLegal titulo="Política de privacidade" atualizado="02/12/2026" :secoes="secoes" />
+  <TextoLegal titulo="Política de privacidade" atualizado="05/12/2026" :secoes="secoes" />
 </template>
