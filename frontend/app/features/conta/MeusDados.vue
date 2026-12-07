@@ -2,7 +2,7 @@
 import {traduzirErro} from '@/features/agendamento/lib/erros';
 import {validarNomeCelular, validarSenha} from '@/features/agendamento/lib/validacao';
 
-type Secao = 'dados' | 'promo' | 'senha' | 'baixar';
+type Secao = 'dados' | 'promo' | 'senha';
 
 const emit = defineEmits<{expirou: []}>();
 const {usuario, sair} = useSessao();
@@ -14,9 +14,9 @@ const promo = ref(false);
 const carregado = ref(false);
 const falhaAoCarregar = ref(false);
 const erros = ref<Partial<Record<'nome' | 'celular' | 'senha', string>>>({});
-const ocupado = reactive<Record<Secao, boolean>>({dados: false, promo: false, senha: false, baixar: false});
-const erro = reactive<Record<Secao, string>>({dados: '', promo: '', senha: '', baixar: ''});
-const aviso = reactive<Record<Secao, string>>({dados: '', promo: '', senha: '', baixar: ''});
+const ocupado = reactive<Record<Secao, boolean>>({dados: false, promo: false, senha: false});
+const erro = reactive<Record<Secao, string>>({dados: '', promo: '', senha: ''});
+const aviso = reactive<Record<Secao, string>>({dados: '', promo: '', senha: ''});
 
 // Resposta que chega depois de sair (ou de trocar de conta) não pode mexer em nada: o componente já não existe.
 let ativo = true;
@@ -120,21 +120,6 @@ const alterarSenha = () =>
     return 'Senha alterada.';
   });
 
-const baixarDados = () =>
-  executar('baixar', async () => {
-    const {data, error} = await useSupabase().rpc('exportar_meus_dados');
-    if (error) throw error;
-    if (!ativo) return; // não entregar os dados de quem já saiu
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(data, null, 2)], {type: 'application/json;charset=utf-8'}),
-    );
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'meus-dados.json';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url));
-    return 'Arquivo meus-dados.json gerado.';
-  });
 
 onMounted(carregar);
 </script>
@@ -255,24 +240,6 @@ onMounted(carregar);
         </div>
       </form>
 
-      <div class="flex flex-col gap-4">
-        <h3>Baixar meus dados</h3>
-        <p class="text-muted-foreground">
-          Um arquivo com os dados da sua conta, seus consentimentos e seus agendamentos.
-        </p>
-        <Alert v-if="erro.baixar" variant="warning">
-          <AlertDescription>{{ erro.baixar }}</AlertDescription>
-        </Alert>
-        <Alert v-if="aviso.baixar" variant="success" role="status">
-          <AlertDescription>{{ aviso.baixar }}</AlertDescription>
-        </Alert>
-        <div>
-          <Button variant="secondary" :aria-busy="ocupado.baixar" @click="baixarDados"
-            >Baixar meus dados</Button
-          >
-          <AvisoEnvio :ativo="ocupado.baixar" />
-        </div>
-      </div>
     </div>
   </section>
 </template>

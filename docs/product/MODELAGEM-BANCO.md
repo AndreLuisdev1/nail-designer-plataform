@@ -162,7 +162,7 @@ Erros de negócio têm SQLSTATE `P0001`, `message` com um código estável e `de
 | `aceitar_termos_vigentes()` | Grava o aceite das versões atuais só do documento cujo último aceite não é da versão vigente. |
 | `definir_consentimento_promocoes(p_concedido)` | Nova linha no histórico (concede ou revoga). |
 | `atualizar_meus_dados(p_nome, p_celular)` | Valida e normaliza (`NOME_INVALIDO`, `CELULAR_INVALIDO`). É a única que cria a ficha que faltar. O e-mail não muda aqui. |
-| `exportar_meus_dados()` | Portabilidade (LGPD, art. 18): `cliente`, `conta`, `consentimentos`, `agendamentos`, `feedbacks`. |
+| `exportar_meus_dados()` | Portabilidade (LGPD, art. 18): `cliente`, `conta`, `consentimentos`, `agendamentos`, `feedbacks`. O site não tem mais o botão "Baixar meus dados" (decisão da 1.1); a função continua no banco, e a cópia sai por pedido à Rachel. |
 | `enviar_feedback(p_agendamento_id, p_nota, p_comentario, p_autoriza)` | Só para atendimento da própria cliente com status `concluido` (`FEEDBACK_NAO_PERMITIDO`). Erros: `NOTA_INVALIDA` (fora de 1 a 5), `COMENTARIO_LONGO` (mais de 500), `FEEDBACK_JA_ENVIADO`. Apara o comentário e guarda vazio como nulo. Com autorização, grava o primeiro nome (até 20 caracteres, ou "Cliente" se não houver); sem ela, nome nulo. Nasce `pendente`. A janela de 30 dias é só do site: o banco aceita qualquer atendimento concluído. |
 
 ### 8.3 Administradora

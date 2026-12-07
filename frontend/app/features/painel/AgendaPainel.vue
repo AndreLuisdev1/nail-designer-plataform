@@ -125,7 +125,7 @@ const acoesDe = (l: LinhaAgenda) =>
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 md:p-6">
+  <div class="flex w-full max-w-3xl flex-col gap-6 p-4 md:p-6">
     <h1>Agenda</h1>
 
     <div class="flex flex-wrap items-center justify-between gap-3">

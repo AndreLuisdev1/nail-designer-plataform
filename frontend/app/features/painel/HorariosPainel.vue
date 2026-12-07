@@ -248,7 +248,7 @@ function copiar() {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
+  <div class="flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
     <h1>Horários da semana</h1>
 
     <div class="flex flex-wrap items-center gap-2">

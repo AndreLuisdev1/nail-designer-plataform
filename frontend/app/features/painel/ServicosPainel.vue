@@ -167,7 +167,7 @@ async function salvar() {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
+  <div class="flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
     <h1>Serviços</h1>
 
     <div v-if="erro" id="servicos-erro" tabindex="-1">

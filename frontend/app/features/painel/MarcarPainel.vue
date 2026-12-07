@@ -110,7 +110,7 @@ async function marcar() {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
+  <div class="flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
     <h1>Marcar horário</h1>
     <p class="text-muted-foreground">Para quem marcou pelo WhatsApp. A reserva pode ser em qualquer horário, até fora das faixas.</p>
 

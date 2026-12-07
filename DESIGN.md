@@ -328,7 +328,7 @@ Fundo branco, borda taupe-200, raio de 20 px, padding de 24 px, `--shadow-low`. 
 
 ### Navegação
 
-- Barra superior de 64 px, fundo taupe-50, borda inferior taupe-200, logo horizontal à esquerda (só o monograma abaixo de 640 px) e "Agendar" como botão primário à direita.
+- Barra superior de 64 px (80 px no desktop), fundo gold-100 (creme, para se destacar do fundo da página; vale também para o painel), borda inferior taupe-200, logo horizontal à esquerda (só o monograma abaixo de 640 px), links com ícone e "Agendar" como botão primário à direita.
 - Celular: menu com botão rotulado "Menu" (texto, não só ícone), `aria-expanded`, foco preso enquanto aberto e Esc para fechar.
 - Item ativo: texto taupe-900 + traço de 2 px gold-500 + `aria-current="page"`.
 - Link "Pular para o conteúdo" como primeiro foco da página.
@@ -571,7 +571,7 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 | Serviços | Lista por categoria (Alongamento, Esmaltação, Cuidados) | Valor e duração sempre à direita, na mesma posição; "Ver horários" em cada serviço. |
 | Portfólio | Grade 4:5 com as fotos ativas de `portfolio_itens`, na ordem do painel. Sem nenhuma, espaços "Foto de exemplo" com o símbolo da marca | O aviso "Fotos em tratamento" só aparece quando não há foto. Falha na leitura mostra "Tentar de novo". Sem filtros. O início mostra as 3 primeiras. |
 | Agendar | Assistente em 4 etapas (Serviço, Dia e horário, Seus dados, Revisão), com resumo lateral no desktop | Detalhado abaixo. |
-| Meus agendamentos | Sem sessão: e-mail e senha. Com sessão: "Como foi seu atendimento?" (avaliação do atendimento concluído nos últimos 30 dias, quando há), "Próximos", "Cancelados" (só horários futuros desmarcados; o que já passou some da lista), "Meus dados" (nome, celular, promoções, senha, baixar dados) e "Excluir minha conta" | Fora dos buscadores (`noindex` próprio, que continua depois do go-live). Detalhes em [docs/superpowers/specs/2026-12-01-front-cliente-design.md](docs/superpowers/specs/2026-12-01-front-cliente-design.md). |
+| Meus agendamentos | Sem sessão: e-mail e senha. Com sessão: "Como foi seu atendimento?" (avaliação do atendimento concluído nos últimos 30 dias, quando há), "Próximos", "Cancelados" (só horários futuros desmarcados; o que já passou some da lista), "Meus dados" (nome, celular, promoções, senha) e "Excluir minha conta" | Fora dos buscadores (`noindex` próprio, que continua depois do go-live). Detalhes em [docs/superpowers/specs/2026-12-01-front-cliente-design.md](docs/superpowers/specs/2026-12-01-front-cliente-design.md). |
 | Sobre | Apresentação e perguntas frequentes | Todo o texto é exemplo e está rotulado; nenhuma afirmação de experiência ou curso. |
 | Contato | Endereço completo, canais e convite para ver os horários | Sem cartão de horários fixos: o link leva a `/agendar`. WhatsApp, Instagram, e-mail e endereço vêm da tabela `contato` (editável em `/painel/site`); enquanto a leitura não chega, valem os dados de `CONTATO_PADRAO` em `features/contato/lib/contato.ts`. As linhas ficam alinhadas, o Instagram tem ícone e o número leva ao WhatsApp (`wa.me`). E-mail vazio some da página. |
 | Privacidade e Termos | Texto em largura de leitura, aviso "Rascunho" | Elementos do art. 9º da LGPD. |

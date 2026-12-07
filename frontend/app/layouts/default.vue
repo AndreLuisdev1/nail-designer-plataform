@@ -11,7 +11,7 @@ useHead({
 });
 useSeoMeta({
   description: marca.descricao,
-  themeColor: tokens.primitive.color.taupe['50'].$value,
+  themeColor: tokens.primitive.color.gold['100'].$value,
   ogType: 'website',
   ogLocale: 'pt_BR',
   ogSiteName: marca.nome,

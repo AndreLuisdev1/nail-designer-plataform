@@ -33,7 +33,7 @@ Site público:
 - Início, serviços, portfólio, sobre, contato, privacidade e termos. Serviços, preços, horários, fotos do portfólio, dados de contato e depoimentos vêm do banco.
 - Agendamento em 4 passos (serviço, dia e horário, dados, revisão). Só aparecem horários em que o serviço cabe inteiro, com 15 minutos de folga entre atendimentos e 2 horas de antecedência.
 - Cadastro e login por e-mail e senha, dentro do próprio agendamento.
-- "Meus agendamentos": próximos e cancelados (o atendimento que já passou some da lista), avaliação do atendimento concluído nos últimos 30 dias, edição de nome e celular, promoções ligadas ou desligadas, troca de senha, download dos dados e exclusão da conta (direitos da LGPD).
+- "Meus agendamentos": próximos e cancelados (o atendimento que já passou some da lista), avaliação do atendimento concluído nos últimos 30 dias, edição de nome e celular, promoções ligadas ou desligadas, troca de senha e exclusão da conta (direitos da LGPD). Cópia dos dados: a cliente pede à Rachel.
 
 Painel da Rachel (`/painel`):
 

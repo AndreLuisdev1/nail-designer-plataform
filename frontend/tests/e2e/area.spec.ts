@@ -1,6 +1,5 @@
 import {expect, test, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import {readFile} from 'node:fs/promises';
 import pg from 'pg';
 import {
   cadastrarNaEtapa,
@@ -407,28 +406,6 @@ test.describe('Meus dados', () => {
     await page.getByLabel(/^Senha/).fill('outra-senha-456');
     await page.getByRole('button', {name: 'Entrar e continuar'}).click();
     await expect(page.getByText(`Você entrou como ${email}`)).toBeVisible();
-  });
-
-  test('"Baixar meus dados" entrega um .json com a conta e sem agendamentos de outra', async ({page}) => {
-    const a = await contaComAgendamento();
-    const b = await contaComAgendamento('manutencao');
-    await page.goto('/meus-agendamentos');
-    await entrar(page, a.email);
-    await expect(secao(page).getByRole('textbox', {name: 'Nome'})).toHaveValue('Bia Costa');
-
-    const [arquivo] = await Promise.all([
-      page.waitForEvent('download'),
-      secao(page).getByRole('button', {name: 'Baixar meus dados'}).click(),
-    ]);
-    expect(arquivo.suggestedFilename()).toBe('meus-dados.json');
-    const texto = await readFile((await arquivo.path())!, 'utf-8');
-    const dados = JSON.parse(texto);
-    expect(dados.conta.email).toBe(a.email);
-    expect(dados.cliente.email).toBe(a.email);
-    expect(dados.agendamentos).toHaveLength(1);
-    expect(dados.agendamentos[0].servico).toBe(a.servico);
-    expect(texto).not.toContain(b.email);
-    expect(texto).toContain('\n  '); // legível: indentado
   });
 
   test('sessão que expira ao salvar volta ao formulário com a mensagem', async ({page}) => {

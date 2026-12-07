@@ -1,17 +1,21 @@
 <script setup lang="ts">
-import {Menu} from '@lucide/vue';
+import {CalendarCheck, CalendarPlus, House, Images, Info, Menu, Phone, Sparkles} from '@lucide/vue';
 import logo from '#marca/logo-horizontal.svg';
 import simbolo from '#marca/logo-simbolo.svg';
 import {marca} from '@/data/marca';
 
 const paginas = [
-  {href: '/servicos', label: 'Serviços'},
-  {href: '/portfolio', label: 'Portfólio'},
-  {href: '/sobre', label: 'Sobre'},
-  {href: '/contato', label: 'Contato'},
-  {href: '/meus-agendamentos', label: 'Meus agendamentos'},
+  {href: '/servicos', label: 'Serviços', icone: Sparkles},
+  {href: '/portfolio', label: 'Portfólio', icone: Images},
+  {href: '/sobre', label: 'Sobre', icone: Info},
+  {href: '/contato', label: 'Contato', icone: Phone},
+  {href: '/meus-agendamentos', label: 'Meus agendamentos', icone: CalendarCheck},
 ];
-const doMenu = [{href: '/', label: 'Início'}, ...paginas, {href: '/agendar', label: 'Agendar horário'}];
+const doMenu = [
+  {href: '/', label: 'Início', icone: House},
+  ...paginas,
+  {href: '/agendar', label: 'Agendar horário', icone: CalendarPlus},
+];
 
 const route = useRoute();
 const aberto = ref(false);
@@ -33,8 +37,9 @@ const ativo = (href: string) =>
             <NuxtLink
               :to="p.href"
               :aria-current="ativo(p.href) ? 'page' : undefined"
-              class="flex h-20 items-center border-b-2 border-transparent px-3 text-label font-medium text-nav-foreground hover:text-foreground aria-[current=page]:border-indicator aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
+              class="flex h-20 items-center gap-2 border-b-2 border-transparent px-3 text-label font-medium text-nav-foreground hover:text-foreground aria-[current=page]:border-indicator aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
             >
+              <component :is="p.icone" class="size-5" aria-hidden="true" />
               {{ p.label }}
             </NuxtLink>
           </li>
@@ -59,9 +64,10 @@ const ativo = (href: string) =>
                 <NuxtLink
                   :to="p.href"
                   :aria-current="ativo(p.href) ? 'page' : undefined"
-                  class="flex h-12 items-center rounded-md px-4 text-nav-foreground hover:bg-secondary-hover aria-[current=page]:bg-muted aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
+                  class="flex h-12 items-center gap-3 rounded-md px-4 text-nav-foreground hover:bg-secondary-hover aria-[current=page]:bg-muted aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
                   @click="aberto = false"
                 >
+                  <component :is="p.icone" class="size-5" aria-hidden="true" />
                   {{ p.label }}
                 </NuxtLink>
               </li>

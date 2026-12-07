@@ -51,7 +51,7 @@ const secoes = computed<Secao[]>(() => [
   {
     titulo: 'Seus direitos',
     paragrafos: [
-      'Você pode acessar e baixar seus dados, corrigi-los, excluir a conta e retirar o consentimento de promoções (LGPD, art. 18). Em "Meus agendamentos", depois de entrar com e-mail e senha, você baixa os dados, corrige o nome e o celular, exclui a conta e retira o consentimento.',
+      'Você pode acessar seus dados, corrigi-los, excluir a conta e retirar o consentimento de promoções (LGPD, art. 18). Em "Meus agendamentos", depois de entrar com e-mail e senha, você corrige o nome e o celular, exclui a conta e retira o consentimento. Para receber uma cópia dos seus dados, peça à Rachel pelos contatos acima.',
       `O e-mail não pode ser trocado ali. Para corrigi-lo, fale com a ${marca.profissional}.`,
       `Se preferir, peça direto à ${marca.profissional}, pelos contatos acima. Também é possível reclamar à Autoridade Nacional de Proteção de Dados (ANPD).`,
     ],

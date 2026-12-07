@@ -177,7 +177,6 @@ Cria agendamentos reais no banco local e confere o resultado pela API, com o tok
 - Editar nome e celular grava e permanece depois de recarregar e entrar de novo; nome inválido mostra a mensagem no campo e não envia.
 - Desligar e ligar as promoções diz o estado em texto e grava uma linha nova a cada mudança (o histórico de consentimento fica); a página mostra o estado da última linha.
 - Alterar a senha: a nova entra e a antiga falha.
-- "Baixar meus dados" entrega um `.json` com os dados da conta e nenhum agendamento de outra cliente.
 - Sessão que expira ao salvar volta ao formulário; resposta atrasada de uma conta não desloga nem preenche a seguinte; a página passa no axe.
 
 "Excluir conta" (4), contra a função real do `edge-runtime`:
@@ -270,7 +269,7 @@ Como restaurar uma cópia de verdade: [docs/ops/backup.md](../../docs/ops/backup
 |---|---|
 | Aceite dos termos e da privacidade, com a versão aceita | `020`, `040` e `050` (pgTAP) |
 | Promoções só com consentimento, com histórico de cada mudança | `050`; "Meus dados" em `area.spec.ts` |
-| Acesso aos dados ("Baixar meus dados"), só os da própria cliente | `050`, `060`; `area.spec.ts` |
+| Acesso aos dados (função `exportar_meus_dados`, só os da própria cliente; o site não tem mais o botão, a cópia sai por pedido à Rachel) | `050`, `060` |
 | Correção dos dados | `050`; `area.spec.ts` |
 | Exclusão da conta e anonimização da ficha | `020`, `050`, `090`; `excluir-conta.test.ts`; "Excluir conta" em `area.spec.ts`; apagar ficha manual em `painel.spec.ts` |
 | Motivos escritos à mão não sobrevivem à anonimização | `090` |

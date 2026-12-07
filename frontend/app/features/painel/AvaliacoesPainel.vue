@@ -54,7 +54,7 @@ onMounted(carregar);
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
+  <div class="flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
     <h1>Avaliações</h1>
     <Alert v-if="erro" variant="warning" role="alert">
       <AlertDescription>{{ erro }}</AlertDescription>

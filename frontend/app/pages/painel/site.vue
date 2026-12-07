@@ -8,7 +8,7 @@ const editandoFoto = ref(false);
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-8 p-4 md:p-6">
+  <div class="flex w-full max-w-3xl flex-col gap-8 p-4 md:p-6">
     <h1>Site</h1>
     <PortfolioPainel v-model:aberto="editandoFoto" />
     <template v-if="!editandoFoto">

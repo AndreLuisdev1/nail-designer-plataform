@@ -66,7 +66,7 @@ const JANELA_AVALIACAO_MS = 30 * 24 * 60 * 60 * 1000;
 /**
  * Futuros (ainda no futuro e ativos) do mais próximo ao mais distante. `desmarcados` são os de data futura que não valem mais
  * (a cliente precisa saber). `avaliar` são os concluídos nos últimos 30 dias que ainda não receberam feedback. O resto que já passou
- * some da tela dela e continua com a Rachel e no "Baixar meus dados".
+ * some da tela dela e continua com a Rachel.
  */
 export function separar(lista: MeuAgendamento[], agoraISO: string) {
   const agora = Date.parse(agoraISO);

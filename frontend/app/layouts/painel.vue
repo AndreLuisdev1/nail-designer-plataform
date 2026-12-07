@@ -42,7 +42,7 @@ const ativa = (to: string) => route.path === to || route.path === `${to}/`;
           aria-label="Painel"
           class="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-nav md:sticky md:top-0 md:bottom-auto md:border-t-0 md:border-b"
         >
-          <ul class="mx-auto flex w-full max-w-page justify-around md:justify-start md:gap-1 md:px-6">
+          <ul class="mx-auto flex w-full max-w-page justify-around md:justify-start md:gap-1 md:px-2">
             <li v-for="r in rotas" :key="r.to" class="flex-1 md:flex-none">
               <NuxtLink
                 :to="r.to"
@@ -56,8 +56,8 @@ const ativa = (to: string) => route.path === to || route.path === `${to}/`;
           </ul>
         </nav>
       </template>
-      <main id="conteudo" tabindex="-1" :class="['flex-1', estado === 'pronto' ? 'pb-20 md:pb-0' : '']">
-        <slot v-if="estado === 'pronto'" />
+      <main id="conteudo" tabindex="-1" :class="['flex flex-1 flex-col', estado === 'pronto' ? 'pb-20 md:pb-0' : '']">
+        <div v-if="estado === 'pronto'" class="mx-auto w-full max-w-page"><slot /></div>
         <EntrarPainel v-else />
       </main>
       <template #fallback><span class="sr-only">Carregando…</span><Skeleton class="m-4 h-64" /></template>
