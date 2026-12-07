@@ -28,7 +28,7 @@ const ROTULOS: Record<string, string> = {
   recusado: 'Pedido recusado',
 };
 
-// Só estes ainda valem como horário marcado; cancelado, recusado e reagendado vão para o histórico.
+// Só estes ainda valem como horário marcado; cancelado, recusado e reagendado aparecem em "Cancelados" enquanto a data não passa.
 export const statusAtivo = (s: string) => s === 'confirmado' || s === 'reagendamento_pendente';
 
 const formato = new Intl.DateTimeFormat('pt-BR', {
@@ -58,13 +58,17 @@ export function formatarInicio(iso: string): string {
   return `${p.weekday!.replace('.', '')}, ${p.day}/${p.month} às ${p.hour}:${p.minute}`;
 }
 
-/** Futuros (ainda no futuro e ativos) do mais próximo ao mais distante; o resto, do mais recente ao mais antigo. */
+/**
+ * Futuros (ainda no futuro e ativos) do mais próximo ao mais distante. `desmarcados` são os de data futura que não valem mais
+ * (a cliente precisa saber); o que já passou some da tela dela, concluído ou não, e continua com a Rachel e no "Baixar meus dados".
+ */
 export function separar(lista: MeuAgendamento[], agoraISO: string) {
   const agora = Date.parse(agoraISO);
   const porInicio = (a: MeuAgendamento, b: MeuAgendamento) => Date.parse(a.inicio) - Date.parse(b.inicio);
   const ordenada = [...lista].sort(porInicio);
-  const vale = (a: MeuAgendamento) => Date.parse(a.inicio) >= agora && statusAtivo(a.status);
-  const futuros = ordenada.filter(vale);
-  const passados = ordenada.filter((a) => !vale(a)).reverse();
-  return {futuros, passados};
+  const futura = (a: MeuAgendamento) => Date.parse(a.inicio) >= agora;
+  return {
+    futuros: ordenada.filter((a) => futura(a) && statusAtivo(a.status)),
+    desmarcados: ordenada.filter((a) => futura(a) && !statusAtivo(a.status)),
+  };
 }

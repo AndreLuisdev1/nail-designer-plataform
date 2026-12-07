@@ -4,7 +4,7 @@ export const marca = {
   nomeCompleto: 'Rachel Ferreira',
   profissional: 'Rachel', // primeiro nome, usado nas frases ("Fale com a Rachel")
   descricao: 'Alongamento de unhas e esmaltação em gel, com atendimento em casa e hora marcada.',
-  // DDD 12 (Caçapava-SP). Mesmo número para WhatsApp e ligação.
+  // DDD 12 (Caçapava-SP). O mesmo número serve para WhatsApp e ligação; o site só linka o WhatsApp.
   telefone: {numero: '5512996579458', exibicao: '(12) 99657-9458'},
   instagram: {usuario: '@rachelferreira.nails', url: 'https://instagram.com/rachelferreira.nails'},
   email: {endereco: 'contato@exemplo.com', exemplo: true},
@@ -16,4 +16,3 @@ export const marca = {
 };
 
 export const linkWhatsApp = `https://wa.me/${marca.telefone.numero}`;
-export const linkTelefone = `tel:+${marca.telefone.numero}`;

@@ -79,13 +79,13 @@ onMounted(carregar);
       </section>
 
       <section
-        v-if="separadas.passados.length"
-        aria-labelledby="historico-titulo"
+        v-if="separadas.desmarcados.length"
+        aria-labelledby="cancelados-titulo"
         class="flex flex-col gap-4"
       >
-        <h2 id="historico-titulo">Histórico</h2>
+        <h2 id="cancelados-titulo">Cancelados</h2>
         <ul class="flex flex-col gap-3">
-          <li v-for="a in separadas.passados" :key="a.id">
+          <li v-for="a in separadas.desmarcados" :key="a.id">
             <CartaoAgendamento :agendamento="a" />
           </li>
         </ul>

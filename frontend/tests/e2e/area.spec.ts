@@ -77,11 +77,11 @@ test('sem sessão pede e-mail e senha; entrar mostra o agendamento em "Próximos
   await expect(proximos.getByRole('listitem')).toHaveCount(1);
   await expect(proximos.getByText(conta.servico)).toBeVisible();
   await expect(proximos.getByText('Situação: Confirmado')).toBeVisible();
-  await expect(page.getByRole('region', {name: 'Histórico'})).toHaveCount(0);
+  await expect(page.getByRole('region', {name: 'Cancelados'})).toHaveCount(0);
   await expect(page.getByText(`Você entrou como ${conta.email}`)).toBeVisible();
 });
 
-test('horário futuro cancelado vai para o histórico, com o status legível, e "Próximos" fica vazio', async ({
+test('horário futuro cancelado vai para "Cancelados", com o status legível, e "Próximos" fica vazio', async ({
   page,
 }) => {
   const conta = await contaComAgendamento();
@@ -102,10 +102,10 @@ test('horário futuro cancelado vai para o histórico, com o status legível, e 
   await entrar(page, conta.email);
   await expect(page.getByText('Você não tem horários marcados.')).toBeVisible();
   await expect(page.getByRole('region', {name: 'Próximos'}).getByRole('listitem')).toHaveCount(0);
-  const historico = page.getByRole('region', {name: 'Histórico'});
-  await expect(historico.getByRole('listitem')).toHaveCount(1);
-  await expect(historico.getByText(conta.servico)).toBeVisible();
-  await expect(historico.getByText('Situação: Cancelado')).toBeVisible();
+  const cancelados = page.getByRole('region', {name: 'Cancelados'});
+  await expect(cancelados.getByRole('listitem')).toHaveCount(1);
+  await expect(cancelados.getByText(conta.servico)).toBeVisible();
+  await expect(cancelados.getByText('Situação: Cancelado')).toBeVisible();
   expect(await violacoes(page)).toEqual([]);
 });
 

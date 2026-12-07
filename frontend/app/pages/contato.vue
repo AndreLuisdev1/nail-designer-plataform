@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import {ExternalLink} from '@lucide/vue';
-import {linkTelefone, linkWhatsApp, marca} from '@/data/marca';
+import {linkWhatsApp, marca} from '@/data/marca';
 
 useSeoMeta({title: 'Contato', description: 'Endereço e como falar com a Rachel.'});
 
@@ -30,39 +29,33 @@ const {endereco} = marca;
           </address>
           <h2>Fale com a {{ marca.profissional }}</h2>
           <ul class="flex flex-col">
-            <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1">
-              <span>Telefone</span>
-              <span class="flex items-center gap-1">
-                <a
-                  :href="linkTelefone"
-                  class="link text-link hover:text-link-hover"
-                  :aria-label="`Ligar para ${marca.telefone.exibicao}`"
-                >
-                  {{ marca.telefone.exibicao }}
-                </a>
-                <a
-                  :href="linkWhatsApp"
-                  class="flex size-11 items-center justify-center rounded-pill text-link hover:bg-secondary-hover hover:text-link-hover"
-                  :aria-label="`Conversar no WhatsApp: ${marca.telefone.exibicao}`"
-                >
-                  <WhatsAppIcon class="size-5" />
-                </a>
-              </span>
+            <li class="flex min-h-12 items-center justify-between gap-4">
+              <span>WhatsApp</span>
+              <a
+                :href="linkWhatsApp"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="link inline-flex min-h-11 items-center gap-2 text-link hover:text-link-hover"
+              >
+                <WhatsAppIcon class="size-5" />
+                {{ marca.telefone.exibicao }}
+                <span class="sr-only">(abre em nova aba)</span>
+              </a>
             </li>
-            <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+            <li class="flex min-h-12 items-center justify-between gap-4">
               <span>Instagram</span>
               <a
                 :href="marca.instagram.url"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="link inline-flex items-center gap-1 text-link hover:text-link-hover"
+                class="link inline-flex min-h-11 items-center gap-2 text-link hover:text-link-hover"
               >
+                <InstagramIcon class="size-5" />
                 {{ marca.instagram.usuario }}
-                <ExternalLink class="size-4" aria-hidden="true" />
                 <span class="sr-only">(abre em nova aba)</span>
               </a>
             </li>
-            <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+            <li class="flex min-h-12 items-center justify-between gap-4">
               <span>E-mail</span>
               <span class="flex items-center gap-2">
                 {{ marca.email.endereco }}

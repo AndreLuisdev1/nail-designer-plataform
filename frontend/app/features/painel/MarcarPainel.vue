@@ -4,7 +4,7 @@ import {formatarDataLonga} from '@/features/agendamento/lib/agenda';
 import {agruparPorDia} from '@/features/agendamento/lib/horarios';
 import {traduzirErro} from '@/features/agendamento/lib/erros';
 import {buscarClientes, horaValida, type ClienteResumo} from './lib/marcar';
-import {centavosDeReais, reaisDeCentavos} from './lib/reais';
+import {centavosDeReais, mascaraReais, reaisDeCentavos} from './lib/reais';
 import {hojeSP} from './lib/semana';
 
 const supabase = useSupabasePainel();
@@ -62,7 +62,7 @@ function validar() {
   if (!servico.value) e.servico = 'Escolha o serviço.';
   if (!data.value) e.dia = 'Escolha o dia.';
   if (!horaValida(hora.value)) e.hora = 'Informe a hora, por exemplo 14:30.';
-  if (centavosDeReais(preco.value) === null) e.preco = 'Informe o valor em reais, por exemplo 180,50.';
+  if (centavosDeReais(preco.value) === null) e.preco = 'Informe o valor do serviço.';
   if (modo.value === 'existente') {
     if (!escolhida.value) e.cliente = 'Busque e escolha a cliente.';
   } else {
@@ -200,7 +200,14 @@ async function marcar() {
 
       <Field>
         <FieldLabel for="marcar-preco">Preço (R$)</FieldLabel>
-        <Input id="marcar-preco" v-model="preco" inputmode="decimal" :aria-invalid="!!erros.preco" />
+        <Input
+          id="marcar-preco"
+          :model-value="preco"
+          inputmode="numeric"
+          placeholder="R$ 0,00"
+          :aria-invalid="!!erros.preco"
+          @update:model-value="preco = mascaraReais(String($event))"
+        />
         <FieldError v-if="erros.preco">{{ erros.preco }}</FieldError>
       </Field>
 

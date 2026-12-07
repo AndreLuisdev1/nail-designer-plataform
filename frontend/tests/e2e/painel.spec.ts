@@ -317,7 +317,7 @@ test('preço alterado em reais é o que fica gravado; preço inválido mostra er
   await page.getByLabel('Celular').fill('11987654321');
   await page.getByLabel('Preço (R$)').fill('R$ 1,50x');
   await page.getByRole('button', {name: 'Marcar horário'}).click();
-  await expect(page.getByText('Informe o valor em reais, por exemplo 180,50.')).toBeVisible();
+  await expect(page.getByText('Informe o valor do serviço.')).toBeVisible();
   await expect(page.getByLabel('Preço (R$)')).toBeFocused();
   await page.getByLabel('Preço (R$)').fill('150,5');
   await page.getByRole('button', {name: 'Marcar horário'}).click();
