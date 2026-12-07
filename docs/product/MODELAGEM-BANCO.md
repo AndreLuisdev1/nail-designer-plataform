@@ -2,7 +2,7 @@
 
 Estado em 07/12/2026. O banco é um projeto Supabase com PostgreSQL 17. O site Nuxt, que é estático, fala com ele pela API de dados (tabelas com RLS e funções).
 
-A fonte de verdade são as 22 migrações em `supabase/migrations/`. Este documento resume o que elas fazem e por quê. O dicionário de colunas está em `supabase/migrations/20261201000200_tabelas.sql` (cada tabela tem comentário) e em `20261202000100_faixas_atendimento.sql`.
+A fonte de verdade são as 23 migrações em `supabase/migrations/`. Este documento resume o que elas fazem e por quê. O dicionário de colunas está em `supabase/migrations/20261201000200_tabelas.sql` (cada tabela tem comentário) e em `20261202000100_faixas_atendimento.sql`.
 
 RLS (Row Level Security) é a regra do Postgres que filtra, por quem consulta, as linhas que uma tabela devolve.
 
@@ -238,6 +238,7 @@ Segredos ficam só em variáveis de ambiente do Supabase (RNF-06).
 | 20 | `20261206000200_concluir_atendimentos_sozinho.sql` | `pg_cron`, `private.concluir_atendimentos_passados()` e a rotina `concluir-atendimentos` |
 | 21 | `20261206000300_feedbacks.sql` | tipo `feedback_status`, tabela `feedbacks`, `enviar_feedback`, `admin_moderar_feedback`, `feedbacks_publicados`, view `feedbacks_admin`, coluna `avaliado` em `meus_agendamentos`, feedbacks na exportação e o gatilho de anonimização |
 | 22 | `20261207000100_portfolio_e_contato.sql` | tabelas `portfolio_itens` e `contato`, bucket `portfolio` do Storage e a política de escrita da administradora |
+| 23 | `20261207000200_sem_cupom.sql` | apaga a coluna `max_tentativas_cupom_hora` de `configuracoes` (cupons saíram dos planos) |
 
 `supabase/seed.sql` (só local, nunca vai em migração) cria 3 categorias, 6 serviços de exemplo e faixas para os próximos dias. `supabase/helpers-teste.sql` cria o schema `testes`, também só do ambiente local.
 

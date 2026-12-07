@@ -163,7 +163,7 @@ Para ler o código por onde ele é mais interessante: `supabase/migrations/20261
 
 ## Status
 
-A versão 1.0 técnica está no ar, ligada ao projeto Supabase real. A versão 1.1 (painel redesenhado, conclusão automática, avaliações, contato e portfólio editáveis) está na branch `feat/versao-1-1`; as três migrações dela ainda precisam de `db push --remote` no projeto real, e o `pg_cron` precisa estar habilitado lá (passo 15 do roteiro). A decisão de divulgar o endereço é do dono, e o roteiro ([docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md), passo 15) lista o que fecha antes disso. Os itens abertos hoje:
+A versão 1.0 técnica está no ar, ligada ao projeto Supabase real. A versão 1.1 (painel redesenhado, conclusão automática, avaliações, contato e portfólio editáveis) está no ar desde 07/12/2026, com as quatro migrações dela aplicadas no projeto real. A decisão de divulgar o endereço é do dono, e o roteiro ([docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md), passo 15) lista o que fecha antes disso. Os itens abertos hoje:
 
 - Os textos de privacidade e de termos são rascunhos e precisam de revisão profissional, inclusive sobre a transferência internacional de dados (Supabase, GitHub e Cloudflare são empresas do exterior).
 - Faltam o acordo com quem cuida do sistema, o registro das operações de tratamento, a regra de retenção de 24 meses (a rotina não existe) e o prazo dos registros de acesso do login.
