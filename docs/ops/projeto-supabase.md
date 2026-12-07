@@ -56,7 +56,7 @@ npx supabase --workdir .. link --project-ref <REF>
 
 O `login` abre o navegador para você autorizar. O `link` termina com uma mensagem de que ligou o projeto; ele pode pedir a senha do banco (passo 2).
 
-Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas do banco; estão em `supabase/migrations/`. São 19 arquivos: 11 do núcleo (do `20261201000100_` ao `20261201001000_`) e 8 do painel (o dono informou que os 19 já estão aplicados no projeto real):
+Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas do banco; estão em `supabase/migrations/`. São 23 arquivos: 11 do núcleo (do `20261201000100_` ao `20261201001000_`), 8 do painel e 4 da versão 1.1 (o dono informou que os 23 já estão aplicados no projeto real):
 
 - `20261202000100_faixas_atendimento.sql`
 - `20261202000200_servico_mostrar_duracao.sql`
@@ -66,8 +66,12 @@ Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas 
 - `20261205000100_redefinir_senha_sem_admin.sql`
 - `20261205000200_historico_sem_motivo_na_anonimizacao.sql`
 - `20261206000100_motivo_ignorado_em_ficha_anonimizada.sql`
+- `20261206000200_concluir_atendimentos_sozinho.sql` (liga a extensão `pg_cron`)
+- `20261206000300_feedbacks.sql`
+- `20261207000100_portfolio_e_contato.sql`
+- `20261207000200_sem_cupom.sql`
 
-Num projeto novo, a CLI lista os 19. Aplique-os antes de publicar a função `redefinir-senha` (passo 6), que depende da `20261205000100_`, e antes de publicar o site, porque o site lê as tabelas novas.
+Num projeto novo, a CLI lista os 23. Aplique-os antes de publicar a função `redefinir-senha` (passo 6), que depende da `20261205000100_`, e antes de publicar o site, porque o site lê as tabelas novas.
 
 A migração `20261202000100_` apaga a tabela `expediente` e se recusa a rodar, interrompendo o `db push`, se ela tiver linhas. Num projeto novo, ela está vazia.
 
@@ -328,7 +332,7 @@ A proteção para se o workflow parar (por exemplo, o GitHub desligar o agendame
 
 Marque cada item. Enquanto houver um aberto, não divulgue o endereço do site.
 
-- [ ] **Versão 1.1 no projeto real.** Faltam as migrações `20261206000200_concluir_atendimentos_sozinho.sql`, `20261206000300_feedbacks.sql` e `20261207000100_portfolio_e_contato.sql`. Quem aplica é o dono, dentro de `frontend/`, com `npx supabase --workdir .. db push --remote --dry-run` e depois `npx supabase --workdir .. db push --remote` (o mesmo caminho do passo 4). Faça isso antes de publicar o site da 1.1, porque ele lê `contato`, `portfolio_itens` e `feedbacks_publicados`. Antes do push, habilite a extensão `pg_cron` no painel do Supabase, em Database, Extensions: a primeira migração a usa para marcar como concluído, de 10 em 10 minutos, o atendimento confirmado cujo fim já passou. Depois, confira que o bucket `portfolio` aparece em Storage e, em `/painel/site`, envie uma foto de teste e apague-a. Nada disso foi testado no projeto hospedado.
+- [ ] **Versão 1.1 no projeto real.** As quatro migrações dela foram aplicadas pelo dono em 07/12/2026 (passo 4), e o site da 1.1 foi publicado em seguida. O site lê `contato`, `portfolio_itens` e `feedbacks_publicados` no projeto real. Falta o teste à mão: confira que o bucket `portfolio` aparece em Storage e, em `/painel/site`, envie uma foto de teste e apague-a. Marque este item depois disso.
 
 - [ ] **Textos legais aprovados por você.** `/privacidade` e `/termos` são rascunhos. A versão aceita pelas clientes está registrada na tabela `configuracoes` (`versao_termos` e `versao_privacidade`), hoje `rascunho-2026-11-28`, e o componente `frontend/app/components/TextoLegal.vue` mostra o aviso "Versão em rascunho". Feche os textos finais **antes** de mudar as versões. Primeiro publique os textos aprovados, sem o aviso; depois troque `versao_termos` e `versao_privacidade` por SQL. Quando a versão muda, a cliente que já tem conta aceita a nova ao entrar: a aba "Já tenho conta" mostra um aviso com os links antes do botão "Entrar e continuar", e o login grava o aceite.
 - [ ] **Revisão jurídica da transferência internacional de dados (LGPD, art. 33).** Supabase (banco e login), GitHub (cópias de segurança criptografadas) e Cloudflare (entrega do site e registros de acesso com IP) são empresas do exterior, mesmo com o banco em São Paulo. Peça a um profissional que confirme o que a política de privacidade precisa dizer, inclusive a base legal das cópias e dos registros (art. 7º, IX, e art. 46).
