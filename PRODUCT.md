@@ -63,4 +63,4 @@ WCAG 2.2 AA (RNF-21). Mobile primeiro, margem lateral de 16 px, nenhuma rolagem 
 
 - Nome oficial do estúdio e logo.
 - Endereço: o usuário escolheu publicar o endereço completo. Alternativa recomendada por segurança: publicar só o bairro e enviar o endereço depois do agendamento confirmado.
-- Itens já listados em `docs/product/REQUIREMENTS.md` (verificação de e-mail, notificações, retenção de dados, desempenho, backup).
+- Itens já listados em `docs/product/REQUIREMENTS.md` (verificação de e-mail, retenção de dados, desempenho, backup).

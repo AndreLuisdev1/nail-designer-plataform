@@ -172,7 +172,6 @@ Métricas por período selecionável:
 # Em aberto
 
 - **Verificação de e-mail e recuperação automática de senha:** dependem de SMTP; adiadas por decisão do dono (01/12/2026). Enquanto isso, o e-mail da cliente não é verificado.
-- **Notificações:** canal para avisar a cliente (confirmação, resultado de cancelamento, lembrete) e a Rachel (novo agendamento, pedido pendente). WhatsApp tem custo e burocracia; e-mail é a alternativa.
-- **Retenção de dados:** decidido em 30/11/2026: 24 meses sem agendar, aviso por e-mail e anonimização. Nada disso está implementado, e o aviso por e-mail depende de SMTP. A política de privacidade diz que a rotina está em preparação e que a anonimização ou exclusão pode ser pedida à Rachel. Antes de haver dado real, o dono decide: implementar a rotina (SQL rodado à mão, ou `pg_cron`, que a versão 1.1 já usa para concluir atendimentos; no projeto hospedado, a confirmar) ou mudar o texto.
+- **Retenção de dados:** decidido em 30/11/2026: 24 meses sem agendar e anonimização, sem aviso por e-mail (o site não envia e-mail). Nada disso está implementado. A política de privacidade diz que a rotina está em preparação e que a anonimização ou exclusão pode ser pedida à Rachel. Antes de haver dado real, o dono decide: implementar a rotina (SQL rodado à mão, ou `pg_cron`, que a versão 1.1 já usa para concluir atendimentos; no projeto hospedado, a confirmar) ou mudar o texto.
 - **Desempenho:** as metas estão no DESIGN.md, seção 7. Falta medir o JS inicial.
 - **Backup do banco:** a custo zero, por workflow agendado no GitHub Actions com dump criptografado (decisão de 01/12/2026); precisa funcionar, com restauração testada, antes de guardar dados reais de clientes. A primeira rodada no GitHub: a confirmar.
