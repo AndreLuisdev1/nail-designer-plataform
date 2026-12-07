@@ -3,6 +3,7 @@ import {parseDate, type DateValue} from '@internationalized/date';
 import {formatarDataLonga} from '@/features/agendamento/lib/agenda';
 import {agruparPorDia} from '@/features/agendamento/lib/horarios';
 import {traduzirErro} from '@/features/agendamento/lib/erros';
+import HoraCampo from './HoraCampo.vue';
 import {buscarClientes, horaValida, type ClienteResumo} from './lib/marcar';
 import {centavosDeReais, mascaraReais, reaisDeCentavos} from './lib/reais';
 import {hojeSP} from './lib/semana';
@@ -152,8 +153,8 @@ async function marcar() {
           <Toggle v-for="h in horasDoDia" :key="h" :model-value="hora === h" @update:model-value="hora = h">{{ h }}</Toggle>
         </div>
         <Field>
-          <FieldLabel for="marcar-hora">Hora (HH:MM)</FieldLabel>
-          <Input id="marcar-hora" v-model="hora" type="time" :aria-invalid="!!erros.hora" />
+          <FieldLabel for="marcar-hora">Hora</FieldLabel>
+          <HoraCampo id="marcar-hora" v-model="hora" :invalido="!!erros.hora" />
           <FieldError v-if="erros.hora">{{ erros.hora }}</FieldError>
         </Field>
       </div>

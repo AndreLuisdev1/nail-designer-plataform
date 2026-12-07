@@ -39,7 +39,7 @@ Trocar o agendamento manual (WhatsApp + papel) por um sistema em que a cliente e
 ## Brand Commitments
 
 - **Nome da marca: Rachel Ferreira Nail Designer** (confirmado em 27/11/2026, igual à logo). "Agenda da Rachel" é o nome do projeto.
-- **Logo: existe, mas sem arquivo oficial ainda.** A versão em `design-system/brand/` foi reconstruída a partir da imagem do Instagram (150 px): monograma RF vetorizado e nome refeito em Cinzel. Trocar pelo arquivo oficial (SVG ou PDF) quando chegar.
+- **Logo: oficial.** A versão em `design-system/brand/` vem da imagem do Instagram (150 px): monograma RF vetorizado e nome refeito em Cinzel. Trocar só se chegar um SVG ou PDF em alta resolução.
 - Nunca usar emoji como ícone. Nunca exibir dado fictício sem rótulo.
 - Direção visual: o usuário escolheu de propósito o padrão do setor (serifa para títulos, sans geométrica, muito respiro), em vez das direções sorteadas, em 26/11/2026. A paleta é a dourada (taupe e dourado da logo), escolhida pelo dono em 27/11/2026; ver DESIGN.md. A régua de acabamento é a de estúdios de beleza premium brasileiros (sem referência específica).
 

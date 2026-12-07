@@ -5,6 +5,7 @@ import {
   criarAdminApi,
   criarContaApi,
   digitarCodigo as digitar,
+  escolherHora,
   entrarNoPainel,
   esperarAnimacoes,
   livres,
@@ -276,7 +277,7 @@ test('marcar para cliente nova cria a ficha manual e a reserva, e volta para a a
   const nome = nomeUnico();
   await escolherDia(page, h.data);
   await page.getByRole('group', {name: /Horários livres em/}).getByRole('button', {name: h.hora}).click();
-  await expect(page.getByLabel('Hora (HH:MM)')).toHaveValue(h.hora);
+  await expect(page.getByLabel('Hora', {exact: true})).toContainText(h.hora);
   await page.getByRole('button', {name: 'Cliente nova'}).click();
   await page.getByLabel('Nome').fill(nome);
   await page.getByLabel('Celular').fill('(11) 98765-4321');
@@ -296,7 +297,7 @@ test('marcar para cliente existente achada pela busca (sem acento e pelo celular
   await criarContaApi(nome);
   const {h} = await abrirMarcar(page);
   await escolherDia(page, h.data);
-  await page.getByLabel('Hora (HH:MM)').fill('01:00');
+  await escolherHora(page, 'Hora', '01:00');
   await page.getByLabel('Buscar por nome ou celular').fill(nome.replace('Zé', 'ze'));
   await page.getByRole('button', {name: new RegExp(nome)}).click();
   await expect(page.getByText(`Cliente escolhida: ${nome}`)).toBeVisible();
@@ -307,28 +308,29 @@ test('marcar para cliente existente achada pela busca (sem acento e pelo celular
   await expect(page.getByRole('listitem').filter({hasText: nome})).toBeVisible();
 });
 
-test('preço alterado em reais é o que fica gravado; preço inválido mostra erro no campo', async ({page}) => {
+test('preço alterado em reais é o que fica gravado; preço vazio mostra erro no campo', async ({page}) => {
   const {h} = await abrirMarcar(page);
   const nome = nomeUnico();
   await escolherDia(page, h.data);
-  await page.getByLabel('Hora (HH:MM)').fill('04:00');
+  await escolherHora(page, 'Hora', '04:00');
   await page.getByRole('button', {name: 'Cliente nova'}).click();
   await page.getByLabel('Nome').fill(nome);
   await page.getByLabel('Celular').fill('11987654321');
-  await page.getByLabel('Preço (R$)').fill('R$ 1,50x');
+  await page.getByLabel('Preço (R$)').fill('');
   await page.getByRole('button', {name: 'Marcar horário'}).click();
   await expect(page.getByText('Informe o valor do serviço.')).toBeVisible();
   await expect(page.getByLabel('Preço (R$)')).toBeFocused();
-  await page.getByLabel('Preço (R$)').fill('150,5');
+  await page.getByLabel('Preço (R$)').fill('150,50');
   await page.getByRole('button', {name: 'Marcar horário'}).click();
   await expect(page.getByRole('heading', {name: 'Agenda'})).toBeVisible();
   expect((await reservaDe(nome))[0]).toMatchObject({preco_centavos: 15050});
 });
 
-test('marcar só sem o dia leva o foco ao dia; o campo de hora é de hora', async ({page}) => {
+test('marcar só sem o dia leva o foco ao dia; a hora se escolhe num seletor', async ({page}) => {
   await abrirMarcar(page);
-  await expect(page.getByLabel('Hora (HH:MM)')).toHaveAttribute('type', 'time');
-  await page.getByLabel('Hora (HH:MM)').fill('04:00');
+  await expect(page.getByLabel('Hora', {exact: true})).toContainText('Escolher');
+  await escolherHora(page, 'Hora', '04:00');
+  await expect(page.getByLabel('Hora', {exact: true})).toContainText('04:00');
   await page.getByRole('button', {name: 'Cliente nova'}).click();
   await expect(page.getByLabel('Nome')).toHaveAttribute('maxlength', '80');
   await expect(page.getByLabel('E-mail (opcional)')).toHaveAttribute('maxlength', '254');
@@ -362,7 +364,7 @@ test('trocar de cliente cadastrada para nova limpa o outro lado; horário ocupad
   const {token} = await criarContaApi(nomeUnico());
   expect((await reservarApi(token, 'gel', h)).status).toBe(200);
   await escolherDia(page, h.data);
-  await page.getByLabel('Hora (HH:MM)').fill(h.hora);
+  await escolherHora(page, 'Hora', h.hora);
   await page.getByRole('button', {name: 'Cliente nova'}).click();
   await page.getByLabel('Nome').fill(nomeUnico());
   await page.getByLabel('Celular').fill('11987654321');
@@ -425,7 +427,7 @@ test('editar o preço muda o site e não muda uma reserva já feita; o endereço
   expect((await reservarApi(token, slug, h)).status).toBe(200);
   await page.getByRole('button', {name: `Editar ${nome}`}).click();
   await page.getByLabel('Nome', {exact: true}).fill(`${nome} novo`);
-  await page.getByLabel('Preço (R$)').fill('199');
+  await page.getByLabel('Preço (R$)').fill('19900');
   await page.getByRole('button', {name: 'Salvar serviço'}).click();
   await expect(page.getByRole('listitem').filter({hasText: `${nome} novo`})).toContainText('R$ 199');
   const site = await context.newPage();
@@ -519,8 +521,8 @@ async function abrirHorarios(page: Page, semanas: number) {
 
 async function adicionar(page: Page, data: string, ini: string, fim: string) {
   await doDia(page, data).getByRole('button', {name: /Adicionar faixa/}).click();
-  await page.getByLabel('Início').fill(ini);
-  await page.getByLabel('Fim').fill(fim);
+  await escolherHora(page, 'Início', ini);
+  await escolherHora(page, 'Fim', fim);
   await page.getByRole('button', {name: 'Salvar faixa'}).click();
 }
 
@@ -530,12 +532,12 @@ test('faixa nova vira horário no site; sobreposição é recusada; semana passa
   try {
     await abrirHorarios(page, 3);
     await page.getByRole('button', {name: 'Adicionar faixa em ' + formatarDataLonga(dia)}).click();
-    await page.getByLabel('Início').fill('12:00');
-    await page.getByLabel('Fim').fill('09:00');
+    await escolherHora(page, 'Início', '12:00');
+    await escolherHora(page, 'Fim', '09:00');
     await page.getByRole('button', {name: 'Salvar faixa'}).click();
     await expect(page.getByText('A hora de fim precisa ser depois da de início.')).toBeVisible();
-    await page.getByLabel('Início').fill('09:00');
-    await page.getByLabel('Fim').fill('12:00');
+    await escolherHora(page, 'Início', '09:00');
+    await escolherHora(page, 'Fim', '12:00');
     await esperarAnimacoes(page);
     expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
     await page.getByRole('button', {name: 'Salvar faixa'}).click();
@@ -605,7 +607,7 @@ test('mexer em faixa com reserva pede confirmação citando a cliente e não mex
     await confirmacao.getByRole('button', {name: 'Voltar'}).click();
 
     await doDia(page, destino).getByRole('button', {name: /Editar faixa/}).click();
-    await page.getByLabel('Fim').fill('15:30');
+    await escolherHora(page, 'Fim', '15:30');
     await page.getByRole('button', {name: 'Salvar faixa'}).click();
     await expect(confirmacao).toContainText(nome);
     await confirmacao.getByRole('button', {name: 'Voltar'}).click();

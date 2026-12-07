@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import {traduzirErro} from '@/features/agendamento/lib/erros';
 import {formatarDataLonga, formatarPreco} from '@/features/agendamento/lib/agenda';
-import {formatarInicio, rotuloStatus} from '@/features/conta/lib/agendamentos';
-import {agruparPorDia, eNova, type LinhaAgenda} from './lib/agenda';
+import {rotuloStatus} from '@/features/conta/lib/agendamentos';
+import {agruparPorDia, eNova, horaSP, selo, type LinhaAgenda} from './lib/agenda';
 import {diaValido, hojeSP, limiteSP, semanaDe, somarDias} from './lib/semana';
 
 const ULTIMA_VISITA = 'painel-ultima-visita';
@@ -47,6 +47,7 @@ try {
 const dias = computed(() => (modo.value === 'semana' ? semanaDe(dia.value).dias : [dia.value]));
 const porDia = computed(() => agruparPorDia(linhas.value));
 const passo = computed(() => (modo.value === 'semana' ? 7 : 1));
+const hoje = hojeSP();
 const unidade = computed(() => (modo.value === 'semana' ? 'Semana' : 'Dia'));
 
 let pedido = 0;
@@ -59,7 +60,7 @@ async function carregar() {
   const [agenda, criadas] = await Promise.all([
     supabase
       .from('agenda_admin')
-      .select('id, inicio, status, servico_nome, valor_final_centavos, cliente_nome, cliente_celular')
+      .select('id, inicio, fim, status, servico_nome, valor_final_centavos, cliente_nome, cliente_celular')
       .gte('inicio', de).lt('inicio', ate),
     supabase.from('agendamentos').select('id, criado_em').gte('inicio', de).lt('inicio', ate),
   ]);
@@ -124,17 +125,19 @@ const acoesDe = (l: LinhaAgenda) =>
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
+  <div class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 md:p-6">
     <h1>Agenda</h1>
 
-    <div class="flex flex-wrap items-center gap-2">
-      <Button :variant="modo === 'dia' ? 'default' : 'secondary'" :aria-pressed="modo === 'dia'" @click="modo = 'dia'">Dia</Button>
-      <Button :variant="modo === 'semana' ? 'default' : 'secondary'" :aria-pressed="modo === 'semana'" @click="modo = 'semana'">Semana</Button>
-    </div>
-    <div class="flex flex-wrap items-center gap-2">
-      <Button variant="secondary" @click="dia = somarDias(dia, -passo)">{{ unidade }} anterior</Button>
-      <Button variant="secondary" @click="dia = hojeSP()">Hoje</Button>
-      <Button variant="secondary" @click="dia = somarDias(dia, passo)">{{ unidade }} seguinte</Button>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex gap-2">
+        <Button :variant="modo === 'dia' ? 'default' : 'secondary'" :aria-pressed="modo === 'dia'" @click="modo = 'dia'">Dia</Button>
+        <Button :variant="modo === 'semana' ? 'default' : 'secondary'" :aria-pressed="modo === 'semana'" @click="modo = 'semana'">Semana</Button>
+      </div>
+      <div class="flex gap-2">
+        <Button variant="secondary" @click="dia = somarDias(dia, -passo)">{{ unidade }} anterior</Button>
+        <Button variant="secondary" @click="dia = hojeSP()">Hoje</Button>
+        <Button variant="secondary" @click="dia = somarDias(dia, passo)">{{ unidade }} seguinte</Button>
+      </div>
     </div>
 
     <div v-if="erro" id="agenda-erro" tabindex="-1">
@@ -144,56 +147,67 @@ const acoesDe = (l: LinhaAgenda) =>
     </div>
 
     <Skeleton v-if="carregando && !linhas.length" class="h-40" />
-    <div v-else class="flex flex-col gap-5" :aria-busy="carregando">
+    <div v-else class="flex flex-col gap-8" :aria-busy="carregando">
       <section v-for="d in dias" :key="d" class="flex flex-col gap-3">
-        <h2>{{ formatarDataLonga(d) }}</h2>
+        <h2 class="flex flex-wrap items-baseline gap-x-3">
+          {{ formatarDataLonga(d) }}
+          <span v-if="d === hoje" class="text-label font-medium text-accent-text">Hoje</span>
+        </h2>
         <p v-if="!porDia.get(d)" class="text-muted-foreground">Sem reservas neste dia.</p>
         <ul v-else class="flex flex-col gap-3">
           <li v-for="l in porDia.get(d)" :key="l.id">
-            <Card>
-              <CardContent class="flex flex-col gap-3">
-                <p class="flex flex-wrap items-center gap-2 font-medium">
-                  <span>{{ formatarInicio(l.inicio) }}</span>
-                  <Badge v-if="eNova(l.criado_em, ultimaVisita)" variant="novo">Nova</Badge>
-                </p>
-                <p class="wrap-anywhere">{{ l.servico_nome }} · {{ formatarPreco(l.valor_final_centavos) }}</p>
-                <p class="wrap-anywhere">
-                  {{ l.cliente_nome ?? 'Sem nome' }}
-                  <template v-if="l.cliente_celular">
-                    ·
-                    <a
-                      :href="`https://wa.me/55${l.cliente_celular}`"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="link inline-flex min-h-11 items-center px-2 text-link hover:text-link-hover"
-                      >{{ l.cliente_celular }}</a
-                    >
-                  </template>
-                </p>
-                <p>Situação: <strong>{{ rotuloStatus(l.status) }}</strong></p>
-
-                <form v-if="cancelando === l.id" class="flex flex-col gap-3" @submit.prevent="mudar(l, 'cancelado', motivo)">
-                  <Field>
-                    <FieldLabel :for="`motivo-${l.id}`">Motivo do cancelamento (opcional)</FieldLabel>
-                    <Input :id="`motivo-${l.id}`" v-model="motivo" maxlength="500" />
-                  </Field>
-                  <div class="flex flex-wrap gap-2">
-                    <Button type="submit" :disabled="ocupado">Confirmar cancelamento</Button>
-                    <Button type="button" variant="secondary" @click="cancelando = null">Voltar</Button>
+            <Card class="p-0">
+              <CardContent class="flex gap-4 p-4">
+                <div class="flex w-20 flex-none flex-col items-center gap-1 border-r border-border pr-4">
+                  <span class="font-display text-heading-3 tabular-nums">{{ horaSP(l.inicio) }}</span>
+                  <span class="text-supporting whitespace-nowrap text-muted-foreground tabular-nums">até {{ horaSP(l.fim) }}</span>
+                </div>
+                <div class="flex min-w-0 flex-1 flex-col gap-3">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <Badge :variant="selo(l.status)"><span class="sr-only">Situação: </span>{{ rotuloStatus(l.status) }}</Badge>
+                    <Badge v-if="eNova(l.criado_em, ultimaVisita)" variant="novo">Nova</Badge>
                   </div>
-                </form>
-                <div v-else-if="acoesDe(l).length || l.status === 'confirmado'" class="flex flex-wrap gap-2">
-                  <Button
-                    v-for="a in acoesDe(l)"
-                    :key="a.para"
-                    variant="secondary"
-                    :disabled="ocupado"
-                    @click="mudar(l, a.para)"
-                    >{{ a.rotulo }}</Button
-                  >
-                  <Button v-if="l.status === 'confirmado'" variant="secondary" :disabled="ocupado" @click="abrirCancelar(l.id)"
-                    >Cancelar reserva</Button
-                  >
+                  <p class="wrap-anywhere font-semibold">
+                    {{ l.servico_nome }}
+                    <span class="font-normal text-muted-foreground">· {{ formatarPreco(l.valor_final_centavos) }}</span>
+                  </p>
+                  <p class="wrap-anywhere">
+                    {{ l.cliente_nome ?? 'Sem nome' }}
+                    <template v-if="l.cliente_celular">
+                      ·
+                      <a
+                        :href="`https://wa.me/55${l.cliente_celular}`"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="link inline-flex min-h-11 items-center px-2 text-link hover:text-link-hover"
+                        >{{ l.cliente_celular }}</a
+                      >
+                    </template>
+                  </p>
+
+                  <form v-if="cancelando === l.id" class="flex flex-col gap-3" @submit.prevent="mudar(l, 'cancelado', motivo)">
+                    <Field>
+                      <FieldLabel :for="`motivo-${l.id}`">Motivo do cancelamento (opcional)</FieldLabel>
+                      <Input :id="`motivo-${l.id}`" v-model="motivo" maxlength="500" />
+                    </Field>
+                    <div class="flex flex-wrap gap-2">
+                      <Button type="submit" :disabled="ocupado">Confirmar cancelamento</Button>
+                      <Button type="button" variant="secondary" @click="cancelando = null">Voltar</Button>
+                    </div>
+                  </form>
+                  <div v-else-if="acoesDe(l).length || l.status === 'confirmado'" class="flex flex-wrap gap-2">
+                    <Button
+                      v-for="a in acoesDe(l)"
+                      :key="a.para"
+                      variant="secondary"
+                      :disabled="ocupado"
+                      @click="mudar(l, a.para)"
+                      >{{ a.rotulo }}</Button
+                    >
+                    <Button v-if="l.status === 'confirmado'" variant="secondary" :disabled="ocupado" @click="abrirCancelar(l.id)"
+                      >Cancelar reserva</Button
+                    >
+                  </div>
                 </div>
               </CardContent>
             </Card>

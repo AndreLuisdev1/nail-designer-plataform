@@ -74,7 +74,7 @@ Regras de escrita: português do Brasil; data `qui, 28/11`; hora `14:00` (24 h);
 
 ### Logo
 
-Monograma **RF** caligráfico sobre **RACHEL FERREIRA** em maiúsculas clássicas e **NAIL DESIGNER** espaçado. Ainda não há arquivo oficial: a versão do projeto foi **reconstruída** a partir da imagem do Instagram (150 px). O monograma foi vetorizado da imagem e o nome refeito na fonte Cinzel (SIL OFL), tudo convertido em contorno, sem script e sem referência externa. Trocar pelo arquivo oficial (SVG ou PDF) quando chegar, mantendo os nomes de arquivo.
+Monograma **RF** caligráfico sobre **RACHEL FERREIRA** em maiúsculas clássicas e **NAIL DESIGNER** espaçado. É a logo **oficial** da marca (confirmado pela Rachel em 07/12/2026). Os SVGs do projeto vêm da imagem do Instagram (150 px): o monograma foi vetorizado e o nome refeito na fonte Cinzel (SIL OFL), tudo convertido em contorno, sem script e sem referência externa. Se um dia chegar um arquivo em alta resolução (SVG ou PDF), é só trocar, mantendo os nomes de arquivo.
 
 | Arquivo | Uso |
 |---|---|
@@ -496,7 +496,7 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 
 ## 9. Pendências desta versão
 
-- Arquivo oficial da logo (a atual foi reconstruída da imagem do Instagram).
+- Logo em alta resolução (a atual é a oficial, vetorizada da imagem do Instagram; trocar só se chegar um SVG ou PDF melhor).
 - Fotos reais do portfólio e retrato da Rachel: até lá, espaços rotulados "Foto de exemplo". As fotos do portfólio só entram depois que a Rachel disser o que é cada trabalho; os arquivos ainda não estão no repositório.
 - E-mail real (hoje fictício e rotulado). Endereço, telefone e Instagram já são os reais.
 - Canal de avisos: WhatsApp foi cancelado como integração; fica o e-mail, que precisa de SMTP próprio. O site não promete lembrete enquanto isso não existir.

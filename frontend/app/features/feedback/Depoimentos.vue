@@ -9,7 +9,7 @@ const lista = ref<Depoimento[]>([]);
 onMounted(async () => {
   const {data, error} = await useSupabase().rpc('feedbacks_publicados');
   if (error || !data) return;
-  lista.value = data.filter((d): d is Depoimento => !!d.comentario && !!d.nome_exibicao).slice(0, 6);
+  lista.value = (data as Depoimento[]).filter((d) => !!d.comentario && !!d.nome_exibicao).slice(0, 6);
 });
 </script>
 

@@ -164,7 +164,7 @@ A versão 1.0 técnica está no ar, ligada ao projeto Supabase real. A decisão 
 
 - Os textos de privacidade e de termos são rascunhos e precisam de revisão profissional, inclusive sobre a transferência internacional de dados (Supabase, GitHub e Cloudflare são empresas do exterior).
 - Faltam o acordo com quem cuida do sistema, o registro das operações de tratamento, a regra de retenção de 24 meses (a rotina não existe) e o prazo dos registros de acesso do login.
-- O e-mail de contato, as fotos do portfólio e o texto da página "Sobre" ainda são de exemplo, rotulados no site. A logo é uma reconstrução, à espera do arquivo oficial.
+- O e-mail de contato, as fotos do portfólio e o texto da página "Sobre" ainda são de exemplo, rotulados no site.
 - Os testes de navegador rodam só em Chromium (Pixel 7 emulado e desktop). Não há Safari nem Firefox.
 - A restauração do backup está provada só no banco local, não no projeto hospedado.
 

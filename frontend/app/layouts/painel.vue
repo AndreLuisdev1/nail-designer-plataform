@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import {CalendarDays, CalendarPlus, Clock, Sparkles, Star, Users} from '@lucide/vue';
+import simbolo from '#marca/logo-simbolo.svg';
 import {marca} from '@/data/marca';
 import EntrarPainel from '@/features/painel/EntrarPainel.vue';
 
@@ -10,25 +12,50 @@ const {estado, iniciar, sair} = usePainel();
 onMounted(iniciar);
 
 const rotas = [
-  {to: '/painel', nome: 'Agenda'},
-  {to: '/painel/marcar', nome: 'Marcar'},
-  {to: '/painel/servicos', nome: 'Serviços'},
-  {to: '/painel/horarios', nome: 'Horários'},
-  {to: '/painel/clientes', nome: 'Clientes'},
-  {to: '/painel/avaliacoes', nome: 'Avaliações'},
+  {to: '/painel', nome: 'Agenda', icone: CalendarDays},
+  {to: '/painel/marcar', nome: 'Marcar', icone: CalendarPlus},
+  {to: '/painel/servicos', nome: 'Serviços', icone: Sparkles},
+  {to: '/painel/horarios', nome: 'Horários', icone: Clock},
+  {to: '/painel/clientes', nome: 'Clientes', icone: Users},
+  {to: '/painel/avaliacoes', nome: 'Avaliações', icone: Star},
 ];
+const route = useRoute();
+const ativa = (to: string) => route.path === to || route.path === `${to}/`;
 </script>
 
 <template>
   <div class="flex min-h-dvh flex-col">
     <ClientOnly>
-      <nav v-if="estado === 'pronto'" aria-label="Painel" class="flex flex-wrap items-center gap-2 border-b border-border p-3">
-        <Button v-for="r in rotas" :key="r.to" as-child variant="ghost">
-          <NuxtLink :to="r.to">{{ r.nome }}</NuxtLink>
-        </Button>
-        <Button variant="secondary" class="ml-auto" @click="sair">Sair</Button>
-      </nav>
-      <main id="conteudo" tabindex="-1" class="flex-1">
+      <template v-if="estado === 'pronto'">
+        <header class="border-b border-border bg-nav">
+          <div class="mx-auto flex h-16 w-full max-w-page items-center justify-between gap-4 px-4 md:px-6">
+            <p class="flex items-center gap-3 font-display text-heading-4">
+              <img :src="simbolo" alt="" width="40" height="40" />
+              Painel
+            </p>
+            <Button variant="secondary" @click="sair">Sair</Button>
+          </div>
+        </header>
+        <!-- Celular: barra fixa embaixo, ao alcance do polegar. A partir de md: faixa de abas colada sob o topo. -->
+        <nav
+          aria-label="Painel"
+          class="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-nav md:sticky md:top-0 md:bottom-auto md:border-t-0 md:border-b"
+        >
+          <ul class="mx-auto flex w-full max-w-page justify-around md:justify-start md:gap-1 md:px-6">
+            <li v-for="r in rotas" :key="r.to" class="flex-1 md:flex-none">
+              <NuxtLink
+                :to="r.to"
+                :aria-current="ativa(r.to) ? 'page' : undefined"
+                class="flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 border-transparent px-1 text-xs font-medium text-nav-foreground transicao-controle hover:text-foreground aria-[current=page]:border-indicator aria-[current=page]:font-semibold aria-[current=page]:text-foreground md:min-h-12 md:flex-row md:gap-2 md:border-t-0 md:border-b-2 md:px-4 md:text-label md:aria-[current=page]:border-indicator"
+              >
+                <component :is="r.icone" class="size-5" aria-hidden="true" />
+                {{ r.nome }}
+              </NuxtLink>
+            </li>
+          </ul>
+        </nav>
+      </template>
+      <main id="conteudo" tabindex="-1" :class="['flex-1', estado === 'pronto' ? 'pb-20 md:pb-0' : '']">
         <slot v-if="estado === 'pronto'" />
         <EntrarPainel v-else />
       </main>

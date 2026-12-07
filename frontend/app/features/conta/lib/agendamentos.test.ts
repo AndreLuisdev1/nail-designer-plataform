@@ -102,6 +102,7 @@ describe('mapearAgendamento', () => {
         fim: '2026-12-02T19:00:00Z',
         status: 'confirmado',
         valor_final_centavos: 15000,
+        avaliado: false,
       }),
     ).toEqual({
       id: '1',
@@ -110,6 +111,7 @@ describe('mapearAgendamento', () => {
       fim: '2026-12-02T19:00:00Z',
       status: 'confirmado',
       valorFinal: 15000,
+      avaliado: false,
     });
   });
 });
