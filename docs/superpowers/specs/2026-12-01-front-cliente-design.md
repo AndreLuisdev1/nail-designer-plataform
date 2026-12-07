@@ -24,7 +24,7 @@ O motivo de ser senha e não código por e-mail: o site não passa a depender de
 
 ## Fora do escopo (desta fase)
 
-- **Cupom.** O banco de cupons é uma fatia futura. O campo de cupom sai do fluxo junto com `aplicarCupom` e volta com essa fatia.
+- **Cupom.** O banco de cupons é uma fatia futura. O campo de cupom sai do fluxo junto com `aplicarCupom`. (Em 07/12/2026 os cupons saíram dos planos.)
 - **Cancelar e reagendar** (RF-14, RF-25). Dependem de fatia própria no banco. A lista de agendamentos mostra o status e nada mais.
 - **Feedback e portfólio dinâmico** (RF-02, RF-03, RF-15). Portfólio e fotos continuam estáticos, com os selos de exemplo que já têm.
 - **Troca de e-mail** pela cliente. O e-mail vem do Auth, e o banco sincroniza a ficha com ele; sem confirmação por e-mail, mudá-lo livremente piora o risco de e-mail não verificado; fica para depois. Nome e celular são editáveis.

@@ -1,6 +1,6 @@
 # design-system/brand/: logo Rachel Ferreira Nail Designer
 
-A logo desta pasta foi **reconstruída** a partir da imagem do Instagram (150 px), porque ainda não há arquivo oficial. O monograma RF foi vetorizado da imagem e o nome refeito na fonte Cinzel.
+A logo desta pasta é a **oficial** da marca. Os SVGs vêm da imagem do Instagram (150 px): o monograma RF foi vetorizado e o nome refeito na fonte Cinzel.
 
 | Arquivo | O que é |
 |---|---|
@@ -12,7 +12,7 @@ A logo desta pasta foi **reconstruída** a partir da imagem do Instagram (150 px
 | `demo.html` | Guia visual da marca. Abre sem internet; lê `../tokens.css`, os SVGs desta pasta e as fontes em `../../public/fonts/`. Esse caminho aponta para `public/fonts/` na raiz do repositório, que não existe (as fontes estão em `frontend/public/fonts/`), então o guia abre com fontes de reserva até o caminho ser corrigido no `demo.html`. |
 | `LICENSE-lucide.txt` | Licença dos ícones Lucide usados no demo |
 
-## Como trocar pelo arquivo oficial
+## Como trocar por um arquivo melhor
 
 1. Substitua os SVGs **mantendo os mesmos nomes de arquivo**. O site e o demo apontam para esses nomes.
 2. Mantenha em cada SVG: `role="img"`, `<title>` e `<desc>`, nenhum `<script>`, nenhuma referência externa (fonte, imagem ou link), e o texto convertido em contorno.

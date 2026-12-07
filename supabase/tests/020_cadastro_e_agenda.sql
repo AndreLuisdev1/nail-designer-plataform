@@ -24,7 +24,7 @@ create temp table usuarias (quem text primary key, id uuid);
 
 -- ---------- Estrutura ----------
 select columns_are('public', 'configuracoes', array['id', 'intervalo_min', 'passo_min', 'antecedencia_min', 'dias_abertos',
-  'prazo_cancelamento_horas', 'max_agendamentos_futuros', 'max_tentativas_cupom_hora', 'moderacao_previa_feedback',
+  'prazo_cancelamento_horas', 'max_agendamentos_futuros', 'moderacao_previa_feedback',
   'versao_termos', 'versao_privacidade', 'atualizado_em'], 'configuracoes tem as colunas do dicionário');
 select columns_are('public', 'categorias_servico', array['id', 'nome', 'ordem'], 'categorias_servico tem as colunas do dicionário');
 select columns_are('public', 'servicos', array['id', 'slug', 'nome', 'nome_curto', 'descricao', 'duracao_min', 'mostrar_duracao', 'preco_centavos',
@@ -38,15 +38,15 @@ select columns_are('public', 'consentimentos', array['id', 'cliente_id', 'tipo',
   'consentimentos tem as colunas do dicionário');
 select columns_are('public', 'agendamentos', array['id', 'grupo_id', 'substitui_id', 'cliente_id', 'servico_id', 'inicio', 'duracao_min',
   'intervalo_min', 'fim', 'fim_com_intervalo', 'status', 'origem', 'preco_centavos', 'desconto_centavos', 'valor_final_centavos',
-  'prazo_cancelamento_horas', 'criado_por', 'criado_em', 'atualizado_em'], 'agendamentos tem as colunas do dicionário, sem as de cupom');
+  'prazo_cancelamento_horas', 'criado_por', 'criado_em', 'atualizado_em'], 'agendamentos tem as colunas do dicionário');
 select columns_are('public', 'historico_status', array['id', 'agendamento_id', 'status_anterior', 'status_novo', 'alterado_por', 'motivo',
   'alterado_em'], 'historico_status tem as colunas do dicionário');
 
 select is(
   (select array_agg(tablename::text order by tablename) from pg_tables where schemaname = 'public' and rowsecurity),
-  array['agendamentos', 'bloqueios', 'categorias_servico', 'clientes', 'configuracoes', 'consentimentos', 'faixas_atendimento',
-        'historico_status', 'servicos'],
-  'RLS ligada nas 9 tabelas de public');
+  array['agendamentos', 'bloqueios', 'categorias_servico', 'clientes', 'configuracoes', 'consentimentos', 'contato', 'faixas_atendimento',
+        'feedbacks', 'historico_status', 'portfolio_itens', 'servicos'],
+  'RLS ligada nas 12 tabelas de public');
 select is((select count(*) from pg_policies where schemaname = 'public' and 'public' = any(roles)), 0::bigint,
   'nenhuma política vale para PUBLIC: cada uma nomeia anon ou authenticated (a matriz completa está em 060)');
 select is(

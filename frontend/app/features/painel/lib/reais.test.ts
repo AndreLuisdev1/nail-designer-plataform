@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {centavosDeReais, reaisDeCentavos} from './reais';
+import {centavosDeReais, mascaraReais, reaisDeCentavos} from './reais';
 
 describe('centavosDeReais', () => {
   it.each([
@@ -19,10 +19,29 @@ describe('centavosDeReais', () => {
   );
 });
 
+describe('mascaraReais', () => {
+  it.each([
+    ['5', 'R$ 0,05'],
+    ['18050', 'R$ 180,50'],
+    ['R$ 1,50x', 'R$ 1,50'],
+    ['150,5', 'R$ 15,05'],
+    ['123456', 'R$ 1.234,56'],
+    ['0001', 'R$ 0,01'],
+    ['99999999999', 'R$ 99.999,99'],
+    ['', ''],
+    ['abc', ''],
+    ['0', ''],
+  ])('%j vira %j', (texto, esperado) => expect(mascaraReais(texto)).toBe(esperado));
+
+  it('o resultado sempre volta como o mesmo valor em centavos', () => {
+    for (const c of [1, 99, 100, 18050, 123456, 10_000_000]) expect(centavosDeReais(mascaraReais(String(c)))).toBe(c);
+  });
+});
+
 describe('reaisDeCentavos', () => {
-  it('formata com duas casas e vírgula', () => {
-    expect(reaisDeCentavos(18000)).toBe('180,00');
-    expect(reaisDeCentavos(18050)).toBe('180,50');
-    expect(reaisDeCentavos(5)).toBe('0,05');
+  it('mostra o valor já com a máscara', () => {
+    expect(reaisDeCentavos(18000)).toBe('R$ 180,00');
+    expect(reaisDeCentavos(18050)).toBe('R$ 180,50');
+    expect(reaisDeCentavos(5)).toBe('R$ 0,05');
   });
 });

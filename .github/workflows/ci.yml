@@ -34,11 +34,12 @@ jobs:
       - run: npm run check:contrast
       - run: npm run check:tokens
       - run: npx playwright install --with-deps chromium
-      # Os e2e leem o banco local: sobe só o necessário (Postgres, Auth, PostgREST, a porta de entrada e o edge-runtime,
-      # que serve a Edge Function excluir-conta a partir de supabase/functions) com os dados de exemplo.
+      # Os e2e leem o banco local: sobe só o necessário (Postgres, Auth, PostgREST, a porta de entrada, o edge-runtime,
+      # que serve as Edge Functions a partir de supabase/functions, e o Storage, onde o painel guarda as fotos do portfólio)
+      # com os dados de exemplo.
       - name: Subir o Supabase local para os e2e
         run: |
-          npm run db:start -- -x storage-api,imgproxy,mailpit,studio,postgres-meta,logflare,vector,supavisor
+          npm run db:start -- -x imgproxy,mailpit,studio,postgres-meta,logflare,vector,supavisor
           npm run db:reset
           npm run db:env
           npm run db:cadastro
@@ -111,8 +112,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       # O CLI do Supabase vem como binário de pacote opcional (sem postinstall): --ignore-scripts não o quebra.
       - run: npm ci --ignore-scripts
-      # Só o Postgres e o Auth sobem (o Auth cria o auth.users das migrações); o resto não é usado pelos testes.
+      # Só o Postgres, o Auth (cria o auth.users das migrações) e o Storage (cria o schema storage, que a migração do portfólio usa) sobem.
       - name: Subir o Supabase local
-        run: npm run db:start -- -x storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        run: npm run db:start -- -x imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - run: npm run db:test
       - run: npm run db:concorrencia

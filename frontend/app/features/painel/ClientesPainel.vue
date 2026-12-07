@@ -221,7 +221,7 @@ async function apagar() {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
+  <div class="flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
     <h1 id="clientes-titulo" tabindex="-1">Clientes</h1>
 
     <p role="status">{{ aviso }}</p>

@@ -63,7 +63,7 @@ async function excluir() {
     <h2 id="excluir-conta-secao">Excluir conta</h2>
     <template v-if="!aberto">
       <p class="text-muted-foreground">
-        Apaga sua conta e seus dados pessoais. Você pode baixar seus dados antes, em “Meus dados”.
+        Apaga sua conta e seus dados pessoais. Para receber uma cópia deles antes, peça à Rachel.
       </p>
       <div>
         <Button id="excluir-conta-abrir" variant="secondary" @click="abrir">Excluir minha conta</Button>

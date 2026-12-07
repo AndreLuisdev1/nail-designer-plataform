@@ -31,7 +31,7 @@ Decisões do dono nesta conversa (02/12/2026):
 
 ## Fora do escopo
 
-- Pedidos de cancelamento e reagendamento feitos pela cliente (RF-14, RF-25), cupons (RF-24), dashboard (RF-30), feedbacks e portfólio (RF-02, RF-15, RF-28, RF-29): fatias próprias depois.
+- Pedidos de cancelamento e reagendamento feitos pela cliente (RF-14, RF-25), dashboard (RF-30), feedbacks e portfólio (RF-02, RF-15, RF-28, RF-29): fatias próprias depois.
 - Tela de bloqueios pontuais (a tabela `bloqueios` continua e continua sendo respeitada; com faixas por data, a Rachel bloqueia um período tirando ou encurtando a faixa).
 - Mais de uma administradora, papéis, auditoria de quem mudou o quê além do `historico_status` que já existe.
 - Avisos por e-mail ou WhatsApp (não há SMTP).

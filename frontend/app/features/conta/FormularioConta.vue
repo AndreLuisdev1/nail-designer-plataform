@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import {linkWhatsApp} from '@/data/marca';
 import {traduzirErro} from '@/features/agendamento/lib/erros';
 import {validarDados, validarEntrada, validarSenha, type Dados} from '@/features/agendamento/lib/validacao';
 
@@ -23,7 +22,10 @@ watch(aba, () => {
 });
 
 const erroId = (campo: keyof typeof erros.value) => (erros.value[campo] ? `erro-${campo}` : undefined);
-const esqueci = `${linkWhatsApp}?text=${encodeURIComponent('Oi, Rachel! Esqueci a senha do site de agendamento. Pode me ajudar?')}`;
+const {contato} = useContato();
+const esqueci = computed(
+  () => `${contato.value.linkWhatsApp}?text=${encodeURIComponent('Oi, Rachel! Esqueci a senha do site de agendamento. Pode me ajudar?')}`,
+);
 
 async function enviar(validar: () => typeof erros.value, acao: () => Promise<void>) {
   if (enviando.value) return;

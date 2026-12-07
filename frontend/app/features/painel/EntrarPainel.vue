@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import {LockKeyhole} from '@lucide/vue';
+import logo from '#marca/logo-principal.svg';
 import {traduzirErro} from '@/features/agendamento/lib/erros';
 
 const {estado, entrar, verificarCodigo, iniciarAtivacao, confirmarAtivacao} = usePainel();
@@ -52,12 +54,19 @@ watch(
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-md flex-col gap-5 p-4 md:p-6">
+  <div class="flex flex-1 items-center justify-center bg-brand p-4 md:p-6">
+    <Card class="w-full max-w-md gap-5 p-6 md:p-8">
+    <div class="flex flex-col items-center gap-3">
+      <img :src="logo" alt="" width="156" height="96" />
+      <span class="flex size-12 items-center justify-center rounded-full bg-muted text-nav-foreground">
+        <LockKeyhole class="size-6" aria-hidden="true" />
+      </span>
+    </div>
     <Skeleton v-if="estado === 'carregando'" class="h-64" />
     <span v-if="estado === 'carregando'" class="sr-only">Carregando…</span>
 
     <template v-else-if="estado === 'negado'">
-      <h1 ref="titulo" tabindex="-1">Painel</h1>
+      <h1 ref="titulo" tabindex="-1" class="text-center outline-none">Painel</h1>
       <Alert variant="warning" role="alert">
         <AlertDescription>Acesso só da administradora.</AlertDescription>
       </Alert>
@@ -65,9 +74,10 @@ watch(
     </template>
 
     <template v-else>
-      <h1 ref="titulo" tabindex="-1">
+      <h1 ref="titulo" tabindex="-1" class="text-center outline-none">
         {{ estado === 'entrar' ? 'Entrar no painel' : estado === 'codigo' ? 'Código do aplicativo' : 'Ativar o código' }}
       </h1>
+      <p v-if="estado === 'entrar'" class="text-center text-muted-foreground">Área da Rachel. Entre com o e-mail e a senha do painel.</p>
       <Alert v-if="erro" variant="warning" role="alert">
         <AlertDescription>{{ erro }}</AlertDescription>
       </Alert>
@@ -104,5 +114,7 @@ watch(
         </Button>
       </form>
     </template>
+    <NuxtLink to="/" class="link self-center text-supporting">Voltar ao site</NuxtLink>
+    </Card>
   </div>
 </template>

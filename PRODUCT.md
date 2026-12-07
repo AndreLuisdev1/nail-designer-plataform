@@ -13,7 +13,7 @@ Nuxt 4 + Vue 3 + TypeScript, shadcn-vue (Reka UI), Tailwind v4 ligado aos tokens
 ## Users
 
 - **Clientes da Rachel:** chegam quase sempre pelo link do WhatsApp, no celular. Querem ver serviços, preços e trabalhos, e marcar um horário sem a troca de mensagens.
-- **Rachel (admin):** nail designer que atende sozinha. Gerencia agenda, serviços, horários e clientes num painel (`/painel`), com senha e código TOTP. Cupons e feedbacks ainda não existem.
+- **Rachel (admin):** nail designer que atende sozinha. Gerencia agenda, serviços, horários e clientes num painel (`/painel`), com senha e código TOTP. Também decide quais avaliações vão ao site e edita as fotos do portfólio e os dados de contato.
 
 ## Product Purpose
 
@@ -26,27 +26,27 @@ Trocar o agendamento manual (WhatsApp + papel) por um sistema em que a cliente e
 ## Operating Context
 
 - Atendimento na casa da Rachel: Rua José Bonifácio, 422, Jardim Rafael, Caçapava-SP (publicado completo por decisão do usuário; ver "Em aberto").
-- Contato: (12) 99657-9458, WhatsApp e ligação. Instagram: @rachelferreira.nails (`frontend/app/data/marca.ts`). E-mail ainda não informado.
+- Contato: (12) 99657-9458, WhatsApp e ligação. Instagram: @rachelferreira.nails. E-mail ainda não informado, e a página de contato esconde a linha de e-mail enquanto ele estiver vazio. Esses dados e o endereço moram na tabela `contato` do banco e a Rachel os edita em `/painel/site`; o `frontend/app/data/marca.ts` não tem mais nenhum deles.
 - Fuso fixo `America/Sao_Paulo`.
 - Prazo de cancelamento e reagendamento definido pela Rachel (padrão de 48 h).
 
 ## Capabilities and Constraints
 
-- Áreas: pública (início, serviços, portfólio, sobre, contato, privacidade, termos), cliente (agendar, meus agendamentos, meus dados) e admin (`/painel`: agenda, marcar horário, serviços, horários, clientes). Feedbacks públicos ainda não existem.
+- Áreas: pública (início, serviços, portfólio, sobre, contato, privacidade, termos), cliente (agendar, meus agendamentos, meus dados) e admin (`/painel`: agenda, marcar horário, serviços, horários, clientes, avaliações, site). A cliente avalia o atendimento concluído; a avaliação só aparece no início do site com a autorização dela e a aprovação da Rachel, e só com o primeiro nome. Um atendimento confirmado vira "concluído" sozinho, de 10 em 10 minutos, depois do horário de fim.
 - Coleta mínima: nome, e-mail, celular. Celular nunca público.
-- Backend: Supabase (banco e login). Serviços, horários e agendamentos vêm do banco. Continuam como exemplo, rotulados, o portfólio, as fotos e o e-mail de contato.
+- Backend: Supabase (banco, login e Storage). Serviços, horários, agendamentos, contato, avaliações e a lista de fotos do portfólio vêm do banco; os arquivos das fotos ficam no Storage. Continuam como exemplo, rotulados, as fotos do portfólio enquanto não houver nenhuma cadastrada, o retrato da Rachel e o texto da página "Sobre".
 
 ## Brand Commitments
 
 - **Nome da marca: Rachel Ferreira Nail Designer** (confirmado em 27/11/2026, igual à logo). "Agenda da Rachel" é o nome do projeto.
-- **Logo: existe, mas sem arquivo oficial ainda.** A versão em `design-system/brand/` foi reconstruída a partir da imagem do Instagram (150 px): monograma RF vetorizado e nome refeito em Cinzel. Trocar pelo arquivo oficial (SVG ou PDF) quando chegar.
+- **Logo: oficial.** A versão em `design-system/brand/` vem da imagem do Instagram (150 px): monograma RF vetorizado e nome refeito em Cinzel. Trocar só se chegar um SVG ou PDF em alta resolução.
 - Nunca usar emoji como ícone. Nunca exibir dado fictício sem rótulo.
 - Direção visual: o usuário escolheu de propósito o padrão do setor (serifa para títulos, sans geométrica, muito respiro), em vez das direções sorteadas, em 26/11/2026. A paleta é a dourada (taupe e dourado da logo), escolhida pelo dono em 27/11/2026; ver DESIGN.md. A régua de acabamento é a de estúdios de beleza premium brasileiros (sem referência específica).
 
 ## Evidence on Hand
 
-- Nenhuma foto de portfólio ainda (imagens em tratamento). Não inventar trabalhos: usar espaços rotulados como exemplo.
-- Nenhum depoimento real. Não inventar feedbacks, notas, número de clientes ou preços como se fossem reais.
+- As fotos reais entram pelo painel (`/painel/site`), recortadas em 4:5. Sem nenhuma foto cadastrada, o site mostra espaços rotulados como exemplo. Não inventar trabalhos.
+- Depoimento só existe se vier de uma avaliação real, autorizada e aprovada; sem ela, a seção "O que dizem as clientes" nem aparece. Não inventar feedbacks, notas, número de clientes ou preços como se fossem reais.
 
 ## Product Principles
 
@@ -63,4 +63,4 @@ WCAG 2.2 AA (RNF-21). Mobile primeiro, margem lateral de 16 px, nenhuma rolagem 
 
 - Nome oficial do estúdio e logo.
 - Endereço: o usuário escolheu publicar o endereço completo. Alternativa recomendada por segurança: publicar só o bairro e enviar o endereço depois do agendamento confirmado.
-- Itens já listados em `docs/product/REQUIREMENTS.md` (verificação de e-mail, notificações, retenção de dados, desempenho, backup).
+- Itens já listados em `docs/product/REQUIREMENTS.md` (verificação de e-mail, retenção de dados, desempenho, backup).

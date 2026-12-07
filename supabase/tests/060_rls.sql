@@ -372,8 +372,9 @@ select is((select count(*) from private.admins), 0::bigint, 'nenhuma linha em pr
 select is(has_table_privilege('anon', 'public.agendamentos', 'select'), false, 'anon não tem SELECT em agendamentos');
 -- conjunto exato: relação nova, privilégio novo ou sequência aberta aparece como "Extra records" na falha
 select set_eq($q$select * from pg_temp.pares('anon')$q$,
-  array['public.configuracoes:SELECT', 'public.categorias_servico:SELECT', 'public.servicos:SELECT', 'public.faixas_atendimento:SELECT'],
-  'anon: em todo public e private (tabelas, views, sequências), só SELECT nas 4 tabelas públicas');
+  array['public.configuracoes:SELECT', 'public.categorias_servico:SELECT', 'public.servicos:SELECT', 'public.faixas_atendimento:SELECT',
+        'public.contato:SELECT', 'public.portfolio_itens:SELECT'],
+  'anon: em todo public e private (tabelas, views, sequências), só SELECT nas 6 tabelas públicas');
 select set_eq($q$select * from pg_temp.pares('authenticated')$q$,
   array['public.configuracoes:SELECT', 'public.configuracoes:UPDATE',
         'public.categorias_servico:SELECT', 'public.categorias_servico:INSERT', 'public.categorias_servico:UPDATE', 'public.categorias_servico:DELETE',
@@ -381,41 +382,46 @@ select set_eq($q$select * from pg_temp.pares('authenticated')$q$,
         'public.faixas_atendimento:SELECT', 'public.faixas_atendimento:INSERT', 'public.faixas_atendimento:UPDATE', 'public.faixas_atendimento:DELETE',
         'public.bloqueios:SELECT', 'public.bloqueios:INSERT', 'public.bloqueios:UPDATE', 'public.bloqueios:DELETE',
         'public.clientes:SELECT', 'public.consentimentos:SELECT', 'public.agendamentos:SELECT', 'public.historico_status:SELECT',
-        'public.meus_agendamentos:SELECT', 'public.agenda_admin:SELECT', 'public.resumo_clientes:SELECT'],
+        'public.meus_agendamentos:SELECT', 'public.agenda_admin:SELECT', 'public.resumo_clientes:SELECT',
+        'public.feedbacks:SELECT', 'public.feedbacks_admin:SELECT',
+        'public.contato:SELECT', 'public.contato:UPDATE', 'public.portfolio_itens:SELECT', 'public.portfolio_itens:INSERT', 'public.portfolio_itens:UPDATE',
+        'public.portfolio_itens:DELETE'],
   'authenticated: em todo public e private, só a matriz (escrita de cadastro, que a política restringe à admin; leitura que a política filtra; nenhuma sequência)');
 select is(
   (select array_agg(attname::text order by attnum) from pg_attribute
    where attrelid = 'public.configuracoes'::regclass and attnum > 0 and not attisdropped
      and has_column_privilege('authenticated', 'public.configuracoes', attname, 'UPDATE')),
   array['intervalo_min', 'passo_min', 'antecedencia_min', 'dias_abertos', 'prazo_cancelamento_horas', 'max_agendamentos_futuros',
-        'max_tentativas_cupom_hora', 'moderacao_previa_feedback', 'versao_termos', 'versao_privacidade'],
+        'moderacao_previa_feedback', 'versao_termos', 'versao_privacidade'],
   'UPDATE em configuracoes só nas colunas listadas (nem id nem atualizado_em)');
 
 -- schema private: o que anon e authenticated alcançam
 select is(
   (select array_agg(proname::text order by proname) from pg_proc
    where pronamespace = 'private'::regnamespace and has_function_privilege('anon', oid, 'EXECUTE')),
-  array['horarios_disponiveis_impl'], 'anon executa uma única função de private');
+  array['feedbacks_publicados_impl', 'horarios_disponiveis_impl'], 'anon executa só as duas funções de leitura pública de private');
 select is(
   (select array_agg(proname::text order by proname) from pg_proc
    where pronamespace = 'private'::regnamespace and has_function_privilege('authenticated', oid, 'EXECUTE')),
   array['aceitar_termos_vigentes', 'admin_alterar_status', 'admin_anonimizar_ficha_manual', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento',
-        'admin_substituir_faixas', 'admin_vincular_cliente', 'atualizar_meus_dados', 'criar_agendamento', 'definir_consentimento_promocoes', 'eh_admin',
-        'exportar_meus_dados', 'hoje', 'horarios_disponiveis_impl', 'meu_cliente_id'],
+        'admin_moderar_feedback', 'admin_substituir_faixas', 'admin_vincular_cliente', 'atualizar_meus_dados', 'criar_agendamento',
+        'definir_consentimento_promocoes', 'eh_admin', 'enviar_feedback', 'exportar_meus_dados', 'feedbacks_publicados_impl', 'hoje',
+        'horarios_disponiveis_impl', 'meu_cliente_id'],
   'authenticated executa só as funções de private que o site, a admin e as políticas usam');
 -- schema public: faixa_horario e faixa_horario_multirange (construtores do tipo de faixa, dono supabase_admin) saem
 -- executáveis por PUBLIC e o postgres não consegue revogá-los (o revoke é silencioso e não faz nada); por isso entram nos conjuntos
 select set_eq(
   $q$select proname::text from pg_proc p where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'EXECUTE')
      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')$q$,
-  array['horarios_disponiveis', 'faixa_horario', 'faixa_horario_multirange'],
-  'anon executa em public só horarios_disponiveis e os construtores do tipo de faixa');
+  array['horarios_disponiveis', 'feedbacks_publicados', 'faixa_horario', 'faixa_horario_multirange'],
+  'anon executa em public só horarios_disponiveis, feedbacks_publicados e os construtores do tipo de faixa');
 select set_eq(
   $q$select proname::text from pg_proc p where pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', oid, 'EXECUTE')
      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')$q$,
   array['horarios_disponiveis', 'faixa_horario', 'faixa_horario_multirange',
         'aceitar_termos_vigentes', 'atualizar_meus_dados', 'definir_consentimento_promocoes', 'exportar_meus_dados', 'criar_agendamento',
-        'admin_alterar_status', 'admin_anonimizar_ficha_manual', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento', 'admin_substituir_faixas', 'admin_vincular_cliente', 'sou_admin', 'e_admin_cadastrada'],
+        'admin_alterar_status', 'admin_anonimizar_ficha_manual', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento', 'admin_substituir_faixas', 'admin_vincular_cliente', 'sou_admin', 'e_admin_cadastrada',
+        'enviar_feedback', 'admin_moderar_feedback', 'feedbacks_publicados'],
   'authenticated executa em public só os envelopes do site e da admin, horarios_disponiveis e os construtores do tipo de faixa (anonimizar_conta fica de fora)');
 select is(
   (select array_agg(fn || '=' || has_function_privilege('anon', fn, 'EXECUTE')::int || has_function_privilege('authenticated', fn, 'EXECUTE')::int
@@ -443,8 +449,11 @@ select is(
         'clientes:clientes_admin:SELECT:{authenticated}', 'clientes:clientes_propria:SELECT:{authenticated}',
         'configuracoes:configuracoes_admin_altera:UPDATE:{authenticated}', 'configuracoes:configuracoes_leitura:SELECT:{anon,authenticated}',
         'consentimentos:consentimentos_admin:SELECT:{authenticated}', 'consentimentos:consentimentos_proprios:SELECT:{authenticated}',
+        'contato:contato_admin_altera:UPDATE:{authenticated}', 'contato:contato_leitura:SELECT:{anon,authenticated}',
         'faixas_atendimento:faixas_admin:ALL:{authenticated}', 'faixas_atendimento:faixas_leitura:SELECT:{anon,authenticated}',
+        'feedbacks:feedbacks_admin:SELECT:{authenticated}', 'feedbacks:feedbacks_proprios:SELECT:{authenticated}',
         'historico_status:historico_admin:SELECT:{authenticated}',
+        'portfolio_itens:portfolio_admin:ALL:{authenticated}', 'portfolio_itens:portfolio_publico:SELECT:{anon,authenticated}',
         'servicos:servicos_admin:ALL:{authenticated}', 'servicos:servicos_ativos_publico:SELECT:{anon}',
         'servicos:servicos_cliente:SELECT:{authenticated}'],
   'as políticas são exatamente as da seção 7, cada uma com o papel explícito');
@@ -459,7 +468,7 @@ select is(
   'as 3 views são security_invoker');
 select is(
   (select array_agg(attname::text order by attnum) from pg_attribute where attrelid = 'public.meus_agendamentos'::regclass and attnum > 0),
-  array['id', 'servico_nome', 'inicio', 'fim', 'status', 'preco_centavos', 'desconto_centavos', 'valor_final_centavos', 'prazo_limite'],
+  array['id', 'servico_nome', 'inicio', 'fim', 'status', 'preco_centavos', 'desconto_centavos', 'valor_final_centavos', 'prazo_limite', 'avaliado'],
   'colunas de meus_agendamentos');
 select is(
   (select array_agg(attname::text order by attnum) from pg_attribute where attrelid = 'public.agenda_admin'::regclass and attnum > 0),

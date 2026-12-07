@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import ProximosHorarios from '@/features/agendamento/ProximosHorarios.vue';
+import Depoimentos from '@/features/feedback/Depoimentos.vue';
 import {marca} from '@/data/marca';
 import {trabalhos} from '@/data/portfolio';
 
 const {servicos, erro, carregar} = useServicos();
+const {contato} = useContato();
+const {itens: fotos, url: urlFoto} = usePortfolio();
 
 const passos = [
   ['Escolha o serviço e um horário livre', 'Você vê a duração e o valor antes de decidir.'],
@@ -86,7 +89,7 @@ const passos = [
         <div class="flex flex-col gap-4">
           <h2>Onde</h2>
           <p>
-            Atendimento na casa da {{ marca.profissional }}, em {{ marca.endereco.linha2 }}. O endereço
+            Atendimento na casa da {{ marca.profissional }}, em {{ contato.linha2 }}. O endereço
             completo está na página de contato.
           </p>
           <Alert variant="info" role="note">
@@ -102,12 +105,17 @@ const passos = [
       </div>
     </Faixa>
 
+    <Depoimentos />
+
     <Faixa fundo="marca" label="portfolio-titulo">
       <div class="flex flex-wrap items-center gap-3">
         <h2 id="portfolio-titulo">Trabalhos recentes</h2>
-        <Exemplo label="Fotos em breve" />
+        <Exemplo v-if="fotos && !fotos.length" label="Fotos em breve" />
       </div>
-      <div class="grid gap-4 xs:grid-cols-2 md:grid-cols-3">
+      <div v-if="fotos?.length" class="grid gap-4 xs:grid-cols-2 md:grid-cols-3">
+        <FotoPortfolio v-for="f in fotos.slice(0, 3)" :key="f.id" :src="urlFoto(f.imagem_path)" :titulo="f.titulo" :descricao="f.descricao" />
+      </div>
+      <div v-else class="grid gap-4 xs:grid-cols-2 md:grid-cols-3">
         <FotoExemplo v-for="t in trabalhos.slice(0, 3)" :key="t.id" :titulo="t.titulo" />
       </div>
       <div>

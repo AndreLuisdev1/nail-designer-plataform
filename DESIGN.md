@@ -1,6 +1,6 @@
 # Design system: Agenda da Rachel
 
-Atualizado em 06/12/2026. Fonte única dos valores: [design-system/tokens.json](design-system/tokens.json). [design-system/tokens.css](design-system/tokens.css) é gerado a partir dele; não edite o CSS à mão.
+Atualizado em 07/12/2026. Fonte única dos valores: [design-system/tokens.json](design-system/tokens.json). [design-system/tokens.css](design-system/tokens.css) é gerado a partir dele; não edite o CSS à mão.
 
 ```bash
 # dentro de frontend/
@@ -74,7 +74,7 @@ Regras de escrita: português do Brasil; data `qui, 28/11`; hora `14:00` (24 h);
 
 ### Logo
 
-Monograma **RF** caligráfico sobre **RACHEL FERREIRA** em maiúsculas clássicas e **NAIL DESIGNER** espaçado. Ainda não há arquivo oficial: a versão do projeto foi **reconstruída** a partir da imagem do Instagram (150 px). O monograma foi vetorizado da imagem e o nome refeito na fonte Cinzel (SIL OFL), tudo convertido em contorno, sem script e sem referência externa. Trocar pelo arquivo oficial (SVG ou PDF) quando chegar, mantendo os nomes de arquivo.
+Monograma **RF** caligráfico sobre **RACHEL FERREIRA** em maiúsculas clássicas e **NAIL DESIGNER** espaçado. É a logo **oficial** da marca (confirmado pela Rachel em 07/12/2026). Os SVGs do projeto vêm da imagem do Instagram (150 px): o monograma foi vetorizado e o nome refeito na fonte Cinzel (SIL OFL), tudo convertido em contorno, sem script e sem referência externa. Se um dia chegar um arquivo em alta resolução (SVG ou PDF), é só trocar, mantendo os nomes de arquivo.
 
 | Arquivo | Uso |
 |---|---|
@@ -285,6 +285,8 @@ Os componentes são do shadcn-vue (comportamento e acessibilidade vêm do Reka U
 | Selo "Exemplo" | `Badge`, variante `exemplo` | `--sample-label-*` |
 | Etapas do agendamento | `Stepper`, desenhado em barras | semânticos |
 | Carregando | `Skeleton` | semânticos |
+| Hora (painel) | `Popover` com `Button`, em `HoraCampo.vue` | semânticos |
+| Zoom do recorte da foto (painel) | `Slider` | semânticos |
 
 Três decisões sobre os componentes. As duas primeiras foram escolhidas pelo dono, vendo as opções lado a lado; a terceira é técnica:
 
@@ -326,7 +328,7 @@ Fundo branco, borda taupe-200, raio de 20 px, padding de 24 px, `--shadow-low`. 
 
 ### Navegação
 
-- Barra superior de 64 px, fundo taupe-50, borda inferior taupe-200, logo horizontal à esquerda (só o monograma abaixo de 640 px) e "Agendar" como botão primário à direita.
+- Barra superior de 64 px (80 px no desktop), fundo gold-100 (creme, para se destacar do fundo da página; vale também para o painel), borda inferior taupe-200, logo horizontal à esquerda (só o monograma abaixo de 640 px), links com ícone e "Agendar" como botão primário à direita.
 - Celular: menu com botão rotulado "Menu" (texto, não só ícone), `aria-expanded`, foco preso enquanto aberto e Esc para fechar.
 - Item ativo: texto taupe-900 + traço de 2 px gold-500 + `aria-current="page"`.
 - Link "Pular para o conteúdo" como primeiro foco da página.
@@ -350,7 +352,7 @@ Todo dado mockado (horário de exemplo, serviço de exemplo, foto de exemplo, de
 
 1. **Nunca emoji como ícone.** Ícones são SVG do conjunto **Lucide** (licença ISC), com traço de 1,75 px, e `aria-hidden="true"` quando acompanham texto. Ícone sozinho só em botão com rótulo acessível. Os ícones vêm de `@lucide/vue`; o do WhatsApp é um SVG próprio.
 2. **Nunca dado fictício sem rótulo.** Ver o selo "Exemplo". Proibido inventar depoimento, nota, número de clientes, prêmio ou "mais de X atendimentos".
-3. **Nenhuma fonte ou script de terceiros em tempo de execução sem necessidade.** Fontes auto-hospedadas; sem Google Fonts, sem CDN, sem embed de Instagram, sem iframe de mapa, sem pixel, sem analytics. Mapa e WhatsApp são links. Qualquer exceção futura entra neste arquivo com o motivo e só carrega depois do consentimento. Exceção com o backend: requisições ao projeto Supabase. O endereço entra no `connect-src` do `_headers` na hora de gerar o site (`frontend/scripts/aplicar-csp.mjs`, a partir de `NUXT_PUBLIC_SUPABASE_URL`); os e2e falam só com o banco local (`127.0.0.1`), que o teste de terceiros aceita. O `img-src` só ganha o endereço quando houver imagens públicas do portfólio no Storage. Nenhum outro terceiro.
+3. **Nenhuma fonte ou script de terceiros em tempo de execução sem necessidade.** Fontes auto-hospedadas; sem Google Fonts, sem CDN, sem embed de Instagram, sem iframe de mapa, sem pixel, sem analytics. Mapa e WhatsApp são links. Qualquer exceção futura entra neste arquivo com o motivo e só carrega depois do consentimento. Exceção com o backend: requisições ao projeto Supabase. O endereço entra no `connect-src` e no `img-src` do `_headers` na hora de gerar o site (`frontend/scripts/aplicar-csp.mjs`, a partir de `NUXT_PUBLIC_SUPABASE_URL`); o `img-src` precisa dele porque as fotos do portfólio vêm do Storage do Supabase. Os e2e falam só com o banco local (`127.0.0.1`), que o teste de terceiros aceita. Nenhum outro terceiro.
 4. Sem valores soltos (hex, px) quando existir token. `npm run check:tokens` (que chama o `validate-tokens.cjs` da skill design-system) roda no CI. Ele olha `pages`, `layouts`, `components` inteira (inclusive `components/ui`), `features`, `data`, `composables`, `app.vue` e `error.vue`.
 5. Tailwind estiliza tudo, mas só com utilitários ligados a tokens, sem valor arbitrário (`[...]`) no código do site. O código gerado em `components/ui` é isento; o que mudarmos nele usa tokens (CLAUDE.md).
 6. Sem outra biblioteca de componentes além do shadcn-vue.
@@ -378,7 +380,7 @@ Nuxt 4 + Vue 3 + shadcn-vue + Cloudflare Workers, porque o dono trabalha com Vue
 
 **Hospedagem: Cloudflare Workers com arquivos estáticos**, no ar desde 29/11/2026. É gratuita e permite uso comercial. O site usa o Workers só para servir arquivos, sem código de servidor. O build é estático (`npm run generate`, saída em `frontend/.output/public`). A configuração está em `frontend/wrangler.jsonc` (worker `rachelferreira-nails`). Os cabeçalhos de segurança estão em `frontend/public/_headers` e a página de erro em `404.html`. Endereço de produção: https://rachelferreira-nails.rachel-ferreira-nails.workers.dev.
 
-**Backend: Supabase**, em `supabase/`. O banco está modelado em [docs/product/MODELAGEM-BANCO.md](docs/product/MODELAGEM-BANCO.md); as migrações ficam em `supabase/migrations` e os testes em `supabase/tests` (ver `frontend/tests/README.md`). O site fala com ele: lê serviços e horários, cadastra e autentica clientes, grava agendamentos, lista "Meus agendamentos", edita dados e exclui a conta (spec em [docs/superpowers/specs/2026-12-01-front-cliente-design.md](docs/superpowers/specs/2026-12-01-front-cliente-design.md)). O projeto Supabase real fica na região de São Paulo, com as 19 migrações aplicadas e as duas Edge Functions publicadas (informado pelo dono em 06/12/2026; não conferi no painel do Supabase). O roteiro de criação e a lista de itens antes de abrir para clientes estão em [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md). WhatsApp como integração (login ou lembrete) foi cancelado por enquanto; os links `wa.me` de contato continuam, porque são só links. Decisões:
+**Backend: Supabase**, em `supabase/`. O banco está modelado em [docs/product/MODELAGEM-BANCO.md](docs/product/MODELAGEM-BANCO.md); as migrações ficam em `supabase/migrations` e os testes em `supabase/tests` (ver `frontend/tests/README.md`). O site fala com ele: lê serviços e horários, cadastra e autentica clientes, grava agendamentos, lista "Meus agendamentos", edita dados e exclui a conta (spec em [docs/superpowers/specs/2026-12-01-front-cliente-design.md](docs/superpowers/specs/2026-12-01-front-cliente-design.md)). O projeto Supabase real fica na região de São Paulo, com as 19 primeiras migrações aplicadas e as duas Edge Functions publicadas (informado pelo dono em 06/12/2026; não conferi no painel do Supabase). A versão 1.1 acrescenta três migrações (22 no total) que ainda faltam no projeto real. O roteiro de criação e a lista de itens antes de abrir para clientes estão em [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md). WhatsApp como integração (login ou lembrete) foi cancelado por enquanto; os links `wa.me` de contato continuam, porque são só links. Decisões:
 
 - Postgres com RLS, e RPCs para tudo que muda agenda, dados pessoais ou consentimento. Projeto na região de São Paulo.
 - **Login da cliente por e-mail e senha, sem confirmação de e-mail e sem SMTP** (decisão de 01/12/2026), dentro da etapa "Seus dados" do agendamento, sem tela de cadastro separada. Login anônimo desligado. A Rachel entra com senha forte e TOTP. O e-mail da cliente não é verificado, e a recuperação de senha é feita pela Rachel (RF-11).
@@ -388,9 +390,9 @@ Nuxt 4 + Vue 3 + shadcn-vue + Cloudflare Workers, porque o dono trabalha com Vue
 - **Exclusão de conta só com `deleteUser`** (01/12/2026). A Edge Function `excluir-conta` confere o token e chama `auth.admin.deleteUser`. O gatilho `clientes_desvinculado` e a FK `ON DELETE SET NULL` anonimizam a ficha e cancelam os horários futuros na mesma transação, então a operação pode ser repetida se falhar.
 - **As duas Edge Functions rodam com `verify_jwt: false` e CORS `*`** (declarado em `supabase/config.jsonc`). O gateway não pode exigir login antes, senão barraria o `OPTIONS` do navegador, que não leva `Authorization`. Cada função confere o token sozinha e só aceita `POST`: a `excluir-conta` exige o token da própria cliente, e a `redefinir-senha` exige o da administradora com `aal2`. O `*` basta porque a autenticação é um cabeçalho, não um cookie.
 - **Custo do projeto: R$ 0** (decisão de 01/12/2026): só planos gratuitos. Backup do banco por workflow agendado no GitHub Actions, com dump criptografado e retenção de 30 dias; o mesmo workflow mantém o projeto Supabase Free ativo. Precisa estar funcionando antes de haver dado real de cliente.
-- Dados de exemplo que continuam no site, sempre com o selo "Exemplo": as fotos do portfólio, o e-mail da marca e o texto da página Sobre.
+- Dados de exemplo que continuam no site, sempre com o selo "Exemplo": as fotos do portfólio (enquanto não houver nenhuma cadastrada), o retrato da Rachel e o texto da página Sobre. O e-mail da marca deixou de ser exemplo: vem da tabela `contato` e, vazio, some da página.
 
-**Banco: núcleo e painel.** Nove tabelas em `public`: `configuracoes`, `categorias_servico`, `servicos`, `faixas_atendimento`, `bloqueios`, `clientes`, `consentimentos`, `agendamentos` e `historico_status`, todas com RLS. As funções chamadas pelo site são `horarios_disponiveis` e `criar_agendamento` (agendar); `aceitar_termos_vigentes`, `definir_consentimento_promocoes`, `atualizar_meus_dados` e `exportar_meus_dados` (cliente); e, para a administradora, `admin_criar_agendamento`, `admin_alterar_status`, `admin_atualizar_cliente_manual`, `admin_vincular_cliente`, `admin_anonimizar_ficha_manual` e `admin_substituir_faixas`. A lista completa, com regras e erros, está em [docs/product/MODELAGEM-BANCO.md](docs/product/MODELAGEM-BANCO.md). As Edge Functions são `excluir-conta` e `redefinir-senha` (`supabase/functions/`). O painel da Rachel está em `/painel` (seção 10). **Ainda não existe:** cancelamento e reagendamento, cupons, feedback e portfólio dinâmico, Storage e dashboard.
+**Banco: núcleo, painel e conteúdo.** Doze tabelas em `public`: `configuracoes`, `categorias_servico`, `servicos`, `faixas_atendimento`, `bloqueios`, `clientes`, `consentimentos`, `agendamentos`, `historico_status`, `feedbacks`, `portfolio_itens` e `contato`, todas com RLS. As funções chamadas pelo site são `horarios_disponiveis` e `criar_agendamento` (agendar); `aceitar_termos_vigentes`, `definir_consentimento_promocoes`, `atualizar_meus_dados`, `exportar_meus_dados` e `enviar_feedback` (cliente); `feedbacks_publicados` (qualquer visitante); e, para a administradora, `admin_criar_agendamento`, `admin_alterar_status`, `admin_atualizar_cliente_manual`, `admin_vincular_cliente`, `admin_anonimizar_ficha_manual`, `admin_substituir_faixas` e `admin_moderar_feedback`. A lista completa, com regras e erros, está em [docs/product/MODELAGEM-BANCO.md](docs/product/MODELAGEM-BANCO.md). As Edge Functions são `excluir-conta` e `redefinir-senha` (`supabase/functions/`). O painel da Rachel está em `/painel` (seção 10). Fora das tabelas, o bucket público `portfolio` do Storage guarda as fotos (1 MB, só WebP ou JPEG, só a administradora escreve), e a extensão `pg_cron` roda de 10 em 10 minutos a função que marca como concluído o atendimento confirmado cujo fim já passou. **Ainda não existe:** cancelamento e reagendamento, imagens nas avaliações e dashboard.
 
 Como rodar tudo no computador (dentro de `frontend/`; precisa do Docker Desktop ligado, e no Windows a pasta `bin` do Docker pode precisar estar no PATH). O site lê a URL e a chave pública do banco de `frontend/.env`, que o `db:env` grava:
 
@@ -402,9 +404,9 @@ npm run dev        # site em modo de desenvolvimento
 npm run test:e2e   # gera o site e roda os testes no navegador
 ```
 
-- `npm run db:start` já serve as funções `excluir-conta` e `redefinir-senha` pelo `edge-runtime` (a declaração, com `verify_jwt: false`, está em `supabase/config.jsonc`); não precisa de `supabase functions serve`. Para subir só o necessário, como o CI faz: `npm run db:start -- -x storage-api,imgproxy,mailpit,studio,postgres-meta,logflare,vector,supavisor`.
+- `npm run db:start` já serve as funções `excluir-conta` e `redefinir-senha` pelo `edge-runtime` (a declaração, com `verify_jwt: false`, está em `supabase/config.jsonc`); não precisa de `supabase functions serve`. Para subir só o necessário, como o job `verificar` do CI faz: `npm run db:start -- -x imgproxy,mailpit,studio,postgres-meta,logflare,vector,supavisor`. O `storage-api` sobe junto (não está no `-x`) porque os e2e do portfólio enviam fotos ao Storage. O job `banco` também o liga: a migração do portfólio cria o bucket no schema `storage`.
 - `npm run db:reset`: recria o banco com os dados de exemplo (`supabase/seed.sql`); `npm run db:reset:vazio`: recria sem eles.
-- `npm run db:test`: recria o banco vazio e roda os testes pgTAP (10 arquivos, contagem em `frontend/tests/README.md`) em dois fusos.
+- `npm run db:test`: recria o banco vazio e roda os testes pgTAP (13 arquivos, contagem em `frontend/tests/README.md`) em dois fusos.
 - `npm run db:concorrencia`: corrida real entre duas sessões (exige banco vazio).
 - `npm run db:cadastro`: prova, sem navegador, que o cadastro por senha funciona sem confirmar e-mail e que a conta agenda.
 - `npm run db:restaurar-teste`: prova que o backup restaura (cria conta, faz o dump, recria o banco, restaura e confere). Apaga o banco local e termina com `npm run db:reset`.
@@ -445,7 +447,7 @@ Metas para as páginas públicas, num celular intermediário em 4G: LCP abaixo d
 - Formulário do agendamento: os dados vão ao Supabase (cadastro e `criar_agendamento`) e a mais ninguém. Nada fica no navegador depois que a página fecha, e nada vai para a URL.
 - Depoimento público mostra só o primeiro nome (RF-03).
 - Endereço da Rachel: publicado completo, por decisão do dono. O dado é dela, não de uma cliente. A alternativa mais segura (só o bairro em público, endereço completo na confirmação) está em PRODUCT.md, "Em aberto".
-- Cabeçalhos (em `frontend/public/_headers`): CSP restrita a `'self'` e, em `connect-src`, à origem do projeto Supabase (com `'unsafe-inline'` em script e estilo), `Referrer-Policy: strict-origin-when-cross-origin`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security` e `Permissions-Policy` negando câmera, microfone, geolocalização e pagamento. Os testes e2e servem o site com esses mesmos cabeçalhos.
+- Cabeçalhos (em `frontend/public/_headers`): CSP restrita a `'self'` e, em `connect-src` e `img-src`, à origem do projeto Supabase (com `'unsafe-inline'` em script e estilo), `Referrer-Policy: strict-origin-when-cross-origin`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security` e `Permissions-Policy` negando câmera, microfone, geolocalização e pagamento. Os testes e2e servem o site com esses mesmos cabeçalhos.
 
 ### Mobile primeiro
 
@@ -459,7 +461,7 @@ Metas para as páginas públicas, num celular intermediário em 4G: LCP abaixo d
 ## 8. Fluxo de trabalho
 
 - **`main` protegida** (ligada em 29/11/2026): a regra exige PR (0 aprovações) e o check `verificar` verde com a branch atualizada. Vale também para administradores e bloqueia force-push e exclusão da `main`. Um push direto de teste foi recusado com "Changes must be made through a pull request".
-- **CI** (`.github/workflows/ci.yml`, job `verificar`, roda dentro de `frontend/`): `npm ci`, `nuxt prepare`, auditoria de dependências (`npm audit`, falha em alta ou crítica), lint, tipos, testes unitários, contraste, tokens, e `npm run test:e2e`, que gera o site e roda os testes no navegador com axe. Os e2e precisam do Supabase local: o job o sobe (`db:start`, `db:reset`, `db:env`, `db:cadastro`, mais uma chamada que aquece as funções `excluir-conta` e `redefinir-senha`) antes. O job `banco` (migrações, pgTAP em dois fusos e a corrida entre sessões) roda à parte e também é exigido pela proteção da `main`.
+- **CI** (`.github/workflows/ci.yml`, job `verificar`, roda dentro de `frontend/`): `npm ci`, `nuxt prepare`, auditoria de dependências (`npm audit`, falha em alta ou crítica), lint, tipos, testes unitários, contraste, tokens, e `npm run test:e2e`, que gera o site e roda os testes no navegador com axe. Os e2e precisam do Supabase local: o job o sobe (`db:start` com o `storage-api` ligado, `db:reset`, `db:env`, `db:cadastro`, mais uma chamada que aquece as funções `excluir-conta` e `redefinir-senha`) antes. O job `banco` (migrações, pgTAP em dois fusos e a corrida entre sessões) roda à parte e também é exigido pela proteção da `main`.
 - **Backup** (`.github/workflows/backup.yml`): todo dia, dump criptografado do banco com `age` como artefato por 30 dias, e atividade na API e no banco para o plano gratuito não pausar o projeto. Fica pulado até existir a variável `SUPABASE_URL`. Como restaurar: [docs/ops/backup.md](docs/ops/backup.md).
 - **CD** (job `deploy` do `ci.yml`): só roda depois que `verificar` passa, e PR vindo de fork não publica (não recebe os segredos). Gera o site (`npm run generate`) e publica no Cloudflare Workers com o Wrangler fixo na versão 4.169.0.
   - **Push na `main`**: `wrangler deploy` publica em produção.
@@ -496,14 +498,16 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 
 ## 9. Pendências desta versão
 
-- Arquivo oficial da logo (a atual foi reconstruída da imagem do Instagram).
-- Fotos reais do portfólio e retrato da Rachel: até lá, espaços rotulados "Foto de exemplo". As fotos do portfólio só entram depois que a Rachel disser o que é cada trabalho; os arquivos ainda não estão no repositório.
-- E-mail real (hoje fictício e rotulado). Endereço, telefone e Instagram já são os reais.
-- Canal de avisos: WhatsApp foi cancelado como integração; fica o e-mail, que precisa de SMTP próprio. O site não promete lembrete enquanto isso não existir.
+- Logo em alta resolução (a atual é a oficial, vetorizada da imagem do Instagram; trocar só se chegar um SVG ou PDF melhor).
+- Fotos reais do portfólio e retrato da Rachel: o painel (`/painel/site`) já recebe as fotos, e a Rachel escreve o título de cada uma. Até ela enviar, o site mostra espaços rotulados "Foto de exemplo". O retrato continua de exemplo.
+- E-mail real: o banco o recebe vazio (valor inicial da migração `20261207000100_`) e a página de contato esconde a linha; a Rachel o preenche em `/painel/site`. Endereço, telefone e Instagram já são os reais.
+- Versão 1.1 no projeto real: faltam as migrações `20261206000200_`, `20261206000300_` e `20261207000100_` (`db push --remote`, pelo dono) e habilitar a extensão `pg_cron` em Database, Extensions. Nada disso foi testado no projeto hospedado. Passo 15 de [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md).
+- As fotos do portfólio ficam no Storage e não entram no backup do banco ([docs/ops/backup.md](docs/ops/backup.md)). As originais devem ficar com a Rachel.
+- Sem notificações: o site não envia e-mail nem mensagem (confirmação, lembrete ou aviso à Rachel), por decisão do dono. A tela de confirmação diz para a cliente guardar o horário.
 - Política de privacidade e termos: rascunhos, precisam de revisão profissional antes de dados reais. A versão registrada no banco ainda é `rascunho-2026-11-28` (`versao_termos` e `versao_privacidade` em `configuracoes`). A revisão também precisa tratar a transferência internacional de dados (LGPD, art. 33): Supabase (mesmo com o projeto em São Paulo), GitHub (cópias criptografadas) e Cloudflare (registros de acesso) são empresas do exterior.
-- Retenção de 24 meses: não há rotina nem aviso por e-mail (sem SMTP). A política diz que está em preparação. Antes de dado real, o dono decide: implementar (SQL à mão, ou `pg_cron` se o plano gratuito permitir, a confirmar) ou mudar o texto.
+- Retenção de 24 meses: não há rotina. A política diz que está em preparação. Antes de dado real, o dono decide: implementar (SQL à mão, ou `pg_cron`, que a versão 1.1 já usa para concluir atendimentos; no projeto hospedado, a confirmar) ou mudar o texto.
 - Antes de dado real, decisões do dono listadas no passo 15 de [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md): acordo com quem cuida do sistema (LGPD, art. 39), registro das operações (art. 37), prazo dos registros de acesso do Auth (`auth.audit_log_entries`) e declaração de maioridade no cadastro. Incidentes: [docs/ops/incidente.md](docs/ops/incidente.md).
-- Nunca enviar promoções nem avisos para um e-mail não verificado. Quando houver SMTP, usar confirmação em duas etapas (double opt-in) antes do primeiro envio.
+- Nunca enviar promoções para um e-mail não verificado. Quando houver SMTP, usar confirmação em duas etapas (double opt-in) antes do primeiro envio.
 - Registros de acesso do Auth: excluir a conta não apaga as linhas de `auth.audit_log_entries`, que guardam o e-mail (observado no banco local; IP vazio lá, no hospedado a confirmar). Falta definir o prazo de limpeza; o SQL está no passo 15 do roteiro.
 - Sessões: o "Sair" apaga a sessão da memória mesmo sem rede (`signOut` com escopo `local`). Se o pedido ao servidor falhar, o refresh token (que renova a sessão) fica sem revogação no servidor, e a tela não avisa.
 - Limite de 10 s nas chamadas do cliente do Supabase (`composables/useSupabase.ts`): vale também para gravações, então um agendamento pode ser salvo no banco embora a tela diga que não há conexão.
@@ -525,8 +529,8 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
   - variante destrutiva do botão;
   - uma linha de texto avisando que a cliente entra de novo a cada visita (a sessão fica só na memória).
 - Testes só rodam em Chromium, e o público usa principalmente iPhone (Safari): planejar uma rodada em WebKit.
-- Próximas fatias do banco: cancelamento e reagendamento, cupons, feedback e portfólio (com Storage), dashboard.
-- Painel: o visual das telas ainda será escolhido com `/prototype`; hoje usam os componentes existentes, sem polimento.
+- Próximas fatias do banco: cancelamento e reagendamento, imagens nas avaliações (o Storage já existe), dashboard.
+- Painel: o visual foi redesenhado na versão 1.1 (abas com ícone, agenda em cartões, seletor de hora). O dono ainda pode pedir versões para comparar com `/prototype`.
 - Painel: bloqueios pontuais (RF-21) sem tela. Para fechar um período, a Rachel tira ou encurta a faixa.
 - Painel: regras gerais (`configuracoes`: intervalo, passo, antecedência, dias abertos, limite de reservas) só pelo SQL.
 - Painel: não há tela para juntar uma ficha manual a uma conta (`admin_vincular_cliente` existe só no banco).
@@ -542,7 +546,7 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 - Restauração do backup dentro do projeto hospedado: não provada (o `postgres` hospedado não é superusuário). O caminho provado é um Supabase local novo ([docs/ops/backup.md](docs/ops/backup.md)). Se o `backup.yml` já rodou no GitHub: a confirmar.
 - Reagendamento: `anonimizar_conta` e o gatilho de desvínculo cancelam pedidos `reagendamento_pendente`; quando o reagendamento existir, avaliar se o estado certo é `recusado`.
 - O job `banco` do CI já rodou no GitHub nos PRs da fase e passou; falta decidir se ele vira verificação obrigatória da `main`.
-- Depoimentos: a seção existe nos requisitos (RF-03), mas não foi desenhada para não inventar avaliações.
+- Depoimentos (RF-03): a seção "O que dizem as clientes" só aparece se houver avaliação aprovada com comentário, e mostra até 6. Avaliação só com nota fica no painel e não vai ao site.
 
 ---
 
@@ -563,24 +567,26 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 
 | Página | Estrutura | Decisão |
 |---|---|---|
-| Início | Título à esquerda, bloco "Horários livres" à direita (no celular, um abaixo do outro) | A primeira tela já é a agenda: tocar num horário abre o agendamento com serviço, dia e hora preenchidos. Estrutura sorteada na rodada da impeccable (contrato em `.impeccable/surfaces/`). Mostra só os próximos 4 dias com vaga. |
+| Início | Título à esquerda, bloco "Horários livres" à direita (no celular, um abaixo do outro) | A primeira tela já é a agenda: tocar num horário abre o agendamento com serviço, dia e hora preenchidos. Estrutura sorteada na rodada da impeccable (contrato em `.impeccable/surfaces/`). Mostra só os próximos 4 dias com vaga. Mais abaixo, "O que dizem as clientes" aparece só quando há avaliação aprovada. |
 | Serviços | Lista por categoria (Alongamento, Esmaltação, Cuidados) | Valor e duração sempre à direita, na mesma posição; "Ver horários" em cada serviço. |
-| Portfólio | Grade 4:5 de espaços "Foto de exemplo" com o símbolo da marca | Aviso "Fotos em tratamento" no topo. Sem filtros até existirem fotos. |
+| Portfólio | Grade 4:5 com as fotos ativas de `portfolio_itens`, na ordem do painel. Sem nenhuma, espaços "Foto de exemplo" com o símbolo da marca | O aviso "Fotos em tratamento" só aparece quando não há foto. Falha na leitura mostra "Tentar de novo". Sem filtros. O início mostra as 3 primeiras. |
 | Agendar | Assistente em 4 etapas (Serviço, Dia e horário, Seus dados, Revisão), com resumo lateral no desktop | Detalhado abaixo. |
-| Meus agendamentos | Sem sessão: e-mail e senha. Com sessão: "Próximos" e "Histórico", "Meus dados" (nome, celular, promoções, senha, baixar dados) e "Excluir minha conta" | Fora dos buscadores (`noindex` próprio, que continua depois do go-live). Detalhes em [docs/superpowers/specs/2026-12-01-front-cliente-design.md](docs/superpowers/specs/2026-12-01-front-cliente-design.md). |
+| Meus agendamentos | Sem sessão: e-mail e senha. Com sessão: "Como foi seu atendimento?" (avaliação do atendimento concluído nos últimos 30 dias, quando há), "Próximos", "Cancelados" (só horários futuros desmarcados; o que já passou some da lista), "Meus dados" (nome, celular, promoções, senha) e "Excluir minha conta" | Fora dos buscadores (`noindex` próprio, que continua depois do go-live). Detalhes em [docs/superpowers/specs/2026-12-01-front-cliente-design.md](docs/superpowers/specs/2026-12-01-front-cliente-design.md). |
 | Sobre | Apresentação e perguntas frequentes | Todo o texto é exemplo e está rotulado; nenhuma afirmação de experiência ou curso. |
-| Contato | Endereço completo, canais e convite para ver os horários | Sem cartão de horários fixos: o link leva a `/agendar`. WhatsApp e telefone reais, com link (`wa.me` e `tel:`); Instagram (@rachelferreira.nails, informado pela Rachel) é link externo; só o e-mail segue como exemplo. |
+| Contato | Endereço completo, canais e convite para ver os horários | Sem cartão de horários fixos: o link leva a `/agendar`. WhatsApp, Instagram, e-mail e endereço vêm da tabela `contato` (editável em `/painel/site`); enquanto a leitura não chega, valem os dados de `CONTATO_PADRAO` em `features/contato/lib/contato.ts`. As linhas ficam alinhadas, o Instagram tem ícone e o número leva ao WhatsApp (`wa.me`). E-mail vazio some da página. |
 | Privacidade e Termos | Texto em largura de leitura, aviso "Rascunho" | Elementos do art. 9º da LGPD. |
 
 ### Painel da Rachel
 
 | Página | O que faz |
 |---|---|
-| `/painel` | Agenda por dia e semana; muda a situação da reserva |
-| `/painel/marcar` | Reserva feita pela Rachel, para cliente nova ou existente, com preço editável |
+| `/painel` | Agenda por dia e semana, em cartões com a situação em selo; muda a situação da reserva |
+| `/painel/marcar` | Reserva feita pela Rachel, para cliente nova ou existente, com seletor de hora e preço editável |
 | `/painel/servicos` | Cria, edita e desativa serviços; liga ou desliga "mostrar duração" |
 | `/painel/horarios` | Faixas por data, cópia da semana anterior, aviso de reservas |
 | `/painel/clientes` | Busca, histórico, edição e anonimização de ficha manual, redefinição de senha |
+| `/painel/avaliacoes` | Lista as avaliações das clientes; "Publicar no site" e "Tirar do site". Só dá para publicar o que a cliente autorizou |
+| `/painel/site` | Fotos do portfólio (adicionar, editar título, descrição e visibilidade, subir e descer, excluir) e formulário de contato |
 
 Decisões (spec em [docs/superpowers/specs/2026-12-02-painel-rachel-design.md](docs/superpowers/specs/2026-12-02-painel-rachel-design.md)):
 
@@ -588,6 +594,12 @@ Decisões (spec em [docs/superpowers/specs/2026-12-02-painel-rachel-design.md](d
 - Entrada com e-mail, senha e TOTP. O banco só aceita a administradora com `aal2` (segundo fator) e código digitado nos últimos 7 dias.
 - Horários são faixas com data, semana a semana. Não há horário fixo.
 - Redefinir senha: a senha provisória aparece uma vez; a função recusa conta de administradora.
+- Navegação (`layouts/painel.vue`): sete abas com ícone. No celular a barra fica fixa embaixo, ao alcance do polegar; a partir de 768 px vira uma faixa colada sob o topo.
+- Hora (`HoraCampo.vue`, em Marcar e em Horários): um popover com as 24 horas e, depois de escolhida a hora, os minutos de 5 em 5.
+- Preço (`lib/reais.ts`, em Marcar e em Serviços): o campo aceita só números e monta o valor, então "18050" vira "R$ 180,50".
+- Conclusão automática: a migração `20261206000200_` agenda no `pg_cron`, a cada 10 minutos, `private.concluir_atendimentos_passados()`. Ela troca `confirmado` por `concluido` quando o fim já passou, com `alterado_por` nulo e o motivo "atendimento concluído automaticamente". A Rachel ainda troca para "faltou". Em projeto hospedado, a extensão precisa estar habilitada.
+- Avaliações: a cliente envia nota de 1 a 5, comentário de até 500 caracteres e a autorização de publicar (`enviar_feedback`, uma por atendimento concluído). Só vai ao site com autorização e aprovação da Rachel, e só com o primeiro nome. Ao anonimizar a conta, o comentário e o nome são limpos e a avaliação fica oculta.
+- Portfólio: o recorte é feito no navegador, em 4:5, arrastando a foto e com zoom de 1 a 4. Sai em 960 × 1200 px, em WebP, ou em JPEG onde o navegador não gera WebP. A foto original não sobe. O bucket recusa o que passa de 1 MB ou não é WebP nem JPEG. Excluir uma foto apaga o arquivo antes da linha do banco, para ela não continuar acessível por endereço direto.
 
 ### Agendamento
 
@@ -601,7 +613,6 @@ Decisões (spec em [docs/superpowers/specs/2026-12-02-painel-rachel-design.md](d
 - Os dados da cliente ficam só na memória da página. O Vue Router grava a posição de rolagem de cada caminho no `sessionStorage`; isso não é dado pessoal, e o e2e confere que nome, e-mail e celular não vão ao armazenamento nem à URL.
 - Páginas públicas são geradas estáticas. Os horários livres da home e do agendamento só são calculados no navegador, com o relógio de quem visita: o HTML gerado no build ficaria congelado no dia do build. O e2e "sem JavaScript" garante isso.
 - O `body` tem `overflow-x: clip`, que **esconde** o excesso em vez de mostrá-lo. Por isso o teste de rolagem horizontal sozinho não basta: o e2e também mede a borda direita de cada elemento da página (320 e 390 px) e há testes só do passo de horários e do seletor de serviço da página inicial em 320 px.
-- Sem cupom por enquanto: o campo saiu do assistente até existir a fatia de cupons no banco.
 
 ### Verificação
 

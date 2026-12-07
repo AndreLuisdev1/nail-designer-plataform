@@ -32,6 +32,12 @@ const MENSAGENS: Record<string, string> = {
   FICHA_COM_CONTA: 'Esta cliente tem conta: só ela altera ou apaga os próprios dados.',
   PRECO_INVALIDO: 'Informe um valor entre R$ 0 e R$ 100.000.',
   FAIXA_PASSADA,
+  FEEDBACK_NAO_PERMITIDO: 'Só dá para avaliar um atendimento seu que já foi concluído.',
+  FEEDBACK_JA_ENVIADO: 'Você já avaliou este atendimento.',
+  NOTA_INVALIDA: 'Escolha uma nota de 1 a 5.',
+  COMENTARIO_LONGO: 'O comentário pode ter até 500 caracteres.',
+  FEEDBACK_NAO_ENCONTRADO: 'Não encontramos esse feedback. Atualize a lista.',
+  SEM_AUTORIZACAO: 'A cliente não autorizou a publicação, então não dá para aprovar.',
   EXCLUSAO_FALHOU: 'Não foi possível excluir sua conta agora. Tente de novo em instantes.',
 };
 

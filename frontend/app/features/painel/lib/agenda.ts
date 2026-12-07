@@ -4,6 +4,7 @@ import {hojeSP} from './semana';
 export type LinhaAgenda = {
   id: string;
   inicio: string;
+  fim: string;
   status: string;
   servico_nome: string;
   cliente_nome: string | null;
@@ -11,6 +12,21 @@ export type LinhaAgenda = {
   valor_final_centavos: number;
   criado_em: string;
 };
+
+const HORA = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+/** "09:30" em São Paulo. */
+export const horaSP = (iso: string) => HORA.format(new Date(iso));
+
+/** Cor do selo de cada situação da reserva. */
+export const selo = (status: string): 'confirmado' | 'concluido' | 'atencao' | 'encerrado' =>
+  ({confirmado: 'confirmado', concluido: 'concluido', reagendamento_pendente: 'atencao', faltou: 'atencao'} as const)[
+    status as 'confirmado'
+  ] ?? 'encerrado';
 
 /** Dia (em São Paulo) → reservas do dia por horário. */
 export function agruparPorDia(linhas: LinhaAgenda[]): Map<string, LinhaAgenda[]> {

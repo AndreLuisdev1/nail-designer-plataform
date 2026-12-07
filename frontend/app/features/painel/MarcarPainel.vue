@@ -3,8 +3,9 @@ import {parseDate, type DateValue} from '@internationalized/date';
 import {formatarDataLonga} from '@/features/agendamento/lib/agenda';
 import {agruparPorDia} from '@/features/agendamento/lib/horarios';
 import {traduzirErro} from '@/features/agendamento/lib/erros';
+import HoraCampo from './HoraCampo.vue';
 import {buscarClientes, horaValida, type ClienteResumo} from './lib/marcar';
-import {centavosDeReais, reaisDeCentavos} from './lib/reais';
+import {centavosDeReais, mascaraReais, reaisDeCentavos} from './lib/reais';
 import {hojeSP} from './lib/semana';
 
 const supabase = useSupabasePainel();
@@ -62,7 +63,7 @@ function validar() {
   if (!servico.value) e.servico = 'Escolha o serviço.';
   if (!data.value) e.dia = 'Escolha o dia.';
   if (!horaValida(hora.value)) e.hora = 'Informe a hora, por exemplo 14:30.';
-  if (centavosDeReais(preco.value) === null) e.preco = 'Informe o valor em reais, por exemplo 180,50.';
+  if (centavosDeReais(preco.value) === null) e.preco = 'Informe o valor do serviço.';
   if (modo.value === 'existente') {
     if (!escolhida.value) e.cliente = 'Busque e escolha a cliente.';
   } else {
@@ -109,7 +110,7 @@ async function marcar() {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
+  <div class="flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
     <h1>Marcar horário</h1>
     <p class="text-muted-foreground">Para quem marcou pelo WhatsApp. A reserva pode ser em qualquer horário, até fora das faixas.</p>
 
@@ -152,8 +153,8 @@ async function marcar() {
           <Toggle v-for="h in horasDoDia" :key="h" :model-value="hora === h" @update:model-value="hora = h">{{ h }}</Toggle>
         </div>
         <Field>
-          <FieldLabel for="marcar-hora">Hora (HH:MM)</FieldLabel>
-          <Input id="marcar-hora" v-model="hora" type="time" :aria-invalid="!!erros.hora" />
+          <FieldLabel for="marcar-hora">Hora</FieldLabel>
+          <HoraCampo id="marcar-hora" v-model="hora" :invalido="!!erros.hora" />
           <FieldError v-if="erros.hora">{{ erros.hora }}</FieldError>
         </Field>
       </div>
@@ -200,7 +201,14 @@ async function marcar() {
 
       <Field>
         <FieldLabel for="marcar-preco">Preço (R$)</FieldLabel>
-        <Input id="marcar-preco" v-model="preco" inputmode="decimal" :aria-invalid="!!erros.preco" />
+        <Input
+          id="marcar-preco"
+          :model-value="preco"
+          inputmode="numeric"
+          placeholder="R$ 0,00"
+          :aria-invalid="!!erros.preco"
+          @update:model-value="preco = mascaraReais(String($event))"
+        />
         <FieldError v-if="erros.preco">{{ erros.preco }}</FieldError>
       </Field>
 

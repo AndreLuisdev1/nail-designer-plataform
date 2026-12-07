@@ -1,6 +1,5 @@
 import {expect, test, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import {readFile} from 'node:fs/promises';
 import pg from 'pg';
 import {
   cadastrarNaEtapa,
@@ -77,11 +76,11 @@ test('sem sessão pede e-mail e senha; entrar mostra o agendamento em "Próximos
   await expect(proximos.getByRole('listitem')).toHaveCount(1);
   await expect(proximos.getByText(conta.servico)).toBeVisible();
   await expect(proximos.getByText('Situação: Confirmado')).toBeVisible();
-  await expect(page.getByRole('region', {name: 'Histórico'})).toHaveCount(0);
+  await expect(page.getByRole('region', {name: 'Cancelados'})).toHaveCount(0);
   await expect(page.getByText(`Você entrou como ${conta.email}`)).toBeVisible();
 });
 
-test('horário futuro cancelado vai para o histórico, com o status legível, e "Próximos" fica vazio', async ({
+test('horário futuro cancelado vai para "Cancelados", com o status legível, e "Próximos" fica vazio', async ({
   page,
 }) => {
   const conta = await contaComAgendamento();
@@ -102,10 +101,10 @@ test('horário futuro cancelado vai para o histórico, com o status legível, e 
   await entrar(page, conta.email);
   await expect(page.getByText('Você não tem horários marcados.')).toBeVisible();
   await expect(page.getByRole('region', {name: 'Próximos'}).getByRole('listitem')).toHaveCount(0);
-  const historico = page.getByRole('region', {name: 'Histórico'});
-  await expect(historico.getByRole('listitem')).toHaveCount(1);
-  await expect(historico.getByText(conta.servico)).toBeVisible();
-  await expect(historico.getByText('Situação: Cancelado')).toBeVisible();
+  const cancelados = page.getByRole('region', {name: 'Cancelados'});
+  await expect(cancelados.getByRole('listitem')).toHaveCount(1);
+  await expect(cancelados.getByText(conta.servico)).toBeVisible();
+  await expect(cancelados.getByText('Situação: Cancelado')).toBeVisible();
   expect(await violacoes(page)).toEqual([]);
 });
 
@@ -407,28 +406,6 @@ test.describe('Meus dados', () => {
     await page.getByLabel(/^Senha/).fill('outra-senha-456');
     await page.getByRole('button', {name: 'Entrar e continuar'}).click();
     await expect(page.getByText(`Você entrou como ${email}`)).toBeVisible();
-  });
-
-  test('"Baixar meus dados" entrega um .json com a conta e sem agendamentos de outra', async ({page}) => {
-    const a = await contaComAgendamento();
-    const b = await contaComAgendamento('manutencao');
-    await page.goto('/meus-agendamentos');
-    await entrar(page, a.email);
-    await expect(secao(page).getByRole('textbox', {name: 'Nome'})).toHaveValue('Bia Costa');
-
-    const [arquivo] = await Promise.all([
-      page.waitForEvent('download'),
-      secao(page).getByRole('button', {name: 'Baixar meus dados'}).click(),
-    ]);
-    expect(arquivo.suggestedFilename()).toBe('meus-dados.json');
-    const texto = await readFile((await arquivo.path())!, 'utf-8');
-    const dados = JSON.parse(texto);
-    expect(dados.conta.email).toBe(a.email);
-    expect(dados.cliente.email).toBe(a.email);
-    expect(dados.agendamentos).toHaveLength(1);
-    expect(dados.agendamentos[0].servico).toBe(a.servico);
-    expect(texto).not.toContain(b.email);
-    expect(texto).toContain('\n  '); // legível: indentado
   });
 
   test('sessão que expira ao salvar volta ao formulário com a mensagem', async ({page}) => {

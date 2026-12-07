@@ -12,6 +12,11 @@ export const badgeVariants = cva(
         exemplo: 'bg-sample-bg text-sample border-sample-border',
         // Reserva feita desde a última visita da Rachel ao painel.
         novo: 'bg-secondary text-secondary-foreground border-secondary-border',
+        // Situação da reserva no painel: mesmas cores dos avisos, sempre com o texto da situação.
+        confirmado: 'bg-alert-info-bg text-alert-info border-alert-info-border',
+        concluido: 'bg-alert-success-bg text-alert-success border-alert-success-border',
+        atencao: 'bg-alert-warning-bg text-alert-warning border-alert-warning-border',
+        encerrado: 'bg-muted text-muted-foreground border-border',
       },
     },
     defaultVariants: {

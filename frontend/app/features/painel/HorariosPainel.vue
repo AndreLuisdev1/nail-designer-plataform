@@ -2,6 +2,7 @@
 import {traduzirErro} from '@/features/agendamento/lib/erros';
 import {formatarDataLonga} from '@/features/agendamento/lib/agenda';
 import {formatarInicio} from '@/features/conta/lib/agendamentos';
+import HoraCampo from './HoraCampo.vue';
 import {coberta, copiarSemana, cruza, foraDoHorizonte, semanasVazias, trechoDe, type Faixa} from './lib/faixas';
 import {hojeSP, limiteSP, semanaDe, somarDias} from './lib/semana';
 
@@ -247,7 +248,7 @@ function copiar() {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
+  <div class="flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
     <h1>Horários da semana</h1>
 
     <div class="flex flex-wrap items-center gap-2">
@@ -318,11 +319,11 @@ function copiar() {
         <form v-if="form?.data === d" novalidate class="flex flex-col gap-3" @submit.prevent="salvar">
           <Field>
             <FieldLabel for="faixa-inicio">Início</FieldLabel>
-            <Input id="faixa-inicio" v-model="form.inicio" type="time" :aria-invalid="!!erroForm" />
+            <HoraCampo id="faixa-inicio" v-model="form.inicio" :invalido="!!erroForm" />
           </Field>
           <Field>
             <FieldLabel for="faixa-fim">Fim</FieldLabel>
-            <Input id="faixa-fim" v-model="form.fim" type="time" :aria-invalid="!!erroForm" />
+            <HoraCampo id="faixa-fim" v-model="form.fim" :invalido="!!erroForm" />
             <FieldError v-if="erroForm">{{ erroForm }}</FieldError>
           </Field>
           <div class="flex flex-wrap gap-2">

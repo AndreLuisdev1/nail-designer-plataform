@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {traduzirErro} from '@/features/agendamento/lib/erros';
 import {formatarPreco} from '@/features/agendamento/lib/agenda';
-import {centavosDeReais, reaisDeCentavos} from './lib/reais';
+import {centavosDeReais, mascaraReais, reaisDeCentavos} from './lib/reais';
 import {slugDe} from './lib/servicos';
 
 type Linha = {
@@ -101,7 +101,7 @@ function validar() {
   else if (!editando.value && !slugDe(nome)) e.nome = 'Use pelo menos uma letra ou número no nome.';
   if (!f.nomeCurto.trim() || f.nomeCurto.trim().length > 20) e.nomeCurto = 'Digite o nome curto, até 20 letras.';
   if (f.descricao.length > 500) e.descricao = 'A descrição pode ter até 500 letras.';
-  if (centavosDeReais(f.preco) === null) e.preco = 'Informe o valor em reais, por exemplo 180,50.';
+  if (centavosDeReais(f.preco) === null) e.preco = 'Informe o valor do serviço.';
   const d = inteiro(f.duracao);
   if (d === null || d < 5 || d > 720) e.duracao = 'Informe a duração em minutos, de 5 a 720.';
   if (!f.categoria) e.categoria = 'Escolha a categoria.';
@@ -167,7 +167,7 @@ async function salvar() {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
+  <div class="flex w-full max-w-3xl flex-col gap-5 p-4 md:p-6">
     <h1>Serviços</h1>
 
     <div v-if="erro" id="servicos-erro" tabindex="-1">
@@ -197,7 +197,14 @@ async function salvar() {
         </Field>
         <Field>
           <FieldLabel for="serv-preco">Preço (R$)</FieldLabel>
-          <Input id="serv-preco" v-model="f.preco" inputmode="decimal" :aria-invalid="!!erros.preco" />
+          <Input
+            id="serv-preco"
+            :model-value="f.preco"
+            inputmode="numeric"
+            placeholder="R$ 0,00"
+            :aria-invalid="!!erros.preco"
+            @update:model-value="f.preco = mascaraReais(String($event))"
+          />
           <FieldError v-if="erros.preco">{{ erros.preco }}</FieldError>
         </Field>
         <Field>
@@ -240,7 +247,8 @@ async function salvar() {
     </template>
 
     <template v-else>
-      <div><Button @click="abrir(null)">Novo serviço</Button></div>
+      <!-- Só depois da lista: a ordem sugerida do serviço novo (última + 1) sai dela. -->
+      <div><Button :disabled="!lista" @click="abrir(null)">Novo serviço</Button></div>
       <div v-if="falhou"><Button variant="secondary" @click="carregar">Tentar de novo</Button></div>
       <div v-else-if="!lista" aria-busy="true"><span class="sr-only">Carregando…</span><Skeleton class="h-32" /></div>
       <p v-else-if="!lista.length" class="text-muted-foreground">Nenhum serviço ainda.</p>

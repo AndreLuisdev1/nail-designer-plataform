@@ -224,7 +224,7 @@ create temp table export_ana as select public.exportar_meus_dados() as dados;
 select testes.voltar();
 
 select is((select array_agg(k order by k) from export_ana, jsonb_object_keys(dados) k),
-  array['agendamentos', 'cliente', 'consentimentos', 'conta'], 'o export tem as 4 chaves');
+  array['agendamentos', 'cliente', 'consentimentos', 'conta', 'feedbacks'], 'o export tem as 5 chaves');
 select is((select array_agg(k order by k) from export_ana, jsonb_object_keys(dados -> 'cliente') k),
   array['celular', 'criado_em', 'email', 'id', 'nome', 'origem'], 'chaves de cliente');
 select is((select array_agg(k order by k) from export_ana, jsonb_object_keys(dados -> 'conta') k),

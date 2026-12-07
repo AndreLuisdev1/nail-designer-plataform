@@ -2,7 +2,7 @@
 
 Este arquivo diz o que cada teste automatizado faz e por que ele existe. Foi escrito para quem quer saber o que o projeto verifica sozinho, sem ler código.
 
-As contagens foram conferidas em 06/12/2026: os testes de unidade, rodando o `vitest`; os do navegador, com `playwright test --list`; os do banco, pela linha `plan(N)` de cada arquivo (o pgTAP falha se o número de verificações não bater com o plano). Os tempos do CI vêm da execução do PR `feat/front-cliente` (06/12/2026). Se algum número destoar do que você vir na tela, vale a tela.
+As contagens foram conferidas em 06/12/2026: os testes de unidade, rodando o `vitest`; os do navegador, com `playwright test --list`; os do banco, pela linha `plan(N)` de cada arquivo (o pgTAP falha se o número de verificações não bater com o plano). Em 07/12/2026, os arquivos de unidade que mudaram ou entraram na versão 1.1 foram contados lendo o código (sem rodar o `vitest`; a soma por arquivo dá os 287 do total), e os de banco foram somados pelas linhas `plan(N)`. A contagem do navegador não foi refeita (ver a seção dele). Os tempos do CI vêm da execução do PR `feat/front-cliente` (06/12/2026). Se algum número destoar do que você vir na tela, vale a tela.
 
 ## Visão geral
 
@@ -10,22 +10,22 @@ As contagens foram conferidas em 06/12/2026: os testes de unidade, rodando o `vi
 |---|---|---|---|---|
 | Unidade (vitest) | Regras e formatações do site, a lógica das duas funções de servidor (excluir conta e redefinir senha) e algumas regras de código (sem `transition: all`, sem classe colada, CSP). Sem navegador e sem banco. | `npm test` | Sim, job `verificar` | 2 s no CI; cerca de 30 s no Windows, contando a partida do vitest |
 | Verificações de contraste e tokens | As 56 combinações de cor passam no contraste AA; não há cor (hex) nem px solto no código do site. | `npm run check:contrast` e `npm run check:tokens` | Sim, job `verificar` | 1 a 2 s cada |
-| Navegador (Playwright) | O site gerado funcionando de verdade, em celular (Pixel 7) e desktop, contra o Supabase local: fluxos, acessibilidade (axe), rolagem em 320 px, movimento, falhas de rede, painel. | `npm run test:e2e` | Sim, job `verificar` | Cerca de 6 min 20 s no CI (inclui gerar o site), mais 70 s para subir o banco |
+| Navegador (Playwright) | O site gerado funcionando de verdade, em celular (Pixel 7) e desktop, contra o Supabase local: fluxos, acessibilidade (axe), rolagem em 320 px, movimento, falhas de rede, painel, avaliações, portfólio e contato. | `npm run test:e2e` | Sim, job `verificar` | Cerca de 6 min 20 s no CI (inclui gerar o site), mais 70 s para subir o banco |
 | Cadastro e login (`db:cadastro`) | Cadastro com e-mail e senha devolve sessão sem confirmar e-mail, a conta consegue agendar e os erros do Auth (e-mail repetido, senha curta, senha errada) saem como esperado. | `npm run db:cadastro` | Sim, job `verificar` | Poucos segundos |
-| Banco (pgTAP) | Regras do banco: agenda sem sobreposição, horários livres, `criar_agendamento`, LGPD, permissões (RLS) e funções da administradora. Cada arquivo roda duas vezes, com o fuso do banco em UTC e em `Pacific/Kiritimati`. | `npm run db:test` | Sim, job `banco`, exigido para mesclar na `main` | 12 s, mais 50 s para subir o banco |
+| Banco (pgTAP) | Regras do banco: agenda sem sobreposição, horários livres, `criar_agendamento`, LGPD, permissões (RLS), funções da administradora, conclusão automática, avaliações, portfólio e contato. Cada arquivo roda duas vezes, com o fuso do banco em UTC e em `Pacific/Kiritimati`. | `npm run db:test` | Sim, job `banco`, exigido para mesclar na `main` | 12 s, mais 50 s para subir o banco |
 | Concorrência | Duas sessões reais disputando o mesmo horário: só uma confirma. | `npm run db:concorrencia` | Sim, job `banco` | 11 s |
 | Backup e restauração | Um dump do banco restaura de volta com os mesmos dados e o mesmo login. | `npm run db:restaurar-teste` | Não, só local | Não medi |
 
 As quatro últimas linhas e o Playwright precisam do Docker ligado e do Supabase local no ar (API em `127.0.0.1:54321`, banco em `127.0.0.1:54322`).
 
-O que o CI roda e quando (`.github/workflows/ci.yml`): em todo pull request e em todo push na `main`. O job `verificar` faz `npm audit`, lint, typecheck, `npm test`, contraste, tokens, sobe o banco, roda `db:cadastro` e os testes do navegador, e leva 8 min 30 s no total. O job `banco` leva 1 min 30 s. A proteção da `main` exige `verificar` e `banco`. O job `deploy` publica o site depois que o `verificar` passa e não é teste.
+O que o CI roda e quando (`.github/workflows/ci.yml`): em todo pull request e em todo push na `main`. O job `verificar` faz `npm audit`, lint, typecheck, `npm test`, contraste, tokens, sobe o banco (com o Storage), roda `db:cadastro` e os testes do navegador, e leva 8 min 30 s no total. O job `banco` leva 1 min 30 s. A proteção da `main` exige `verificar` e `banco`. O job `deploy` publica o site depois que o `verificar` passa e não é teste.
 
 O `backup.yml` não é teste: faz o backup diário do banco de produção (e mantém o projeto ativo). Ele só roda se a variável `SUPABASE_URL` do repositório existir.
 
 ### Preparar o banco local
 
 ```
-npm run db:start -- -x storage-api,imgproxy,mailpit,studio,postgres-meta,logflare,vector,supavisor
+npm run db:start -- -x imgproxy,mailpit,studio,postgres-meta,logflare,vector,supavisor
 npm run db:reset
 npm run db:env
 ```
@@ -35,9 +35,10 @@ npm run db:env
 - `db:test` e `db:concorrencia` exigem o banco **sem** o seed: cada arquivo cria o próprio catálogo e as próprias faixas, e o seed colidiria. Rode `db:reset:vazio` antes de `db:concorrencia`; o `db:test` já recria o banco sozinho. Depois de qualquer um dos dois, volte ao banco de desenvolvimento com `npm run db:reset`.
 - O schema `testes` (`supabase/helpers-teste.sql`) é aplicado depois de cada reset e só existe no banco local; nunca vai para uma migração.
 - Os testes do navegador rodam um de cada vez (`workers: 1`), porque agendamentos reais ocupam horários do mesmo banco. Cada rodada cria dezenas de contas de teste e reserva horários; se a agenda de exemplo acabar, `npm run db:reset` devolve tudo ao início. O limite local do Auth é de 200 cadastros e logins a cada 5 minutos por IP.
+- O `storage-api` também fica ligado (não está no `-x`): `conteudo.spec.ts` envia, lê e apaga fotos do bucket `portfolio`. O job `banco` do CI também o liga, porque a migração do portfólio cria o bucket no schema `storage`.
 - O `edge-runtime` fica ligado de propósito: serve as Edge Functions `excluir-conta` e `redefinir-senha` (`supabase/functions/`) em `<URL>/functions/v1/<nome>`, e os testes do navegador as chamam de verdade. No CI, antes dos testes, as duas funções recebem uma chamada de aquecimento para a primeira não estourar o tempo.
 
-## Testes de unidade (249 testes em 23 arquivos)
+## Testes de unidade (287 testes em 26 arquivos)
 
 Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 
@@ -56,7 +57,7 @@ Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 
 | Arquivo | Testes | O que garante |
 |---|---|---|
-| `app/features/conta/lib/agendamentos.test.ts` | 19 | A lista de "Meus agendamentos": o início aparece em horário de São Paulo; os próximos ficam do mais perto ao mais longe e o histórico do mais recente ao mais antigo; um horário futuro cancelado, recusado ou reagendado vai para o histórico; os 7 status têm nome legível. |
+| `app/features/conta/lib/agendamentos.test.ts` | 23 | A lista de "Meus agendamentos": o início aparece em horário de São Paulo; os próximos ficam do mais perto ao mais longe; o que já passou some, qualquer que seja o status; um horário futuro cancelado, recusado ou reagendado vai para "Cancelados". Só o concluído sem avaliação e dos últimos 30 dias entra na lista de avaliar, do mais recente ao mais antigo. Os 7 status têm nome legível. |
 | `tests/excluir-conta.test.ts` | 12 | A função que apaga a conta (`supabase/functions/excluir-conta/handler.ts`), com dependências falsas. Sem token ou com token inválido responde 401 e não apaga nada; com token válido apaga só a conta do próprio token (um id no corpo ou na URL é ignorado); se apagar falha, responde 500 sem vazar detalhe e a exclusão pode ser repetida. Importa porque é o caminho do direito de exclusão da LGPD. |
 
 ### Painel da Rachel
@@ -66,13 +67,21 @@ Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 | `app/features/painel/lib/agenda.test.ts` | 3 | As reservas são agrupadas pelo dia de São Paulo, em ordem de horário. O selo "Nova" aparece só para reserva criada depois da última visita, e na primeira visita nada é novo. |
 | `app/features/painel/lib/faixas.test.ts` | 9 | Copiar as faixas de uma semana para outra mantém as horas e o dia da semana (inclusive na virada do ano) e descarta dias já passados. Acha as próximas semanas sem nenhuma faixa. Sabe o que está fora do horizonte de agendamento e se uma reserva cabe inteira dentro de uma faixa (encostar na borda não conta como cruzar). |
 | `app/features/painel/lib/marcar.test.ts` | 15 | Marcar horário para uma cliente: a busca acha por nome sem acento ou caixa e por celular, com ou sem máscara e com ou sem o 55 na frente; busca vazia não lista ninguém; a hora digitada só vale no formato `HH:MM`. |
-| `app/features/painel/lib/reais.test.ts` | 21 | O preço digitado em reais ("R$ 1.234,56", "180,5") vira centavos; lixo, valores negativos e acima de R$ 100.000 são recusados; a conversão de volta usa vírgula e duas casas. |
+| `app/features/painel/lib/recorte.test.ts` | 6 | O retângulo de recorte da foto do portfólio (proporção 4:5): com zoom 1 usa a altura toda (foto deitada) ou a largura toda (foto em pé) e fica no centro; zoom 2 divide o retângulo ao meio; o retângulo nunca sai da imagem, qualquer que seja o centro pedido; zoom fora de 1 a 4 é limitado. Arrastar para a direita move o centro para a esquerda, na escala da imagem. |
+| `app/features/painel/lib/reais.test.ts` | 32 | O preço digitado em reais ("R$ 1.234,56", "180,5") vira centavos; lixo, valores negativos e acima de R$ 100.000 são recusados. A máscara do campo monta o valor só com os dígitos ("18050" vira "R$ 180,50", letras somem, "0" vira vazio) e o resultado volta ao mesmo valor em centavos. A conversão de volta usa vírgula e duas casas. |
 | `app/features/painel/lib/semana.test.ts` | 12 | "Hoje" é o dia de São Paulo, não o do relógio UTC; a semana vai de domingo a sábado; somar dias atravessa mês e ano; datas impossíveis (30 de fevereiro) não valem. |
 | `app/features/painel/lib/servicos.test.ts` | 5 | O endereço curto de um serviço nasce do nome ("Alongamento em Gel!" vira `alongamento-em-gel`), sem acento nem símbolo e com no máximo 40 caracteres. |
 | `app/features/painel/lib/sessao.test.ts` | 6 | A entrada no painel vale 7 dias: exatamente 7 dias ainda vale, 7 dias e 1 ms não; registro ausente, ilegível ou no futuro conta como vencida. |
 | `tests/sessao-painel.test.ts` | 3 | O que fica no aparelho: a sessão do painel só vai para o armazenamento do aparelho depois de concluída a entrada (senha e código); uma sobra da memória não passa por cima da sessão válida; "esquecer" apaga a sessão e o início dos 7 dias. Importa pela LGPD: dado de sessão só fica no navegador enquanto precisa. |
 | `tests/redefinir-senha.test.ts` | 21 | A função que redefine a senha de uma cliente (`supabase/functions/redefinir-senha/handler.ts`), com dependências falsas. Só administradora com o segundo fator vale; as outras recebem 401 e nada é chamado; corpo inválido dá 400; ficha sem conta dá 404; no sucesso devolve a senha provisória sem cache e registra só o id da ficha; falha dá 500 sem vazar senha nem erro. A senha gerada tem 16 letras e números, sem repetir, e o sorteio descarta os bytes que o enviesariam. |
 | `tests/e2e/totp.test.ts` | 4 | O gerador de código do segundo fator usado pelos testes do navegador bate com os exemplos oficiais da RFC 6238. |
+
+### Contato e portfólio
+
+| Arquivo | Testes | O que garante |
+|---|---|---|
+| `app/features/contato/lib/contato.test.ts` | 15 | O WhatsApp aparece como "(12) 99657-9458" e os links saem certos (`wa.me` com 55, Instagram com o usuário). A validação recusa WhatsApp sem DDD, Instagram com espaço ou vazio, e-mail sem `@` e endereço vazio ou longo demais, e aceita `@` no Instagram, `+55` no WhatsApp e e-mail vazio. Ao gravar, só dígitos sem 55, Instagram sem `@` e campos vazios viram nulos. Os valores padrão (`CONTATO_PADRAO`) passam na validação e fazem a ida e volta sem mudar. |
+| `app/features/portfolio/lib/portfolio.test.ts` | 2 | O endereço público da foto no bucket `portfolio`, com ou sem barra no fim da URL do Supabase, e a posição da foto nova (vai para o fim da fila). |
 
 ### Código do site e publicação
 
@@ -81,7 +90,7 @@ Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 | `app/lib/utils.test.ts` | 2 | A função `cn`, que junta classes do Tailwind, mantém os tamanhos de texto dos tokens ao lado de uma cor e deixa vencer o último entre dois tamanhos. |
 | `tests/classes.test.ts` | 3 | Duas classes do Tailwind coladas (`min-w-0has-[>svg]`) viram uma classe que não existe e o estilo some sem erro. O teste confere que o verificador reconhece isso e que nenhum arquivo de `app/` tem classe colada. |
 | `tests/movimento.test.ts` | 4 | Lê o código de `app/` e barra o que as regras de animação proíbem: `transition: all`, `ease-in`, `scale(0)` e animação em loop sem `motion-reduce:animate-none`. Também confere que o `main.css` trata `prefers-reduced-motion`. |
-| `tests/csp.test.ts` | 6 | O `aplicarCsp` (`scripts/aplicar-csp.mjs`) coloca só a origem do Supabase no `connect-src` do `_headers`. Recusa `http` fora do ambiente local, esquemas perigosos e host com caractere que injetaria diretiva (`;`, `$&`, `*`, `,`). Importa porque a CSP é uma das defesas contra script injetado. |
+| `tests/csp.test.ts` | 6 | O `aplicarCsp` (`scripts/aplicar-csp.mjs`) troca o marcador do `_headers` pela origem do Supabase, e só por ela. O arquivo usa o marcador no `connect-src` e no `img-src` (as fotos do portfólio); o teste confere o `connect-src`. Recusa `http` fora do ambiente local, esquemas perigosos e host com caractere que injetaria diretiva (`;`, `$&`, `*`, `,`). Importa porque a CSP é uma das defesas contra script injetado. |
 | `tests/e2e/servidor.test.ts` | 5 | O servidor estático dos testes do navegador (`tests/e2e/servidor.mjs`) serve o site com os mesmos cabeçalhos do `_headers`, resolve `/sobre`, responde 404 com o `404.html` e não entrega arquivo fora da pasta (`/../`, `%2e%2e`, `..%5c`). |
 
 ### Verificações que não são testes de código
@@ -93,6 +102,8 @@ Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 
 Abrem o site gerado (`npm run generate`) em `http://127.0.0.1:3100`, servido com os cabeçalhos de produção, e falam com o Supabase local. Cada teste roda em dois aparelhos, `celular` (Pixel 7) e `desktop`: 230 execuções. Duas ficam puladas de propósito (o botão "Menu" só existe no celular e o resumo lateral só no desktop), e o teste do calendário também se pula no último dia do mês. Localmente usa o Edge instalado; no CI, o Chromium. Não há teste em Safari nem em Firefox.
 
+Os números deste título (115 testes, 230 execuções) e da tabela abaixo são de 06/12/2026. Os dois arquivos `feedback.spec.ts` (2 testes) e `conteudo.spec.ts` (3) entraram depois e não estão no total, e outros arquivos mudaram. Recontar com `npx playwright test --list`.
+
 | Arquivo | Testes |
 |---|---|
 | `site.spec.ts` | 28 |
@@ -101,6 +112,8 @@ Abrem o site gerado (`npm run generate`) em `http://127.0.0.1:3100`, servido com
 | `leitura.spec.ts` | 10 |
 | `area.spec.ts` | 24 |
 | `painel.spec.ts` | 36 |
+| `feedback.spec.ts` | 2 |
+| `conteudo.spec.ts` | 3 |
 
 Ajudantes (não são testes): `ajudantes.ts` (montar cenário pela API e pelo banco, entrar no painel), `totp.ts` (gera o código do segundo fator) e `servidor.mjs` (o servidor estático).
 
@@ -119,7 +132,7 @@ Outros 19 testes:
 - Com zoom de 200% e nome começando com emoji, o fluxo chega ao fim sem rolagem horizontal.
 - Movimento (6): trocar de etapa anima só `opacity` e `transform`, em 250 ms, e nada anima ao abrir a página; o botão encolhe ao ser pressionado, sem `transition: all`; com movimento reduzido, a entrada vira só um fade de 150 ms e o botão não encolhe; a folha do menu do celular anima e, com movimento reduzido, só faz fade; o cartão de resumo (desktop) entra uma vez só.
 - Rádio e caixa marcados mudam de cor (já houve um caso em que o marcado ficava branco).
-- Textos: o rodapé não chama o site de demonstração; `/privacidade` informa a retenção (24 meses, e 30 dias de cópias de segurança) e `/termos` não fala de cupom.
+- Textos: o rodapé não chama o site de demonstração; `/privacidade` informa a retenção (24 meses, e 30 dias de cópias de segurança) e `/termos` não promete o que o site não faz (aprovação de pedidos, ações pelo site).
 
 ### agendar.spec.ts (6): a reserva de verdade
 
@@ -152,7 +165,7 @@ Cria agendamentos reais no banco local e confere o resultado pela API, com o tok
 "Meus agendamentos" (11):
 
 - Sem sessão pede e-mail e senha; ao entrar, mostra o agendamento em "Próximos".
-- Um futuro cancelado vai para o histórico, com o status legível; conta sem agendamento vê o aviso de lista vazia.
+- Um futuro cancelado vai para "Cancelados", com o status legível; conta sem agendamento vê o aviso de lista vazia.
 - Uma conta não vê o agendamento de outra, nem no mesmo computador depois de "Sair".
 - Indo de `/agendar` pelo menu, a sessão continua; recarregar pede a senha de novo.
 - "Sair" não depende da rede; uma resposta atrasada de quem já saiu não desloga a conta seguinte.
@@ -164,7 +177,6 @@ Cria agendamentos reais no banco local e confere o resultado pela API, com o tok
 - Editar nome e celular grava e permanece depois de recarregar e entrar de novo; nome inválido mostra a mensagem no campo e não envia.
 - Desligar e ligar as promoções diz o estado em texto e grava uma linha nova a cada mudança (o histórico de consentimento fica); a página mostra o estado da última linha.
 - Alterar a senha: a nova entra e a antiga falha.
-- "Baixar meus dados" entrega um `.json` com os dados da conta e nenhum agendamento de outra cliente.
 - Sessão que expira ao salvar volta ao formulário; resposta atrasada de uma conta não desloga nem preenche a seguinte; a página passa no axe.
 
 "Excluir conta" (4), contra a função real do `edge-runtime`:
@@ -185,11 +197,26 @@ Roda contra o banco e as funções locais. A conta de administradora é criada p
 - Horários (3): uma faixa nova vira horário no site, sobreposição é recusada e semana passada é só leitura; copiar a semana anterior cria as faixas e avisa do que o site ainda não mostra; mexer em faixa com reserva pede confirmação citando a cliente e não mexe na reserva.
 - Clientes (9): a busca acha por nome sem acento e por celular com máscara; editar uma ficha manual grava; apagar a ficha manual confirma antes, cancela a reserva e some da lista; redefinir a senha confirma antes, mostra a senha provisória uma vez só, não a guarda no navegador, derruba a senha e a sessão antigas e é recusada para quem não é administradora com segundo fator; falha ao redefinir mostra o aviso e nenhuma senha; a senha de administradora não se redefine, nem a própria nem a de outra; ficha com conta é só leitura; ficha que já não existe volta para a lista com aviso; a lista avisa quando bate no limite de 1000 linhas.
 
+### feedback.spec.ts (2): avaliação do atendimento
+
+Cria o atendimento já concluído direto no banco, sem esperar a rotina automática.
+
+- A cliente vê "Como foi seu atendimento?", a seção passa no axe, e enviar sem nota mostra "Escolha uma nota de 1 a 5.". Com nota 5, comentário e a caixa de autorização marcada, aparece "Obrigada pela avaliação!" e a seção some. No banco fica uma linha `pendente`, com o primeiro nome. Depois de entrar de novo, a seção não volta.
+- Uma avaliação pendente não aparece no início do site. A Rachel a vê em "Avaliações" como "Aguardando revisão", com o aviso de que a cliente autorizou, e clica em "Publicar no site": a seção "O que dizem as clientes" mostra o texto, o primeiro nome e "Nota 4 de 5". "Tirar do site" tira o depoimento da página.
+
+### conteudo.spec.ts (3): contato, portfólio e regras de acesso
+
+Roda contra o Supabase local com o `storage-api` ligado.
+
+- Contato: a Rachel abre "Site", vê o WhatsApp atual, digita um número curto e o formulário recusa com o foco no campo. Com valores válidos, "Contato salvo." aparece e `/contato` mostra o WhatsApp com o link `wa.me`, o Instagram, o e-mail e o endereço novos. O teste devolve os valores originais no fim, direto no banco.
+- Portfólio: a Rachel envia uma imagem, arrasta e dá zoom no recorte (a tela passa no axe), usa o recorte e salva sem título (o foco vai ao campo), depois com título. O arquivo existe no armazenamento público, e `/portfolio` mostra a foto com 960 px de largura, com a descrição e sem o aviso "Fotos em tratamento". Ocultar a foto a tira do site e mostra "Oculta" no painel. Excluir apaga o item do banco e o arquivo deixa de responder 200.
+- Acesso: sem ser administradora, enviar um arquivo ao bucket `portfolio` e criar um item pela API recusam com erro (400 ou mais).
+
 ## Cadastro e login: `npm run db:cadastro`
 
 `supabase/tests/auth/cadastro-senha.mjs`: 5 casos contra a API do Supabase local, sem navegador. (1) O cadastro devolve sessão com o e-mail já confirmado e guarda nome e celular só na ficha, com os dois aceites. (2) Essa conta consegue criar um agendamento. (3) E-mail repetido dá 422 `user_already_exists`. (4) Senha de 7 caracteres dá 422 `weak_password`. (5) Senha errada no login dá 400 `invalid_credentials`. Apaga no fim o que criou. Só roda contra o Supabase local (recusa qualquer outra URL).
 
-## Banco (pgTAP): 629 verificações em 10 arquivos
+## Banco (pgTAP): 683 verificações em 13 arquivos
 
 Ficam em `supabase/tests/` e rodam com `npm run db:test`, que recria o banco sem o seed, aplica as migrações e roda todos os arquivos duas vezes: com o fuso do banco em UTC e em `Pacific/Kiritimati` (o mais distante). Isso pega erros de data que só aparecem em certo fuso. Nenhuma data é fixa: tudo parte de "hoje" em São Paulo. Para um arquivo só: `npm run db:test -- ../supabase/tests/<arquivo>.sql`.
 
@@ -197,7 +224,7 @@ Ficam em `supabase/tests/` e rodam com `npm run db:test`, que recria o banco sem
 |---|---|---|
 | `000_ambiente.sql` | 2 | O pgTAP roda no Supabase local e o schema dos helpers existe. |
 | `010_estrutura.sql` | 9 | O schema `private` existe e `anon` não pode criar nada nele; a extensão `btree_gist` está instalada; os tipos (os 7 status de agendamento, origens, tipo de consentimento) existem; `private.hoje()` devolve a data de São Paulo em qualquer fuso. |
-| `020_cadastro_e_agenda.sql` | 50 | As tabelas do núcleo têm as colunas previstas, RLS ligada e nenhuma política aberta para todos. Dois agendamentos confirmados não podem se sobrepor, mas encostar na folga de 15 minutos é permitido; faixas de atendimento também não se sobrepõem (a pausa de almoço, com duas faixas, passa). Celular fora do padrão é barrado. O cadastro cria a ficha, normaliza nome e celular, registra os aceites e ignora metadados hostis (`admin`, `role`) sem nunca criar administradora. Apagar a conta anonimiza a ficha e cancela os futuros, sem tocar nos passados. O histórico registra cada mudança de status. |
+| `020_cadastro_e_agenda.sql` | 50 | As tabelas do núcleo têm as colunas previstas, as 12 tabelas de `public` têm RLS ligada e nenhuma política vale para todos. Dois agendamentos confirmados não podem se sobrepor, mas encostar na folga de 15 minutos é permitido; faixas de atendimento também não se sobrepõem (a pausa de almoço, com duas faixas, passa). Celular fora do padrão é barrado. O cadastro cria a ficha, normaliza nome e celular, registra os aceites e ignora metadados hostis (`admin`, `role`) sem nunca criar administradora. Apagar a conta anonimiza a ficha e cancela os futuros, sem tocar nos passados. O histórico registra cada mudança de status. |
 | `030_horarios.sql` | 40 | `horarios_disponiveis` oferece só horário em que o serviço cabe inteiro numa faixa; respeita reservas e o intervalo de 15 minutos; aplica a antecedência mínima (também de um dia para o outro) e o horizonte de dias; bloqueios tiram só o que tocam; cancelado, faltou, recusado e reagendado não ocupam a agenda; serviço inativo não devolve nada; a lista é idêntica nos dois fusos; `anon` e `authenticated` enxergam só o resultado e não as tabelas por trás. |
 | `040_agendar.sql` | 36 | `criar_agendamento` valida na ordem certa e devolve o erro certo: sem sessão (inclusive conta banida), ficha incompleta, e-mail não confirmado, aceite pendente ou de versão antiga, serviço indisponível, limite de agendamentos futuros e horário indisponível (fora da grade, do expediente, no passado, além do horizonte, já reservado ou sobreposto). No sucesso nasce `confirmado` com preço, duração e prazo copiados do serviço; mudar o preço depois não altera o agendamento feito. Só `authenticated` pode chamá-la. |
 | `050_cliente_lgpd.sql` | 90 | Os direitos da cliente: aceitar os termos vigentes (idempotente, grava só o que ainda não foi aceito), ligar e desligar promoções com histórico, corrigir nome e celular, exportar todos os dados (só os dela) e anonimizar a conta (só o servidor pode; zera nome, e-mail, celular e `user_id`, cancela os futuros, mantém passados e consentimentos e bane a conta no Auth, de modo que um login ainda válido não agenda mais). Todas exigem sessão. Confere também as permissões de cada função por papel. |
@@ -205,8 +232,11 @@ Ficam em `supabase/tests/` e rodam com `npm run db:test`, que recria o banco sem
 | `070_admin.sql` | 192 | As funções da administradora: criar agendamento (ficha nova ou existente, preço combinado, passa por cima de faixa e bloqueio, mas nunca sobrepõe), alterar status (só as transições válidas; voltar a `confirmado` só se o horário continua livre; cada mudança deixa linha no histórico), editar, vincular e apagar ficha manual, substituir faixas (tudo ou nada). Quem não é administradora com `aal2`, ou foi removida, recebe `ACESSO_NEGADO`. Uma ficha anonimizada nunca é reativada. |
 | `080_redefinir_senha.sql` | 8 | `conta_da_ficha_para_redefinir`: só o servidor executa; devolve a conta de uma cliente e nada para administradora, ficha sem conta, inexistente ou anonimizada. |
 | `090_historico_sem_motivo.sql` | 8 | Ao anonimizar uma ficha (pela função, por conta apagada ou por ficha manual apagada a pedido), os motivos escritos à mão, que podem citar nome ou celular, somem do histórico e só ficam os motivos fixos do sistema. As linhas do histórico continuam, outras fichas não são tocadas e um motivo digitado depois, numa reserva antiga de ficha já anonimizada, não é guardado. |
+| `100_concluir_sozinho.sql` | 11 | A rotina que conclui atendimentos sozinha: com seis reservas de teste, conclui só os dois confirmados que já terminaram (o em andamento, o futuro, o cancelado e o que faltou ficam como estão), e rodar de novo não muda nada. O histórico registra `confirmado` para `concluido`, sem autor e com o motivo "atendimento concluído automaticamente". A administradora ainda troca `concluido` por `faltou`. Nenhum papel da API executa a função, e o `pg_cron` tem a rotina agendada a cada 10 minutos, chamando-a. |
+| `110_feedbacks.sql` | 23 | Avaliações: `enviar_feedback` apara o comentário, grava só o primeiro nome com autorização e começa `pendente`; recusa o segundo envio, atendimento não concluído ou de outra cliente, nota fora de 1 a 5 e comentário acima de 500 caracteres; sem autorização não guarda nome. `meus_agendamentos` diz o que já foi avaliado. A cliente vê só as próprias avaliações e `anon` não lê a tabela nem envia. Só a administradora modera, não aprova sem autorização, e só o aprovado aparece em `feedbacks_publicados()`. Ao excluir a conta, comentário e nome somem, a avaliação fica oculta e a nota continua. |
+| `120_portfolio_contato.sql` | 20 | Contato: a migração cria a linha única, o `id` só pode ser `true`, `anon` lê e não altera, cliente comum não altera, a administradora altera, e WhatsApp, Instagram e e-mail inválidos são recusados pelas constraints. Ninguém apaga a linha. Portfólio: caminho de imagem fora do padrão `<uuid>.webp` ou `.jpg` e imagem repetida são recusados; a administradora vê ativos e ocultos, `anon` só os ativos, e `anon` e cliente comum não criam nem apagam item. Storage: o bucket `portfolio` é público, tem 1 MB e só aceita WebP e JPEG; cliente comum não envia arquivo, a administradora envia. |
 
-Somando: 2 + 9 + 50 + 40 + 36 + 90 + 194 + 192 + 8 + 8 = 629.
+Somando: 2 + 9 + 50 + 40 + 36 + 90 + 194 + 192 + 8 + 8 + 11 + 23 + 20 = 683.
 
 ### Concorrência: `npm run db:concorrencia`
 
@@ -239,10 +269,11 @@ Como restaurar uma cópia de verdade: [docs/ops/backup.md](../../docs/ops/backup
 |---|---|
 | Aceite dos termos e da privacidade, com a versão aceita | `020`, `040` e `050` (pgTAP) |
 | Promoções só com consentimento, com histórico de cada mudança | `050`; "Meus dados" em `area.spec.ts` |
-| Acesso aos dados ("Baixar meus dados"), só os da própria cliente | `050`, `060`; `area.spec.ts` |
+| Acesso aos dados (função `exportar_meus_dados`, só os da própria cliente; o site não tem mais o botão, a cópia sai por pedido à Rachel) | `050`, `060` |
 | Correção dos dados | `050`; `area.spec.ts` |
 | Exclusão da conta e anonimização da ficha | `020`, `050`, `090`; `excluir-conta.test.ts`; "Excluir conta" em `area.spec.ts`; apagar ficha manual em `painel.spec.ts` |
 | Motivos escritos à mão não sobrevivem à anonimização | `090` |
+| Avaliação só com autorização, só com o primeiro nome, e sem comentário nem nome depois da exclusão da conta | `110`; `feedback.spec.ts` |
 | Uma cliente nunca vê dados de outra | `060`; `area.spec.ts` |
 | Nada de dado pessoal no navegador | `site.spec.ts`, `conta.spec.ts`, `painel.spec.ts` (o que fica no aparelho depois de entrar, sair ou expirar) |
 | Retenção informada na política | `site.spec.ts` (24 meses e 30 dias de cópias de segurança) |
@@ -258,4 +289,5 @@ Só o que confirmei lendo a configuração e os testes:
 - Limite de tentativas do Auth: só a tradução da mensagem (429) tem teste. Nenhum teste dispara o limite de verdade.
 - Desempenho e carga: não há teste de velocidade nem de volume. A concorrência é provada só com duas sessões e o limite de 1000 linhas da lista de clientes só com resposta simulada.
 - Os testes do navegador não têm trava própria contra uma URL que não seja local: eles usam a que estiver em `frontend/.env`. O acesso direto ao banco (`consultar`) tem o endereço local fixo no código, o que faria um `.env` apontando para outro lugar falhar, mas só depois de já ter chamado a API.
+- Conclusão automática: o `100` prova a função e que a rotina está agendada no `pg_cron`, mas nenhum teste espera o `pg_cron` disparar sozinho. O Storage e o `pg_cron` do projeto hospedado também não têm teste.
 - Janela de agenda: os testes do navegador gastam os horários de exemplo. Quando acabam, é preciso rodar `npm run db:reset` à mão.

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import logo from '#marca/logo-principal-ouro.svg';
-import {linkWhatsApp, marca} from '@/data/marca';
+import {marca} from '@/data/marca';
+
+const {contato} = useContato();
 
 const links = [
   {href: '/servicos', label: 'Serviços'},
@@ -27,13 +29,10 @@ const legais = [
           <NuxtLink v-for="l in links" :key="l.href" :to="l.href" class="link">{{ l.label }}</NuxtLink>
         </nav>
         <div class="flex flex-col items-start gap-2">
-          <a :href="linkWhatsApp" class="link">Fale com a {{ marca.profissional }} no WhatsApp</a>
+          <a :href="contato.linkWhatsApp" class="link">Fale com a {{ marca.profissional }} no WhatsApp</a>
           <NuxtLink v-for="l in legais" :key="l.href" :to="l.href" class="link">{{ l.label }}</NuxtLink>
         </div>
       </div>
-      <p class="text-supporting">
-        As fotos do portfólio e o e-mail de contato ainda serão trocados pelos definitivos.
-      </p>
     </div>
   </footer>
 </template>

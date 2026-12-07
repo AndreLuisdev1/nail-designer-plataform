@@ -179,6 +179,7 @@ watch(usuario, (u) => {
   }
 });
 
+const {contato} = useContato();
 const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
 </script>
 
@@ -188,7 +189,7 @@ const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
     <Alert variant="success" role="status">
       <AlertTitle>{{ servico.nome }}: {{ formatarDataLonga(data) }}, às {{ hora }}</AlertTitle>
       <AlertDescription>
-        Endereço: {{ marca.endereco.linha1 }}, {{ marca.endereco.linha2 }}.
+        Endereço: {{ contato.linha1 }}, {{ contato.linha2 }}.
       </AlertDescription>
     </Alert>
     <p>Guarde este horário: não enviamos e-mail de confirmação.</p>

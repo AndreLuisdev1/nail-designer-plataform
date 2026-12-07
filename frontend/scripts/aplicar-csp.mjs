@@ -1,4 +1,4 @@
-// Põe a origem do Supabase no connect-src do _headers gerado. Uso: node scripts/aplicar-csp.mjs
+// Põe a origem do Supabase no connect-src e no img-src (fotos do portfólio) do _headers gerado. Uso: node scripts/aplicar-csp.mjs
 // (depois do nuxt generate). Sem NUXT_PUBLIC_SUPABASE_URL o connect-src fica só 'self'.
 import {readFileSync, writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';

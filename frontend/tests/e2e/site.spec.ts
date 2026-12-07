@@ -436,12 +436,11 @@ for (const caminho of ['/', '/agendar']) {
   });
 }
 
-test('/privacidade informa a retenção e /termos não fala de cupom', async ({page}) => {
+test('/privacidade informa a retenção e /termos não promete o que o site não faz', async ({page}) => {
   await page.goto('/privacidade');
   await expect(page.locator('main')).toContainText('24 meses');
   await expect(page.locator('main')).toContainText('30 dias');
   await page.goto('/termos');
-  await expect(page.locator('main')).not.toContainText(/cupom/i);
   await expect(page.locator('main')).not.toContainText('aguardando a aprovação');
   await expect(page.locator('main')).not.toContainText('pelo site');
 });

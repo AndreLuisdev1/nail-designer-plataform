@@ -11,4 +11,13 @@ export function centavosDeReais(texto: string): number | null {
   return centavos > LIMITE ? null : centavos; // o banco recusa acima de R$ 100.000
 }
 
-export const reaisDeCentavos = (c: number): string => `${Math.floor(c / 100)},${String(c % 100).padStart(2, '0')}`;
+/** Máscara de moeda: os dígitos entram pela direita, como nos apps de banco ("18050" vira "R$ 180,50"). Vazio e zero ficam vazios. */
+export function mascaraReais(texto: string): string {
+  let digitos = texto.replace(/\D/g, '').replace(/^0+/, '');
+  while (Number(digitos) > LIMITE) digitos = digitos.slice(0, -1);
+  if (!digitos) return '';
+  const c = Number(digitos);
+  return `R$ ${Math.floor(c / 100).toLocaleString('pt-BR')},${String(c % 100).padStart(2, '0')}`;
+}
+
+export const reaisDeCentavos = (c: number): string => mascaraReais(String(c));

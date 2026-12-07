@@ -30,20 +30,23 @@ Painel da Rachel (acesso por senha e código TOTP):
 
 Site público:
 
-- Início, serviços, portfólio, sobre, contato, privacidade e termos. Serviços, preços e horários vêm do banco.
+- Início, serviços, portfólio, sobre, contato, privacidade e termos. Serviços, preços, horários, fotos do portfólio, dados de contato e depoimentos vêm do banco.
 - Agendamento em 4 passos (serviço, dia e horário, dados, revisão). Só aparecem horários em que o serviço cabe inteiro, com 15 minutos de folga entre atendimentos e 2 horas de antecedência.
 - Cadastro e login por e-mail e senha, dentro do próprio agendamento.
-- "Meus agendamentos": próximos e histórico, edição de nome e celular, promoções ligadas ou desligadas, troca de senha, download dos dados e exclusão da conta (direitos da LGPD).
+- "Meus agendamentos": próximos e cancelados (o atendimento que já passou some da lista), avaliação do atendimento concluído nos últimos 30 dias, edição de nome e celular, promoções ligadas ou desligadas, troca de senha e exclusão da conta (direitos da LGPD). Cópia dos dados: a cliente pede à Rachel.
 
 Painel da Rachel (`/painel`):
 
-- Agenda por dia e por semana, com mudança da situação de cada reserva (concluído, faltou, cancelado).
-- Marcar horário para uma cliente nova ou já cadastrada, com preço editável.
+- Sete abas com ícone, fixas na parte de baixo da tela no celular.
+- Agenda por dia e por semana, em cartões com a situação em selo. A reserva confirmada vira "concluído" sozinha, de 10 em 10 minutos, depois do horário de fim; a Rachel ainda troca para "faltou" ou "cancelado".
+- Marcar horário para uma cliente nova ou já cadastrada, com seletor de hora (minutos de 5 em 5) e preço editável: digita-se só números, e "18050" vira "R$ 180,50".
 - Serviços: criar, editar, desativar e escolher se a duração aparece.
 - Horários em faixas por data, com cópia da semana anterior e aviso quando há reserva dentro da faixa.
 - Clientes: busca, edição e anonimização de ficha manual, e redefinição de senha com senha provisória.
+- Avaliações: a Rachel publica no site ou esconde o que a cliente escreveu.
+- Site: fotos do portfólio (adicionar com recorte, editar, ocultar, mudar a ordem, excluir) e dados de contato (WhatsApp, Instagram, e-mail, endereço).
 
-Ainda não existe: cancelar e reagendar pelo site, cupons, depoimentos, portfólio dinâmico, dashboard e notificações por e-mail. A lista completa de pendências está na seção 9 do [DESIGN.md](DESIGN.md).
+Ainda não existe: cancelar e reagendar pelo site, fotos nas avaliações e dashboard. O site não envia e-mail (nem confirmação, nem lembrete), e isso não está nos planos. A lista completa de pendências está na seção 9 do [DESIGN.md](DESIGN.md).
 
 ## Stack
 
@@ -52,7 +55,7 @@ Ainda não existe: cancelar e reagendar pelo site, cupons, depoimentos, portfól
 | Site | Nuxt 4, Vue 3 e TypeScript, gerado como site estático (`nuxt generate`) |
 | Componentes | shadcn-vue (Reka UI), copiados para `frontend/app/components/ui/` |
 | Estilo | Tailwind CSS v4 ligado aos tokens de design |
-| Banco e login | Supabase: Postgres com RLS (regras de acesso por linha), Auth e Edge Functions, em São Paulo |
+| Banco e login | Supabase: Postgres com RLS (regras de acesso por linha), Auth, Storage (fotos do portfólio), `pg_cron` (rotina que conclui atendimentos) e Edge Functions, em São Paulo |
 | Hospedagem | Cloudflare Workers, só com arquivos estáticos |
 | Automação | GitHub Actions: verificação, deploy e backup diário |
 | Testes | Vitest, Playwright com axe, pgTAP e scripts de Node contra o banco |
@@ -61,15 +64,15 @@ O DESIGN.md, seção 6, explica o porquê de cada escolha.
 
 ## Decisões de engenharia
 
-**Segurança no banco.** As 9 tabelas têm RLS ligada. Quem escreve na agenda é sempre uma função do banco, nunca o site direto. O painel só aceita quem está em `private.admins`, entrou com o segundo fator (`aal2`) e digitou o código TOTP nos últimos 7 dias. O teste `supabase/tests/060_rls.sql` compara os privilégios de cada papel com o conjunto exato esperado: uma tabela ou permissão nova que ninguém revisou derruba o teste.
+**Segurança no banco.** As 12 tabelas têm RLS ligada. Quem escreve na agenda é sempre uma função do banco, nunca o site direto. O painel só aceita quem está em `private.admins`, entrou com o segundo fator (`aal2`) e digitou o código TOTP nos últimos 7 dias. O teste `supabase/tests/060_rls.sql` compara os privilégios de cada papel com o conjunto exato esperado: uma tabela ou permissão nova que ninguém revisou derruba o teste.
 
-**LGPD.** O site coleta só nome, e-mail e celular, e o celular nunca aparece em público. A sessão da cliente fica só na memória do navegador, e os testes conferem que nome, e-mail e celular não vão para o armazenamento nem para a URL. A sessão da Rachel no painel é a exceção, por decisão do dono: fica lembrada no aparelho dela por até 7 dias e some no "Sair". A exclusão de conta roda numa Edge Function que confere o token e apaga só a conta dele: a ficha é anonimizada e os horários futuros são cancelados. Os motivos de cancelamento escritos à mão somem do histórico na anonimização. O site não carrega fonte nem script de terceiros: as fontes são auto-hospedadas e a única exceção é o próprio projeto Supabase.
+**LGPD.** O site coleta só nome, e-mail e celular, e o celular nunca aparece em público. A sessão da cliente fica só na memória do navegador, e os testes conferem que nome, e-mail e celular não vão para o armazenamento nem para a URL. A sessão da Rachel no painel é a exceção, por decisão do dono: fica lembrada no aparelho dela por até 7 dias e some no "Sair". A exclusão de conta roda numa Edge Function que confere o token e apaga só a conta dele: a ficha é anonimizada e os horários futuros são cancelados. Os motivos de cancelamento escritos à mão somem do histórico na anonimização, e o comentário e o nome de uma avaliação também. Uma avaliação só vai ao site com a autorização da cliente e a aprovação da Rachel, e só com o primeiro nome. O site não carrega fonte nem script de terceiros: as fontes são auto-hospedadas e a única exceção é o próprio projeto Supabase.
 
 **Fuso de São Paulo.** Datas e horários seguem `America/Sao_Paulo`. Os testes do banco rodam duas vezes, com o fuso do servidor em UTC e em `Pacific/Kiritimati` (o mais distante), para pegar erros de data que só aparecem em certo fuso.
 
 **Sem reserva dupla.** Duas barreiras no banco: as funções de agenda se enfileiram com um lock (`pg_advisory_xact_lock`), e uma restrição `EXCLUDE` barra qualquer escrita que sobreponha outra, inclusive a folga de 15 minutos. `npm run db:concorrencia` abre duas sessões reais disputando o mesmo horário e prova cada barreira sozinha.
 
-**Backup criptografado.** Todo dia o GitHub Actions gera um dump do banco, criptografa com `age` e guarda o arquivo por 30 dias. O dump não leva sessões, tokens nem o log de acesso do Auth. A restauração está provada num Supabase local (`npm run db:restaurar-teste`), e o roteiro está em [docs/ops/backup.md](docs/ops/backup.md).
+**Backup criptografado.** Todo dia o GitHub Actions gera um dump do banco, criptografa com `age` e guarda o arquivo por 30 dias. O dump não leva sessões, tokens nem o log de acesso do Auth, e também não leva as fotos do portfólio, que ficam no Storage (as originais devem ficar com a Rachel, porque o painel só envia a foto já recortada). A restauração está provada num Supabase local (`npm run db:restaurar-teste`), e o roteiro está em [docs/ops/backup.md](docs/ops/backup.md).
 
 **Custo de R$ 0.** Só planos gratuitos: Cloudflare Workers, Supabase Free e GitHub Actions. O mesmo workflow do backup mantém o projeto Supabase ativo, porque o plano gratuito pausa projetos parados.
 
@@ -79,14 +82,14 @@ O DESIGN.md, seção 6, explica o porquê de cada escolha.
 
 | Camada | Tamanho |
 |---|---|
-| Unidade (Vitest) | 249 testes em 23 arquivos |
+| Unidade (Vitest) | 287 testes em 26 arquivos |
 | Navegador (Playwright, celular e desktop, com axe) | 115 testes, 230 execuções |
-| Banco (pgTAP, nos dois fusos) | 629 verificações em 10 arquivos |
+| Banco (pgTAP, nos dois fusos) | 683 verificações em 13 arquivos |
 | Concorrência entre sessões reais | 5 casos |
 | Cadastro e login sem navegador | 5 casos |
 | Backup e restauração (só local) | 1 script |
 
-As contagens foram conferidas em 06/12/2026 e o que cada teste garante está em [frontend/tests/README.md](frontend/tests/README.md). Tudo isso, menos o teste de restauração, roda no CI (`.github/workflows/ci.yml`) em todo pull request. A `main` só recebe mudança por pull request com os checks `verificar` e `banco` verdes.
+As contagens de unidade e de banco foram conferidas em 07/12/2026. A de navegador é de 06/12/2026 e ainda não inclui os arquivos `feedback.spec.ts` e `conteudo.spec.ts`. O que cada teste garante está em [frontend/tests/README.md](frontend/tests/README.md). Tudo isso, menos o teste de restauração, roda no CI (`.github/workflows/ci.yml`) em todo pull request. A `main` só recebe mudança por pull request com os checks `verificar` e `banco` verdes.
 
 ## Como o projeto foi feito com o Claude Code
 
@@ -135,7 +138,7 @@ Sem o `db:env`, as telas de serviço mostram "Tentar de novo". O `db:start` sobe
 ```
 frontend/          o site (Nuxt 4), com package.json próprio
   app/pages/       uma página por endereço, inclusive /painel
-  app/features/    agendamento, conta da cliente e painel
+  app/features/    agendamento, conta da cliente, painel, avaliações, contato e portfólio
   app/components/  layout e ui (shadcn-vue)
   tests/e2e/       testes no navegador
 design-system/     tokens.json (fonte única), tokens.css (gerado), logos e guia visual
@@ -160,15 +163,15 @@ Para ler o código por onde ele é mais interessante: `supabase/migrations/20261
 
 ## Status
 
-A versão 1.0 técnica está no ar, ligada ao projeto Supabase real. A decisão de divulgar o endereço é do dono, e o roteiro ([docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md), passo 15) lista o que fecha antes disso. Os itens abertos hoje:
+A versão 1.0 técnica está no ar, ligada ao projeto Supabase real. A versão 1.1 (painel redesenhado, conclusão automática, avaliações, contato e portfólio editáveis) está na branch `feat/versao-1-1`; as três migrações dela ainda precisam de `db push --remote` no projeto real, e o `pg_cron` precisa estar habilitado lá (passo 15 do roteiro). A decisão de divulgar o endereço é do dono, e o roteiro ([docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md), passo 15) lista o que fecha antes disso. Os itens abertos hoje:
 
 - Os textos de privacidade e de termos são rascunhos e precisam de revisão profissional, inclusive sobre a transferência internacional de dados (Supabase, GitHub e Cloudflare são empresas do exterior).
 - Faltam o acordo com quem cuida do sistema, o registro das operações de tratamento, a regra de retenção de 24 meses (a rotina não existe) e o prazo dos registros de acesso do login.
-- O e-mail de contato, as fotos do portfólio e o texto da página "Sobre" ainda são de exemplo, rotulados no site. A logo é uma reconstrução, à espera do arquivo oficial.
+- As fotos do portfólio (até a Rachel enviar as reais em `/painel/site`), o retrato dela e o texto da página "Sobre" ainda são de exemplo, rotulados no site.
 - Os testes de navegador rodam só em Chromium (Pixel 7 emulado e desktop). Não há Safari nem Firefox.
 - A restauração do backup está provada só no banco local, não no projeto hospedado.
 
-Dois pontos não foram conferidos na fonte: se o projeto Supabase tem as 19 migrações e as duas Edge Functions publicadas (o DESIGN.md registra como informado pelo dono) e se o workflow de backup já rodou no GitHub (a confirmar na aba Actions).
+Dois pontos não foram conferidos na fonte: se o projeto Supabase tem as 19 primeiras migrações (de 22) e as duas Edge Functions publicadas (o DESIGN.md registra como informado pelo dono) e se o workflow de backup já rodou no GitHub (a confirmar na aba Actions).
 
 ## Licença
 

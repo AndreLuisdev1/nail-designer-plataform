@@ -469,19 +469,19 @@ select is(
   (select array_agg(p.proname || '=' || p.prosecdef::text || '|' || coalesce(p.proconfig::text, '-') order by p.proname)
    from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'admin\_%'),
   array['admin_alterar_status=false|{"search_path=\"\""}', 'admin_anonimizar_ficha_manual=false|{"search_path=\"\""}', 'admin_atualizar_cliente_manual=false|{"search_path=\"\""}',
-        'admin_criar_agendamento=false|{"search_path=\"\""}', 'admin_substituir_faixas=false|{"search_path=\"\""}', 'admin_vincular_cliente=false|{"search_path=\"\""}'],
+        'admin_criar_agendamento=false|{"search_path=\"\""}', 'admin_moderar_feedback=false|{"search_path=\"\""}', 'admin_substituir_faixas=false|{"search_path=\"\""}', 'admin_vincular_cliente=false|{"search_path=\"\""}'],
   'os envelopes são SECURITY INVOKER com search_path vazio');
 select is(
   (select array_agg(p.proname || '=' || p.prosecdef::text || '|' || coalesce(p.proconfig::text, '-') order by p.proname)
    from pg_proc p where p.pronamespace = 'private'::regnamespace and p.proname like 'admin\_%'),
   array['admin_alterar_status=true|{"search_path=\"\""}', 'admin_anonimizar_ficha_manual=true|{"search_path=\"\""}', 'admin_atualizar_cliente_manual=true|{"search_path=\"\""}',
-        'admin_criar_agendamento=true|{"search_path=\"\""}', 'admin_substituir_faixas=true|{"search_path=\"\""}', 'admin_vincular_cliente=true|{"search_path=\"\""}'],
+        'admin_criar_agendamento=true|{"search_path=\"\""}', 'admin_moderar_feedback=true|{"search_path=\"\""}', 'admin_substituir_faixas=true|{"search_path=\"\""}', 'admin_vincular_cliente=true|{"search_path=\"\""}'],
   'as 4 funções de private são SECURITY DEFINER com search_path vazio');
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
    where p.pronamespace = 'private'::regnamespace and has_function_privilege('authenticated', p.oid, 'EXECUTE') and p.proname like 'admin\_%'),
-  array['admin_alterar_status', 'admin_anonimizar_ficha_manual', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento', 'admin_substituir_faixas',
-        'admin_vincular_cliente'],
+  array['admin_alterar_status', 'admin_anonimizar_ficha_manual', 'admin_atualizar_cliente_manual', 'admin_criar_agendamento', 'admin_moderar_feedback',
+        'admin_substituir_faixas', 'admin_vincular_cliente'],
   'authenticated executa as funções admin_* de private e nenhuma outra com esse prefixo');
 
 -- ---------- admin_substituir_faixas ----------

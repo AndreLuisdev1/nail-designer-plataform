@@ -206,3 +206,13 @@ export async function entrarNoPainel(page: Page, admin: {email: string; segredo:
   await digitarCodigo(page, admin.segredo!, 'Verificar');
   await expect(page.getByRole('navigation', {name: 'Painel'})).toBeVisible();
 }
+
+/** Campo de hora do painel: abre o seletor e escolhe a hora e os minutos ("14:30"). */
+export async function escolherHora(page: Page, rotulo: string, valor: string) {
+  const [h, m] = valor.split(':');
+  await page.getByLabel(rotulo, {exact: true}).click();
+  const seletor = page.getByRole('dialog');
+  await seletor.getByRole('button', {name: `${h} horas`}).click();
+  await seletor.getByRole('button', {name: `${m} minutos`}).click();
+  await expect(seletor).toBeHidden();
+}

@@ -4,11 +4,12 @@ import type {Secao} from '@/components/TextoLegal.vue';
 // Rascunho com os elementos do art. 9º da LGPD (Lei 13.709/2018). Revisar antes de coletar dados reais.
 useSeoMeta({title: 'Política de privacidade'});
 
-const secoes: Secao[] = [
+const {contato} = useContato();
+const secoes = computed<Secao[]>(() => [
   {
     titulo: 'Quem cuida dos seus dados',
     paragrafos: [
-      `A controladora dos dados é ${marca.nomeCompleto}, nail designer. Para qualquer pedido sobre seus dados, chame no WhatsApp ${marca.telefone.exibicao} ou escreva para ${marca.email.endereco} (e-mail de exemplo, a definir).`,
+      `A controladora dos dados é ${marca.nomeCompleto}, nail designer. Para qualquer pedido sobre seus dados, chame no WhatsApp ${contato.value.telefone}${contato.value.email ? ` ou escreva para ${contato.value.email}` : ''}.`,
     ],
   },
   {
@@ -16,6 +17,8 @@ const secoes: Secao[] = [
     paragrafos: [
       'Para criar sua conta, pedimos nome, e-mail, celular e senha. A senha é guardada só como hash, um código que não dá para desfazer: nem a Rachel consegue ver a sua.',
       'Depois, guardamos os seus agendamentos. Também registramos o seu aceite dos termos de uso e desta política e, se você marcar, o consentimento para receber promoções por e-mail, cada um com data, hora e a versão do texto aceito.',
+      'Depois de um atendimento concluído, você pode avaliá-lo com uma nota e um comentário, se quiser. A avaliação só vai para o site se você autorizar e a Rachel aprovar, e aparece apenas com o seu primeiro nome. Sem a sua autorização, só a Rachel a vê. Você pode pedir para retirar uma avaliação publicada.',
+      'As fotos do portfólio mostram trabalhos da Rachel e só são publicadas com a autorização de quem aparece nelas. Para retirar uma foto sua, chame a Rachel: ela a apaga do site e do armazenamento.',
       'Não pedimos CPF, endereço nem dados de saúde.',
     ],
   },
@@ -41,14 +44,14 @@ const secoes: Secao[] = [
     paragrafos: [
       'Enquanto você continuar agendando. Nossa intenção é anonimizar os dados de quem passar 24 meses sem nenhum agendamento. A rotina para isso ainda está em preparação, então hoje isso não acontece sozinho.',
       `A qualquer momento você pode excluir a conta ou pedir à ${marca.profissional} que anonimize ou apague seus dados.`,
-      'Quando a conta é excluída, nome, e-mail e celular são apagados da conta e da ficha, e o histórico de agendamentos fica sem identificação. Registros técnicos de cadastro e de acesso guardam o e-mail, e podem ter o endereço de internet. Eles não são apagados junto com a conta e podem continuar guardados por um tempo, por segurança. Esse prazo ainda está sendo definido.',
+      'Quando a conta é excluída, nome, e-mail e celular são apagados da conta e da ficha, e o histórico de agendamentos fica sem identificação, e as suas avaliações perdem o comentário e o nome e saem do site. Registros técnicos de cadastro e de acesso guardam o e-mail, e podem ter o endereço de internet. Eles não são apagados junto com a conta e podem continuar guardados por um tempo, por segurança. Esse prazo ainda está sendo definido.',
       'Cópias de segurança do banco são apagadas em até 30 dias. Por isso, o que você excluir ou o que for anonimizado pode continuar nelas por esse tempo.',
     ],
   },
   {
     titulo: 'Seus direitos',
     paragrafos: [
-      'Você pode acessar e baixar seus dados, corrigi-los, excluir a conta e retirar o consentimento de promoções (LGPD, art. 18). Em "Meus agendamentos", depois de entrar com e-mail e senha, você baixa os dados, corrige o nome e o celular, exclui a conta e retira o consentimento.',
+      'Você pode acessar seus dados, corrigi-los, excluir a conta e retirar o consentimento de promoções (LGPD, art. 18). Em "Meus agendamentos", depois de entrar com e-mail e senha, você corrige o nome e o celular, exclui a conta e retira o consentimento. Para receber uma cópia dos seus dados, peça à Rachel pelos contatos acima.',
       `O e-mail não pode ser trocado ali. Para corrigi-lo, fale com a ${marca.profissional}.`,
       `Se preferir, peça direto à ${marca.profissional}, pelos contatos acima. Também é possível reclamar à Autoridade Nacional de Proteção de Dados (ANPD).`,
     ],
@@ -73,9 +76,9 @@ const secoes: Secao[] = [
     titulo: 'Menores de idade',
     paragrafos: ['Agendamentos para menores de 18 anos devem ser feitos por um responsável.'],
   },
-];
+]);
 </script>
 
 <template>
-  <TextoLegal titulo="Política de privacidade" atualizado="05/12/2026" :secoes="secoes" />
+  <TextoLegal titulo="Política de privacidade" atualizado="07/12/2026" :secoes="secoes" />
 </template>
