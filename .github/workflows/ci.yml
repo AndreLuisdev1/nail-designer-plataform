@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  # Nome usado na proteção da main ("verificar" precisa passar para mesclar).
+  # Nomes usados na proteção da main ("verificar" e "banco" precisam passar para mesclar).
   verificar:
     runs-on: ubuntu-latest
     timeout-minutes: 20
