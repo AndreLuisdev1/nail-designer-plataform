@@ -247,7 +247,8 @@ async function salvar() {
     </template>
 
     <template v-else>
-      <div><Button @click="abrir(null)">Novo serviço</Button></div>
+      <!-- Só depois da lista: a ordem sugerida do serviço novo (última + 1) sai dela. -->
+      <div><Button :disabled="!lista" @click="abrir(null)">Novo serviço</Button></div>
       <div v-if="falhou"><Button variant="secondary" @click="carregar">Tentar de novo</Button></div>
       <div v-else-if="!lista" aria-busy="true"><span class="sr-only">Carregando…</span><Skeleton class="h-32" /></div>
       <p v-else-if="!lista.length" class="text-muted-foreground">Nenhum serviço ainda.</p>

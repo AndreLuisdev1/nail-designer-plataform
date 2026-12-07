@@ -2,11 +2,11 @@
 
 Contexto em [PRODUCT.md](../../PRODUCT.md). Cada requisito tem um ID para ser referenciado em planos, testes e commits.
 
-Situação em 06/12/2026, conferida no código:
+Situação em 07/12/2026, conferida no código:
 
-- Entregues: RF-01, RF-10, RF-11, RF-12 (sem cupom), RF-13, RF-16 (sem troca de e-mail), RF-20, RF-22, RF-23 e RF-27.
-- Parciais: RF-02 (o portfólio existe, mas com espaços "Foto de exemplo", sem galeria gerenciada), RF-04 (as páginas existem, em rascunho), RF-21 (a tabela `bloqueios` vale para os horários, sem tela) e RF-26 (o prazo está em `configuracoes`, sem tela).
-- Sem código: RF-03, RF-14, RF-15, RF-24, RF-25, RF-28, RF-29 e RF-30.
+- Entregues: RF-01, RF-02, RF-10, RF-11, RF-12 (sem cupom), RF-13, RF-16 (sem troca de e-mail), RF-20, RF-22, RF-23, RF-27, RF-28 (oculta, não remove) e RF-29.
+- Parciais: RF-03 e RF-15 (funcionam sem imagens), RF-04 (as páginas existem, em rascunho), RF-21 (a tabela `bloqueios` vale para os horários, sem tela) e RF-26 (o prazo está em `configuracoes`, sem tela).
+- Sem código: RF-14, RF-24, RF-25 e RF-30.
 
 ---
 
@@ -20,11 +20,13 @@ Exibe cada serviço ativo com nome, descrição, duração e valor.
 
 **RF-02 — Portfólio**
 Galeria de imagens de trabalhos da Rachel.
-- Aceite: a Rachel adiciona e remove imagens pelo painel. *(Imagens ainda em tratamento.)*
+- Aceite: a Rachel adiciona e remove imagens pelo painel (RF-29).
+- Entregue em `/portfolio` e nas três primeiras fotos do início, lidas de `portfolio_itens` (só as ativas, na ordem do painel). Sem nenhuma foto cadastrada, o site mostra espaços "Foto de exemplo".
 
 **RF-03 — Feedbacks públicos**
 Exibe os feedbacks publicados (nota, comentário, imagens).
 - Aceite: mostra apenas o primeiro nome da cliente; nunca e-mail ou celular.
+- Entregue na página inicial, na seção "O que dizem as clientes": até 6 avaliações aprovadas e com comentário, cada uma com nota e primeiro nome. A seção não aparece sem avaliação aprovada. **Ainda não entregue:** as imagens.
 
 **RF-04 — Política de privacidade e termos de uso**
 Páginas acessíveis a partir de qualquer tela.
@@ -54,7 +56,7 @@ A cliente escolhe o serviço, depois um horário livre, e confirma.
 **RF-13 — Meus agendamentos**
 Lista os agendamentos futuros e passados da própria cliente, com status.
 - Aceite: a cliente nunca vê agendamentos de outra pessoa.
-- Entregue em `/meus-agendamentos`: agendamentos futuros confirmados ou aguardando a Rachel aparecem em "Próximos", e o restante (passados, cancelados, recusados, reagendados) em "Histórico", cada um com o status. Sem sessão, a página pede e-mail e senha.
+- Entregue em `/meus-agendamentos`: agendamentos futuros confirmados ou aguardando a Rachel aparecem em "Próximos", e os futuros cancelados, recusados ou reagendados em "Cancelados", cada um com o status. Desde a versão 1.1, o que já passou não aparece mais na lista (o concluído dos últimos 30 dias aparece em "Como foi seu atendimento?" até ser avaliado, RF-15). Sem sessão, a página pede e-mail e senha.
 
 **RF-14 — Solicitar cancelamento ou reagendamento**
 A cliente pede cancelamento ou reagendamento (escolhendo um novo horário livre) até o prazo definido pela Rachel (padrão: 48h antes).
@@ -68,12 +70,13 @@ Após um atendimento com status "concluído", a cliente pode enviar um feedback:
 - Aceite: imagens só em JPG/PNG/WebP, com tamanho máximo definido; metadados (EXIF/GPS) removidos no upload.
 - Aceite: a cliente autoriza explicitamente a publicação do feedback e das imagens antes de enviar.
 - Aceite: o feedback só aparece no site depois que a Rachel aprova (RF-28).
+- Entregue em "Como foi seu atendimento?", na página `/meus-agendamentos`: nota de 1 a 5, comentário de até 500 caracteres e a caixa de autorização. Vale para atendimento concluído nos últimos 30 dias, um por atendimento (`enviar_feedback`). **Ainda não entregue:** as imagens e a remoção de metadados; o Storage existe, mas o feedback não o usa.
 
 **RF-16 — Meus dados**
 A cliente edita nome, e-mail e celular (o e-mail ainda não, ver abaixo), altera o consentimento de promoções, baixa seus dados e exclui a conta (LGPD, art. 18).
 - Aceite: ao excluir a conta, os dados pessoais são apagados ou anonimizados; feedbacks publicados são removidos ou anonimizados.
-- Entregue em "Meus dados", na página `/meus-agendamentos`: editar nome e celular, ligar e desligar o consentimento de promoções, alterar a senha, baixar os dados (arquivo JSON) e excluir a conta.
-- Exclusão: a Edge Function `excluir-conta` apaga o usuário no Auth; o banco anonimiza a ficha (nome, e-mail e celular viram nulos) e cancela os agendamentos futuros. Os passados ficam sem identificação. Ainda não existem feedbacks, então não há o que remover.
+- Entregue em "Meus dados", na página `/meus-agendamentos`: editar nome e celular, ligar e desligar o consentimento de promoções, alterar a senha, baixar os dados (arquivo JSON, com as avaliações) e excluir a conta.
+- Exclusão: a Edge Function `excluir-conta` apaga o usuário no Auth; o banco anonimiza a ficha (nome, e-mail e celular viram nulos) e cancela os agendamentos futuros. Os passados ficam sem identificação. Nos feedbacks, o comentário e o nome são limpos e o feedback fica oculto; a nota continua, sem identificação.
 - **Ainda não entregue:** trocar o e-mail. Sem confirmação por e-mail, mudá-lo livremente pioraria o risco de e-mail não verificado (ver "Em aberto").
 
 ## Rachel (Admin)
@@ -115,9 +118,11 @@ Lista clientes com nome, e-mail, celular e histórico de agendamentos.
 
 **RF-28 — Moderação de feedbacks**
 Aprova antes da publicação, oculta ou remove feedbacks.
+- Entregue em `/painel/avaliacoes`: "Publicar no site" e "Tirar do site". A função `admin_moderar_feedback` recusa publicar o que a cliente não autorizou. Não há remoção: ocultar é o que existe.
 
 **RF-29 — Portfólio**
 Adiciona e remove imagens do portfólio.
+- Entregue em `/painel/site`: adicionar foto com recorte 4:5 no navegador, editar título, descrição e visibilidade, mudar a ordem e excluir (o arquivo sai do Storage antes do item). O bucket aceita WebP ou JPEG de até 1 MB.
 
 **RF-30 — Dashboard**
 Métricas por período selecionável:
@@ -168,6 +173,6 @@ Métricas por período selecionável:
 
 - **Verificação de e-mail e recuperação automática de senha:** dependem de SMTP; adiadas por decisão do dono (01/12/2026). Enquanto isso, o e-mail da cliente não é verificado.
 - **Notificações:** canal para avisar a cliente (confirmação, resultado de cancelamento, lembrete) e a Rachel (novo agendamento, pedido pendente). WhatsApp tem custo e burocracia; e-mail é a alternativa.
-- **Retenção de dados:** decidido em 30/11/2026: 24 meses sem agendar, aviso por e-mail e anonimização. Nada disso está implementado, e o aviso por e-mail depende de SMTP. A política de privacidade diz que a rotina está em preparação e que a anonimização ou exclusão pode ser pedida à Rachel. Antes de haver dado real, o dono decide: implementar a rotina (SQL rodado à mão, ou `pg_cron` se o plano gratuito permitir, a confirmar) ou mudar o texto.
+- **Retenção de dados:** decidido em 30/11/2026: 24 meses sem agendar, aviso por e-mail e anonimização. Nada disso está implementado, e o aviso por e-mail depende de SMTP. A política de privacidade diz que a rotina está em preparação e que a anonimização ou exclusão pode ser pedida à Rachel. Antes de haver dado real, o dono decide: implementar a rotina (SQL rodado à mão, ou `pg_cron`, que a versão 1.1 já usa para concluir atendimentos; no projeto hospedado, a confirmar) ou mudar o texto.
 - **Desempenho:** as metas estão no DESIGN.md, seção 7. Falta medir o JS inicial.
 - **Backup do banco:** a custo zero, por workflow agendado no GitHub Actions com dump criptografado (decisão de 01/12/2026); precisa funcionar, com restauração testada, antes de guardar dados reais de clientes. A primeira rodada no GitHub: a confirmar.

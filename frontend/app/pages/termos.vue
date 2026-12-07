@@ -4,7 +4,8 @@ import type {Secao} from '@/components/TextoLegal.vue';
 
 useSeoMeta({title: 'Termos de uso'});
 
-const secoes: Secao[] = [
+const {contato} = useContato();
+const secoes = computed<Secao[]>(() => [
   {
     titulo: 'O serviço',
     paragrafos: [
@@ -23,14 +24,14 @@ const secoes: Secao[] = [
   {
     titulo: 'Cancelamento e reagendamento',
     paragrafos: [
-      `Para cancelar ou reagendar, fale direto com a ${marca.profissional} pelo WhatsApp ${marca.telefone.exibicao}, o quanto antes, para o horário poder ser oferecido a outra pessoa.`,
+      `Para cancelar ou reagendar, fale direto com a ${marca.profissional} pelo WhatsApp ${contato.value.telefone}, o quanto antes, para o horário poder ser oferecido a outra pessoa.`,
     ],
   },
   {
     titulo: 'Atrasos e faltas',
     paragrafos: ['Regras para atrasos e faltas ainda serão definidas pela Rachel e publicadas aqui.'],
   },
-];
+]);
 </script>
 
 <template>

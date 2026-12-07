@@ -17,14 +17,14 @@ A conexão do job com o banco exige criptografia (`PGSSLMODE=require`). O log da
 
 Entram três schemas do banco (`dump.sh`: `--schema=public --schema=private --schema=auth`):
 
-- `public`: clientes, consentimentos, agendamentos, histórico de status, serviços, categorias, faixas de atendimento, bloqueios e configurações.
+- `public`: clientes, consentimentos, agendamentos, histórico de status, serviços, categorias, faixas de atendimento, bloqueios, configurações, avaliações, a lista de fotos do portfólio (só os nomes dos arquivos) e os dados de contato.
 - `private`: a lista de administradoras (`private.admins`).
 - `auth`: as contas do login, com e-mail e a senha já transformada em hash (impossível de ler, mas ainda é dado pessoal), as identidades de login e o segredo do TOTP da Rachel. Por isso, perder a chave privada do `age` vaza mais do que hashes de senha.
 
 Não entram:
 
 - Os dados de sete tabelas do `auth`: `refresh_tokens`, `sessions`, `mfa_amr_claims`, `mfa_challenges`, `flow_state`, `one_time_tokens` e `audit_log_entries`. Elas têm tokens de sessão ativos, endereços IP e e-mails. Depois de uma restauração, todo mundo precisa entrar de novo.
-- Arquivos do Storage (fotos do portfólio e do feedback). O Storage ainda não é usado; quando for, essas fotos precisam de outro backup.
+- Os arquivos do Storage, ou seja, as fotos do portfólio (bucket `portfolio`). O backup guarda a lista delas, mas não as imagens. Se o projeto for perdido, a lista volta e as fotos não: cada item fica sem imagem até ser enviado de novo. Por isso as fotos originais devem ficar com a Rachel, porque o painel envia só a versão recortada (960 × 1200 px). Não há backup das imagens.
 - Os outros schemas do projeto (os que o Supabase mantém por conta própria).
 - O que se configura no painel do Supabase (Site URL, regras do Auth). Está descrito em [projeto-supabase.md](projeto-supabase.md).
 - O código das Edge Functions `excluir-conta` e `redefinir-senha`. Ele está no repositório, em `supabase/functions/`.
@@ -110,6 +110,7 @@ Variante sem container: `bash <caminho-do-repositório>/supabase/backup/restaura
 ### Cuidados com o `restaurar.sh`
 
 - O script roda `truncate public.configuracoes`, que esvazia a tabela de regras da agenda antes de restaurar (as migrações já criam uma linha, e a restauração colidiria com ela). Por isso o script recusa qualquer URL de banco que não seja local. Aponte só para um banco local que possa ser apagado.
+- Desde a versão 1.1, a migração `20261207000100_` também insere uma linha em `public.contato`, e o script esvazia só `configuracoes`. O `pg_restore` roda com `--exit-on-error`, então a restauração deve parar com chave duplicada em `contato`. Não rodei: confirme com `npm run db:restaurar-teste`. Se falhar, o script precisa de um `truncate public.contato` (mudança de código, que esta documentação não fez).
 - A URL de superusuário leva a senha na linha de comando, e outros programas do computador podem lê-la. Num Supabase local de teste não há problema (a senha local é `postgres`). Num servidor de verdade, não use este jeito.
 - O script restaura só os dados (`--data-only`): as tabelas vêm das migrações. Por isso o banco precisa ter sido criado com `db reset --no-seed`, e a pasta `supabase/migrations/` precisa estar na mesma versão do dia da cópia.
 

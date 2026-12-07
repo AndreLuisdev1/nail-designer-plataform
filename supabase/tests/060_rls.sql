@@ -372,8 +372,9 @@ select is((select count(*) from private.admins), 0::bigint, 'nenhuma linha em pr
 select is(has_table_privilege('anon', 'public.agendamentos', 'select'), false, 'anon não tem SELECT em agendamentos');
 -- conjunto exato: relação nova, privilégio novo ou sequência aberta aparece como "Extra records" na falha
 select set_eq($q$select * from pg_temp.pares('anon')$q$,
-  array['public.configuracoes:SELECT', 'public.categorias_servico:SELECT', 'public.servicos:SELECT', 'public.faixas_atendimento:SELECT'],
-  'anon: em todo public e private (tabelas, views, sequências), só SELECT nas 4 tabelas públicas');
+  array['public.configuracoes:SELECT', 'public.categorias_servico:SELECT', 'public.servicos:SELECT', 'public.faixas_atendimento:SELECT',
+        'public.contato:SELECT', 'public.portfolio_itens:SELECT'],
+  'anon: em todo public e private (tabelas, views, sequências), só SELECT nas 6 tabelas públicas');
 select set_eq($q$select * from pg_temp.pares('authenticated')$q$,
   array['public.configuracoes:SELECT', 'public.configuracoes:UPDATE',
         'public.categorias_servico:SELECT', 'public.categorias_servico:INSERT', 'public.categorias_servico:UPDATE', 'public.categorias_servico:DELETE',
@@ -382,7 +383,9 @@ select set_eq($q$select * from pg_temp.pares('authenticated')$q$,
         'public.bloqueios:SELECT', 'public.bloqueios:INSERT', 'public.bloqueios:UPDATE', 'public.bloqueios:DELETE',
         'public.clientes:SELECT', 'public.consentimentos:SELECT', 'public.agendamentos:SELECT', 'public.historico_status:SELECT',
         'public.meus_agendamentos:SELECT', 'public.agenda_admin:SELECT', 'public.resumo_clientes:SELECT',
-        'public.feedbacks:SELECT', 'public.feedbacks_admin:SELECT'],
+        'public.feedbacks:SELECT', 'public.feedbacks_admin:SELECT',
+        'public.contato:SELECT', 'public.contato:UPDATE', 'public.portfolio_itens:SELECT', 'public.portfolio_itens:INSERT', 'public.portfolio_itens:UPDATE',
+        'public.portfolio_itens:DELETE'],
   'authenticated: em todo public e private, só a matriz (escrita de cadastro, que a política restringe à admin; leitura que a política filtra; nenhuma sequência)');
 select is(
   (select array_agg(attname::text order by attnum) from pg_attribute
@@ -446,9 +449,11 @@ select is(
         'clientes:clientes_admin:SELECT:{authenticated}', 'clientes:clientes_propria:SELECT:{authenticated}',
         'configuracoes:configuracoes_admin_altera:UPDATE:{authenticated}', 'configuracoes:configuracoes_leitura:SELECT:{anon,authenticated}',
         'consentimentos:consentimentos_admin:SELECT:{authenticated}', 'consentimentos:consentimentos_proprios:SELECT:{authenticated}',
+        'contato:contato_admin_altera:UPDATE:{authenticated}', 'contato:contato_leitura:SELECT:{anon,authenticated}',
         'faixas_atendimento:faixas_admin:ALL:{authenticated}', 'faixas_atendimento:faixas_leitura:SELECT:{anon,authenticated}',
         'feedbacks:feedbacks_admin:SELECT:{authenticated}', 'feedbacks:feedbacks_proprios:SELECT:{authenticated}',
         'historico_status:historico_admin:SELECT:{authenticated}',
+        'portfolio_itens:portfolio_admin:ALL:{authenticated}', 'portfolio_itens:portfolio_publico:SELECT:{anon,authenticated}',
         'servicos:servicos_admin:ALL:{authenticated}', 'servicos:servicos_ativos_publico:SELECT:{anon}',
         'servicos:servicos_cliente:SELECT:{authenticated}'],
   'as políticas são exatamente as da seção 7, cada uma com o papel explícito');

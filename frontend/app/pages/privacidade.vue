@@ -4,11 +4,12 @@ import type {Secao} from '@/components/TextoLegal.vue';
 // Rascunho com os elementos do art. 9º da LGPD (Lei 13.709/2018). Revisar antes de coletar dados reais.
 useSeoMeta({title: 'Política de privacidade'});
 
-const secoes: Secao[] = [
+const {contato} = useContato();
+const secoes = computed<Secao[]>(() => [
   {
     titulo: 'Quem cuida dos seus dados',
     paragrafos: [
-      `A controladora dos dados é ${marca.nomeCompleto}, nail designer. Para qualquer pedido sobre seus dados, chame no WhatsApp ${marca.telefone.exibicao} ou escreva para ${marca.email.endereco} (e-mail de exemplo, a definir).`,
+      `A controladora dos dados é ${marca.nomeCompleto}, nail designer. Para qualquer pedido sobre seus dados, chame no WhatsApp ${contato.value.telefone}${contato.value.email ? ` ou escreva para ${contato.value.email}` : ''}.`,
     ],
   },
   {
@@ -17,6 +18,7 @@ const secoes: Secao[] = [
       'Para criar sua conta, pedimos nome, e-mail, celular e senha. A senha é guardada só como hash, um código que não dá para desfazer: nem a Rachel consegue ver a sua.',
       'Depois, guardamos os seus agendamentos. Também registramos o seu aceite dos termos de uso e desta política e, se você marcar, o consentimento para receber promoções por e-mail, cada um com data, hora e a versão do texto aceito.',
       'Depois de um atendimento concluído, você pode avaliá-lo com uma nota e um comentário, se quiser. A avaliação só vai para o site se você autorizar e a Rachel aprovar, e aparece apenas com o seu primeiro nome. Sem a sua autorização, só a Rachel a vê. Você pode pedir para retirar uma avaliação publicada.',
+      'As fotos do portfólio mostram trabalhos da Rachel e só são publicadas com a autorização de quem aparece nelas. Para retirar uma foto sua, chame a Rachel: ela a apaga do site e do armazenamento.',
       'Não pedimos CPF, endereço nem dados de saúde.',
     ],
   },
@@ -74,7 +76,7 @@ const secoes: Secao[] = [
     titulo: 'Menores de idade',
     paragrafos: ['Agendamentos para menores de 18 anos devem ser feitos por um responsável.'],
   },
-];
+]);
 </script>
 
 <template>

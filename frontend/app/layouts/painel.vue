@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {CalendarDays, CalendarPlus, Clock, Sparkles, Star, Users} from '@lucide/vue';
+import {CalendarDays, CalendarPlus, Clock, Images, Sparkles, Star, Users} from '@lucide/vue';
 import simbolo from '#marca/logo-simbolo.svg';
 import {marca} from '@/data/marca';
 import EntrarPainel from '@/features/painel/EntrarPainel.vue';
@@ -18,6 +18,7 @@ const rotas = [
   {to: '/painel/horarios', nome: 'Horários', icone: Clock},
   {to: '/painel/clientes', nome: 'Clientes', icone: Users},
   {to: '/painel/avaliacoes', nome: 'Avaliações', icone: Star},
+  {to: '/painel/site', nome: 'Site', icone: Images},
 ];
 const route = useRoute();
 const ativa = (to: string) => route.path === to || route.path === `${to}/`;

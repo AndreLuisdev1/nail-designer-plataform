@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import {linkWhatsApp, marca} from '@/data/marca';
+import {marca} from '@/data/marca';
 
 useSeoMeta({title: 'Contato', description: 'Endereço e como falar com a Rachel.'});
 
-const {endereco} = marca;
+const {contato} = useContato();
 </script>
 
 <template>
@@ -22,45 +22,44 @@ const {endereco} = marca;
           <h2>Endereço</h2>
           <address class="flex flex-col gap-2 not-italic">
             <p>
-              {{ endereco.linha1 }}<br />
-              {{ endereco.linha2 }}
+              {{ contato.linha1 }}<br />
+              {{ contato.linha2 }}
             </p>
-            <p class="text-supporting text-muted-foreground">Atendimento só com hora marcada.</p>
+            <p v-if="contato.observacao" class="text-supporting text-muted-foreground">{{ contato.observacao }}</p>
           </address>
           <h2>Fale com a {{ marca.profissional }}</h2>
           <ul class="flex flex-col">
             <li class="flex min-h-12 items-center justify-between gap-4">
               <span>WhatsApp</span>
               <a
-                :href="linkWhatsApp"
+                :href="contato.linkWhatsApp"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="link inline-flex min-h-11 items-center gap-2 text-link hover:text-link-hover"
               >
                 <WhatsAppIcon class="size-5" />
-                {{ marca.telefone.exibicao }}
+                {{ contato.telefone }}
                 <span class="sr-only">(abre em nova aba)</span>
               </a>
             </li>
             <li class="flex min-h-12 items-center justify-between gap-4">
               <span>Instagram</span>
               <a
-                :href="marca.instagram.url"
+                :href="contato.instagramUrl"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="link inline-flex min-h-11 items-center gap-2 text-link hover:text-link-hover"
               >
                 <InstagramIcon class="size-5" />
-                {{ marca.instagram.usuario }}
+                {{ contato.instagramUsuario }}
                 <span class="sr-only">(abre em nova aba)</span>
               </a>
             </li>
-            <li class="flex min-h-12 items-center justify-between gap-4">
+            <li v-if="contato.email" class="flex min-h-12 items-center justify-between gap-4">
               <span>E-mail</span>
-              <span class="flex items-center gap-2">
-                {{ marca.email.endereco }}
-                <Exemplo />
-              </span>
+              <a :href="`mailto:${contato.email}`" class="link inline-flex min-h-11 items-center text-link hover:text-link-hover">
+                {{ contato.email }}
+              </a>
             </li>
           </ul>
         </div>
