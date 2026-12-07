@@ -15,6 +15,7 @@ const rotas = [
   {to: '/painel/servicos', nome: 'Serviços'},
   {to: '/painel/horarios', nome: 'Horários'},
   {to: '/painel/clientes', nome: 'Clientes'},
+  {to: '/painel/avaliacoes', nome: 'Avaliações'},
 ];
 </script>
 

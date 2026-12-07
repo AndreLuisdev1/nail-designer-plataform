@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ProximosHorarios from '@/features/agendamento/ProximosHorarios.vue';
+import Depoimentos from '@/features/feedback/Depoimentos.vue';
 import {marca} from '@/data/marca';
 import {trabalhos} from '@/data/portfolio';
 
@@ -101,6 +102,8 @@ const passos = [
         </div>
       </div>
     </Faixa>
+
+    <Depoimentos />
 
     <Faixa fundo="marca" label="portfolio-titulo">
       <div class="flex flex-wrap items-center gap-3">

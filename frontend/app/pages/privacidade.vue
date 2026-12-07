@@ -16,6 +16,7 @@ const secoes: Secao[] = [
     paragrafos: [
       'Para criar sua conta, pedimos nome, e-mail, celular e senha. A senha é guardada só como hash, um código que não dá para desfazer: nem a Rachel consegue ver a sua.',
       'Depois, guardamos os seus agendamentos. Também registramos o seu aceite dos termos de uso e desta política e, se você marcar, o consentimento para receber promoções por e-mail, cada um com data, hora e a versão do texto aceito.',
+      'Depois de um atendimento concluído, você pode avaliá-lo com uma nota e um comentário, se quiser. A avaliação só vai para o site se você autorizar e a Rachel aprovar, e aparece apenas com o seu primeiro nome. Sem a sua autorização, só a Rachel a vê. Você pode pedir para retirar uma avaliação publicada.',
       'Não pedimos CPF, endereço nem dados de saúde.',
     ],
   },
@@ -41,7 +42,7 @@ const secoes: Secao[] = [
     paragrafos: [
       'Enquanto você continuar agendando. Nossa intenção é anonimizar os dados de quem passar 24 meses sem nenhum agendamento. A rotina para isso ainda está em preparação, então hoje isso não acontece sozinho.',
       `A qualquer momento você pode excluir a conta ou pedir à ${marca.profissional} que anonimize ou apague seus dados.`,
-      'Quando a conta é excluída, nome, e-mail e celular são apagados da conta e da ficha, e o histórico de agendamentos fica sem identificação. Registros técnicos de cadastro e de acesso guardam o e-mail, e podem ter o endereço de internet. Eles não são apagados junto com a conta e podem continuar guardados por um tempo, por segurança. Esse prazo ainda está sendo definido.',
+      'Quando a conta é excluída, nome, e-mail e celular são apagados da conta e da ficha, e o histórico de agendamentos fica sem identificação, e as suas avaliações perdem o comentário e o nome e saem do site. Registros técnicos de cadastro e de acesso guardam o e-mail, e podem ter o endereço de internet. Eles não são apagados junto com a conta e podem continuar guardados por um tempo, por segurança. Esse prazo ainda está sendo definido.',
       'Cópias de segurança do banco são apagadas em até 30 dias. Por isso, o que você excluir ou o que for anonimizado pode continuar nelas por esse tempo.',
     ],
   },
@@ -77,5 +78,5 @@ const secoes: Secao[] = [
 </script>
 
 <template>
-  <TextoLegal titulo="Política de privacidade" atualizado="05/12/2026" :secoes="secoes" />
+  <TextoLegal titulo="Política de privacidade" atualizado="07/12/2026" :secoes="secoes" />
 </template>

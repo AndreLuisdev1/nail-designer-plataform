@@ -45,8 +45,8 @@ select columns_are('public', 'historico_status', array['id', 'agendamento_id', '
 select is(
   (select array_agg(tablename::text order by tablename) from pg_tables where schemaname = 'public' and rowsecurity),
   array['agendamentos', 'bloqueios', 'categorias_servico', 'clientes', 'configuracoes', 'consentimentos', 'faixas_atendimento',
-        'historico_status', 'servicos'],
-  'RLS ligada nas 9 tabelas de public');
+        'feedbacks', 'historico_status', 'servicos'],
+  'RLS ligada nas 10 tabelas de public');
 select is((select count(*) from pg_policies where schemaname = 'public' and 'public' = any(roles)), 0::bigint,
   'nenhuma política vale para PUBLIC: cada uma nomeia anon ou authenticated (a matriz completa está em 060)');
 select is(

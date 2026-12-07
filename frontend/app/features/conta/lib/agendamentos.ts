@@ -7,6 +7,7 @@ export type LinhaAgendamento = {
   fim: string;
   status: string;
   valor_final_centavos: number;
+  avaliado: boolean;
 };
 
 export type MeuAgendamento = {
@@ -16,6 +17,7 @@ export type MeuAgendamento = {
   fim: string;
   status: string;
   valorFinal: number;
+  avaliado: boolean;
 };
 
 const ROTULOS: Record<string, string> = {
@@ -48,6 +50,7 @@ export const mapearAgendamento = (l: LinhaAgendamento): MeuAgendamento => ({
   fim: l.fim,
   status: l.status,
   valorFinal: l.valor_final_centavos,
+  avaliado: l.avaliado,
 });
 
 export const rotuloStatus = (s: string) => ROTULOS[s] ?? s;
@@ -58,9 +61,12 @@ export function formatarInicio(iso: string): string {
   return `${p.weekday!.replace('.', '')}, ${p.day}/${p.month} às ${p.hour}:${p.minute}`;
 }
 
+const JANELA_AVALIACAO_MS = 30 * 24 * 60 * 60 * 1000;
+
 /**
  * Futuros (ainda no futuro e ativos) do mais próximo ao mais distante. `desmarcados` são os de data futura que não valem mais
- * (a cliente precisa saber); o que já passou some da tela dela, concluído ou não, e continua com a Rachel e no "Baixar meus dados".
+ * (a cliente precisa saber). `avaliar` são os concluídos nos últimos 30 dias que ainda não receberam feedback. O resto que já passou
+ * some da tela dela e continua com a Rachel e no "Baixar meus dados".
  */
 export function separar(lista: MeuAgendamento[], agoraISO: string) {
   const agora = Date.parse(agoraISO);
@@ -70,5 +76,8 @@ export function separar(lista: MeuAgendamento[], agoraISO: string) {
   return {
     futuros: ordenada.filter((a) => futura(a) && statusAtivo(a.status)),
     desmarcados: ordenada.filter((a) => futura(a) && !statusAtivo(a.status)),
+    avaliar: ordenada
+      .filter((a) => a.status === 'concluido' && !a.avaliado && Date.parse(a.fim) >= agora - JANELA_AVALIACAO_MS)
+      .reverse(),
   };
 }

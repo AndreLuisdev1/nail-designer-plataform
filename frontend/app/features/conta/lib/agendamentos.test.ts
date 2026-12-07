@@ -8,6 +8,7 @@ const ag = (id: string, inicio: string): MeuAgendamento => ({
   fim: inicio,
   status: 'confirmado',
   valorFinal: 15000,
+  avaliado: false,
 });
 
 describe('formatarInicio', () => {
@@ -33,7 +34,7 @@ describe('separar', () => {
   });
   it.each(['concluido', 'faltou', 'cancelado'])('o que já passou some, mesmo com status %s', (status) => {
     const r = separar([{...ag('x', '2026-11-01T15:00:00Z'), status}], '2026-12-01T12:00:00Z');
-    expect(r).toEqual({futuros: [], desmarcados: []});
+    expect(r).toMatchObject({futuros: [], desmarcados: []});
   });
   it('o instante exato conta como futuro', () => {
     const {futuros, desmarcados} = separar([ag('x', '2026-12-01T12:00:00Z')], '2026-12-01T12:00:00Z');
@@ -54,7 +55,25 @@ describe('separar', () => {
     expect(desmarcados).toHaveLength(0);
   });
   it('lista vazia', () => {
-    expect(separar([], '2026-12-01T12:00:00Z')).toEqual({futuros: [], desmarcados: []});
+    expect(separar([], '2026-12-01T12:00:00Z')).toEqual({futuros: [], desmarcados: [], avaliar: []});
+  });
+});
+
+describe('separar: avaliar', () => {
+  const agora = '2026-12-01T12:00:00Z';
+  const concluido = (id: string, fim: string, extra = {}) => ({...ag(id, fim), fim, status: 'concluido', ...extra});
+  it('só concluído, sem feedback e dos últimos 30 dias, do mais recente ao mais antigo', () => {
+    const {avaliar} = separar(
+      [
+        concluido('velho', '2026-11-05T12:00:00Z'),
+        concluido('novo', '2026-11-30T12:00:00Z'),
+        concluido('antigo', '2026-10-01T12:00:00Z'),
+        concluido('feito', '2026-11-29T12:00:00Z', {avaliado: true}),
+        {...ag('faltou', '2026-11-29T12:00:00Z'), status: 'faltou'},
+      ],
+      agora,
+    );
+    expect(avaliar.map((x) => x.id)).toEqual(['novo', 'velho']);
   });
 });
 

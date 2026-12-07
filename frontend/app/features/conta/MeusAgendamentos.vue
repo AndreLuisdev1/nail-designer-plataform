@@ -2,6 +2,7 @@
 import {traduzirErro} from '@/features/agendamento/lib/erros';
 import CartaoAgendamento from '@/features/conta/CartaoAgendamento.vue';
 import ExcluirConta from '@/features/conta/ExcluirConta.vue';
+import FeedbackAtendimento from '@/features/conta/FeedbackAtendimento.vue';
 import MeusDados from '@/features/conta/MeusDados.vue';
 import {
   mapearAgendamento,
@@ -19,6 +20,13 @@ const erro = ref(false);
 const agora = ref('');
 
 const separadas = computed(() => separar(lista.value ?? [], agora.value));
+const obrigada = ref(false);
+
+function avaliado(id: string) {
+  const a = lista.value?.find((x) => x.id === id);
+  if (a) a.avaliado = true;
+  obrigada.value = true;
+}
 
 // Resposta que chega depois de sair (ou de trocar de conta) não pode mexer em nada: o componente já não existe.
 let ativo = true;
@@ -65,6 +73,19 @@ onMounted(carregar);
       <Skeleton class="h-24" />
     </div>
     <template v-else>
+      <Alert v-if="obrigada" variant="success" role="status">
+        <AlertDescription>Obrigada pela avaliação! A Rachel vai ler.</AlertDescription>
+      </Alert>
+
+      <section v-if="separadas.avaliar.length" aria-labelledby="avaliar-titulo" class="flex flex-col gap-4">
+        <h2 id="avaliar-titulo">Como foi seu atendimento?</h2>
+        <ul class="flex flex-col gap-3">
+          <li v-for="a in separadas.avaliar" :key="a.id">
+            <FeedbackAtendimento :agendamento="a" @enviado="avaliado(a.id)" @expirou="emit('expirou')" />
+          </li>
+        </ul>
+      </section>
+
       <section aria-labelledby="proximos-titulo" class="entrada flex flex-col gap-4">
         <h2 id="proximos-titulo">Próximos</h2>
         <ul v-if="separadas.futuros.length" class="flex flex-col gap-3">
