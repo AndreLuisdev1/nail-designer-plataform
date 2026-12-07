@@ -1,6 +1,6 @@
 # Requisitos — Agenda da Rachel
 
-Contexto em [OVERVIEW.md](OVERVIEW.md). Cada requisito tem um ID para ser referenciado em planos, testes e commits.
+Contexto em [PRODUCT.md](../../PRODUCT.md). Cada requisito tem um ID para ser referenciado em planos, testes e commits.
 
 Situação em 06/12/2026, conferida no código:
 
