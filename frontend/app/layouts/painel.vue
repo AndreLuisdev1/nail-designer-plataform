@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import {CalendarDays, CalendarPlus, Clock, Images, Sparkles, Star, Users} from '@lucide/vue';
+import {CalendarDays, CalendarPlus, Clock, Images, Moon, Sparkles, Star, Sun, Users} from '@lucide/vue';
 import simbolo from '#marca/logo-simbolo.svg';
+import simboloOuro from '#marca/logo-simbolo-ouro.svg';
 import {marca} from '@/data/marca';
 import EntrarPainel from '@/features/painel/EntrarPainel.vue';
 
@@ -9,6 +10,7 @@ useHead({titleTemplate: (titulo) => (titulo ? `${titulo} · Painel` : `Painel ·
 useSeoMeta({robots: 'noindex, nofollow'});
 
 const {estado, iniciar, sair} = usePainel();
+const {escuro, alternar} = useTema();
 onMounted(iniciar);
 
 const rotas = [
@@ -31,10 +33,17 @@ const ativa = (to: string) => route.path === to || route.path === `${to}/`;
         <header class="border-b border-border bg-nav">
           <div class="mx-auto flex h-16 w-full max-w-page items-center justify-between gap-4 px-4 md:px-6">
             <p class="flex items-center gap-3 font-display text-heading-4">
-              <img :src="simbolo" alt="" width="40" height="40" />
+              <img :src="simbolo" alt="" width="40" height="40" class="dark:hidden" />
+              <img :src="simboloOuro" alt="" width="40" height="40" class="hidden dark:block" />
               Painel
             </p>
-            <Button variant="secondary" @click="sair">Sair</Button>
+            <div class="flex items-center gap-2">
+              <Button variant="ghost" size="icon" aria-label="Modo escuro" :aria-pressed="escuro" @click="alternar">
+                <Sun v-if="escuro" aria-hidden="true" />
+                <Moon v-else aria-hidden="true" />
+              </Button>
+              <Button variant="secondary" @click="sair">Sair</Button>
+            </div>
           </div>
         </header>
         <!-- Celular: barra fixa embaixo, ao alcance do polegar. A partir de md: faixa de abas colada sob o topo. -->

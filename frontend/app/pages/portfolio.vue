@@ -39,7 +39,7 @@ useSeoMeta({title: 'Portfólio', description: 'Trabalhos de alongamento, esmalta
       />
     </div>
     <div class="flex flex-wrap gap-3">
-      <Button size="lg" as-child><NuxtLink to="/agendar">Agendar horário</NuxtLink></Button>
+      <Button v-magnetico size="lg" as-child><NuxtLink to="/agendar">Agendar horário</NuxtLink></Button>
       <Button variant="secondary" size="lg" as-child>
         <NuxtLink to="/servicos">Serviços e valores</NuxtLink>
       </Button>

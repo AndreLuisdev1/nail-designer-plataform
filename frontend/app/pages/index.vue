@@ -17,7 +17,7 @@ const passos = [
 
 <template>
   <div>
-    <Faixa label="inicio-titulo" compacta>
+    <Faixa label="inicio-titulo" compacta holofote>
       <div class="grid items-start gap-10 md:grid-cols-2">
         <div class="flex flex-col gap-5 lg:pt-8">
           <h1 id="inicio-titulo" class="text-display-1">
@@ -28,7 +28,7 @@ const passos = [
             toques, sem esperar resposta no WhatsApp.
           </p>
           <div class="flex flex-wrap gap-3">
-            <Button size="lg" as-child><NuxtLink to="/agendar">Ver todos os horários</NuxtLink></Button>
+            <Button v-magnetico size="lg" as-child><NuxtLink to="/agendar">Ver todos os horários</NuxtLink></Button>
             <Button variant="secondary" size="lg" as-child>
               <NuxtLink to="/servicos">Serviços e valores</NuxtLink>
             </Button>

@@ -95,7 +95,7 @@ Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 
 ### Verificações que não são testes de código
 
-- `npm run check:contrast` (`design-system/scripts/check-contrast.mjs`): lê `design-system/tokens.json` e confere o contraste WCAG AA de 56 pares de cor (texto, botões, indicadores marcados, foco, status). Falha se um par ficar abaixo do mínimo (4,5 para texto, 3 para componentes).
+- `npm run check:contrast` (`design-system/scripts/check-contrast.mjs`): lê `design-system/tokens.json` e confere o contraste WCAG AA de 56 pares de cor, no modo claro e no escuro (112 no total) (texto, botões, indicadores marcados, foco, status). Falha se um par ficar abaixo do mínimo (4,5 para texto, 3 para componentes).
 - `npm run check:tokens` (`scripts/check-tokens.mjs`): procura cor em hex ou `px` solto em `app/pages`, `layouts`, `components` (inclusive `components/ui`), `features`, `data`, `composables`, `app.vue` e `error.vue`. Os dois arquivos soltos vão por uma pasta temporária, porque o validador só aceita pasta.
 
 ## Testes no navegador (Playwright): 115 testes, 230 execuções
@@ -106,7 +106,7 @@ Os números deste título (115 testes, 230 execuções) e da tabela abaixo são 
 
 | Arquivo | Testes |
 |---|---|
-| `site.spec.ts` | 28 |
+| `site.spec.ts` | 29 |
 | `agendar.spec.ts` | 6 |
 | `conta.spec.ts` | 11 |
 | `leitura.spec.ts` | 10 |
@@ -117,11 +117,11 @@ Os números deste título (115 testes, 230 execuções) e da tabela abaixo são 
 
 Ajudantes (não são testes): `ajudantes.ts` (montar cenário pela API e pelo banco, entrar no painel), `totp.ts` (gera o código do segundo fator) e `servidor.mjs` (o servidor estático).
 
-### site.spec.ts (28): páginas, acessibilidade, movimento e textos
+### site.spec.ts (29): páginas, acessibilidade, movimento e textos
 
 Para cada uma das 9 páginas (`/`, `/servicos`, `/portfolio`, `/agendar`, `/sobre`, `/contato`, `/meus-agendamentos`, `/privacidade`, `/termos`) um teste confere: um único `h1`; nenhuma violação do axe nas regras WCAG 2.2 AA; sem rolagem horizontal e sem elemento além da borda em 320 e 390 px; nenhuma requisição para endereço de terceiros; nenhum erro no console (pega tela quebrada e bloqueio da CSP).
 
-Outros 19 testes:
+Outros 20 testes:
 
 - Rota inexistente responde 404 com a página de erro. Sem JavaScript, a página 404 chega com o conteúdo no HTML.
 - Sem JavaScript, a página inicial não traz horários do dia em que o site foi gerado. Os horários só podem ser calculados no navegador, com o relógio de quem visita.
@@ -132,6 +132,7 @@ Outros 19 testes:
 - Com zoom de 200% e nome começando com emoji, o fluxo chega ao fim sem rolagem horizontal.
 - Movimento (6): trocar de etapa anima só `opacity` e `transform`, em 250 ms, e nada anima ao abrir a página; o botão encolhe ao ser pressionado, sem `transition: all`; com movimento reduzido, a entrada vira só um fade de 150 ms e o botão não encolhe; a folha do menu do celular anima e, com movimento reduzido, só faz fade; o cartão de resumo (desktop) entra uma vez só.
 - Rádio e caixa marcados mudam de cor (já houve um caso em que o marcado ficava branco).
+- Modo escuro: com o sistema escuro, a página inicial abre com `.dark`, passa no axe (contraste incluído) e o botão volta para o claro e lembra a escolha depois de recarregar.
 - Textos: o rodapé não chama o site de demonstração; `/privacidade` informa a retenção (24 meses, e 30 dias de cópias de segurança) e `/termos` não promete o que o site não faz (aprovação de pedidos, ações pelo site).
 
 ### agendar.spec.ts (6): a reserva de verdade

@@ -444,3 +444,29 @@ test('/privacidade informa a retenção e /termos não promete o que o site não
   await expect(page.locator('main')).not.toContainText('aguardando a aprovação');
   await expect(page.locator('main')).not.toContainText('pelo site');
 });
+
+test.describe('modo escuro', () => {
+  test.use({colorScheme: 'dark'});
+
+  test('segue o sistema, passa no axe e o botão troca e lembra a escolha', async ({page}) => {
+    const erros: string[] = [];
+    page.on('console', (m) => m.type() === 'error' && erros.push(m.text()));
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await expect(page.locator('[data-slot=skeleton]')).toHaveCount(0);
+    await esperarAnimacoes(page);
+    const axe = await new AxeBuilder({page})
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+
+    // No celular o botão fica no menu; no desktop, no topo.
+    const menu = page.getByRole('button', {name: 'Menu'});
+    if (await menu.isVisible()) await menu.click();
+    await page.getByRole('button', {name: 'Modo escuro'}).click();
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+    await page.reload();
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+    expect(erros).toEqual([]);
+  });
+});

@@ -70,7 +70,7 @@ const {contato} = useContato();
           <h2>Horários</h2>
           <p>Os horários mudam a cada semana. Veja os que estão livres e marque online.</p>
           <div>
-            <Button size="lg" as-child><NuxtLink to="/agendar">Ver horários livres</NuxtLink></Button>
+            <Button v-magnetico size="lg" as-child><NuxtLink to="/agendar">Ver horários livres</NuxtLink></Button>
           </div>
         </div>
       </Card>

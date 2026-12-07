@@ -25,6 +25,13 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: {lang: 'pt-BR'},
+      // Tema antes da primeira pintura (ver composables/useTema.ts): escolha guardada ou, sem ela, o sistema.
+      script: [
+        {
+          innerHTML:
+            "try{var t=localStorage.getItem('tema');if(t?t==='escuro':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark')}catch(e){}",
+        },
+      ],
       link: [
         {
           rel: 'preload',

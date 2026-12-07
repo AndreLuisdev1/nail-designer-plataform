@@ -4,11 +4,17 @@ import { readFileSync } from 'node:fs';
 
 const tokens = JSON.parse(readFileSync(new URL('../tokens.json', import.meta.url), 'utf8'));
 
-function resolve(path) {
+function pegar(path) {
   let node = tokens;
   for (const key of path.split('.')) node = node?.[key];
-  if (!node || node.$value === undefined) throw new Error(`Token inexistente: ${path}`);
-  const v = node.$value;
+  return node?.$value;
+}
+
+// No modo escuro, dark.semantic sobrepõe semantic e component pelo mesmo caminho, sem o prefixo.
+function resolve(path, escuro = false) {
+  const semPrefixo = path.replace(/^(semantic|component)\./, '');
+  const v = (escuro ? pegar(`dark.semantic.${semPrefixo}`) : undefined) ?? pegar(path);
+  if (v === undefined) throw new Error(`Token inexistente: ${path}`);
   return v.startsWith('{') ? resolve(v.slice(1, -1)) : v;
 }
 
@@ -97,8 +103,10 @@ const pairs = [
 const md = process.argv.includes('--md');
 let failures = 0;
 if (md) console.log('| Par | Cores | Razão | Mínimo | Resultado |\n|---|---|---|---|---|');
-for (const [label, fg, bg, min] of pairs) {
-  const [a, b] = [resolve(fg), resolve(bg)];
+for (const [modo, escuro] of [['', false], [' (escuro)', true]])
+for (const [rotulo, fg, bg, min] of pairs) {
+  const label = rotulo + modo;
+  const [a, b] = [resolve(fg, escuro), resolve(bg, escuro)];
   const r = ratio(a, b);
   const ok = r >= min;
   if (!ok) failures++;

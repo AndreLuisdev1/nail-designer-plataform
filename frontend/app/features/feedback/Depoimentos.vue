@@ -18,7 +18,7 @@ onMounted(async () => {
     <h2 id="depoimentos-titulo">O que dizem as clientes</h2>
     <ul class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       <li v-for="d in lista" :key="d.id">
-        <Card class="h-full gap-3 p-5">
+        <Card v-inclinar class="inclinavel h-full gap-3 p-5">
           <p class="flex" :aria-label="`Nota ${d.nota} de 5`" role="img">
             <Star
               v-for="n in 5"
