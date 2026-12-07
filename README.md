@@ -168,7 +168,7 @@ A versão 1.0 técnica está no ar, ligada ao projeto Supabase real. A decisão 
 - Os testes de navegador rodam só em Chromium (Pixel 7 emulado e desktop). Não há Safari nem Firefox.
 - A restauração do backup está provada só no banco local, não no projeto hospedado.
 
-Dois pontos não foram conferidos na fonte: se o projeto Supabase tem as 19 migrações e as duas Edge Functions publicadas (o DESIGN.md registra como informado pelo dono) e se o workflow de backup já rodou no GitHub (a confirmar na aba Actions).
+Ainda falta conferir no painel do Supabase que as 19 migrações e as duas Edge Functions estão publicadas no projeto real, e na aba Actions do GitHub que o workflow de backup já rodou.
 
 ## Licença
 
