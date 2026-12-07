@@ -9,7 +9,7 @@ A logo desta pasta foi **reconstruída** a partir da imagem do Instagram (150 px
 | `logo-horizontal.svg` / `logo-horizontal-ouro.svg` | Monograma à esquerda, nome à direita (cabeçalho) |
 | `logo-simbolo.svg` | Só o monograma (cabeçalho no celular, favicon) |
 | `logo-mono.svg` | Empilhada em uma cor só |
-| `demo.html` | Guia visual da marca. Abre sem internet; depende só de `../tokens.css`, `../../public/fonts/` e dos SVGs |
+| `demo.html` | Guia visual da marca. Abre sem internet; lê `../tokens.css`, os SVGs desta pasta e as fontes em `../../public/fonts/`. Esse caminho aponta para `public/fonts/` na raiz do repositório, que não existe (as fontes estão em `frontend/public/fonts/`), então o guia abre com fontes de reserva até o caminho ser corrigido no `demo.html`. |
 | `LICENSE-lucide.txt` | Licença dos ícones Lucide usados no demo |
 
 ## Como trocar pelo arquivo oficial

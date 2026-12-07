@@ -119,11 +119,11 @@ As cópias ficam 30 dias. Quando uma cliente exclui a conta, os dados da conta e
 
 ## Quando o backup para
 
-- Sem a variável `SUPABASE_URL`, o job é pulado (não falha). Enquanto o projeto real não existe, nada roda.
+- Sem a variável `SUPABASE_URL`, o job é pulado (não falha). Se a variável não foi criada (passo 8 de [projeto-supabase.md](projeto-supabase.md)), nada roda.
 - O GitHub desativa workflows agendados de repositório público depois de 60 dias sem atividade. O passo final do workflow (`gh workflow enable backup.yml`) deve reativar o próprio agendamento e reiniciar essa contagem (não conferi), mas só roda se o workflow rodar. Se ele nunca rodou ou já foi desativado, ligue de novo em Actions, no workflow Backup, pelo botão "Enable workflow".
 - O GitHub avisa por e-mail quando uma rodada falha. Confira em Settings, Notifications, que o aviso de Actions está ligado na sua conta.
 - O backup só roda a partir do ramo `main`: o GitHub só dispara agendamento e "Run workflow" de workflows que estão no ramo padrão.
 
 ## Não conferido
 
-O workflow nunca rodou no GitHub (o projeto real não existe). Não verifiquei a instalação do cliente do Postgres 17 no runner, a conexão pelo pooler do Supabase, o upload do artefato nem o efeito dos 60 dias. A restauração foi testada só no Supabase local.
+Não sei se o workflow já rodou no GitHub (a confirmar na aba Actions). Não verifiquei a instalação do cliente do Postgres 17 no runner, a conexão pelo pooler do Supabase, o upload do artefato nem o efeito dos 60 dias. A restauração foi testada só no Supabase local.

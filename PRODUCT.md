@@ -8,12 +8,12 @@ web
 
 ## Stack
 
-Nuxt 4 + Vue 3 + TypeScript, shadcn-vue (Reka UI), Tailwind v4 ligado aos tokens. Testes: Vitest, Playwright e axe. Lint: ESLint + Prettier. Hospedagem: Cloudflare Workers com arquivos estáticos; o site é gerado estático e lê o Supabase (banco e login) no navegador. O projeto Supabase real ainda não foi criado. Troca de stack feita em 28/11/2026 (antes: Next.js + Astryx). Detalhes no DESIGN.md, seção 6.
+Nuxt 4 + Vue 3 + TypeScript, shadcn-vue (Reka UI), Tailwind v4 ligado aos tokens. Testes: Vitest, Playwright e axe. Lint: ESLint + Prettier. Hospedagem: Cloudflare Workers com arquivos estáticos; o site é gerado estático e lê o Supabase (banco e login) no navegador. O site está no ar, ligado ao projeto Supabase real (região de São Paulo). Detalhes no DESIGN.md, seção 6.
 
 ## Users
 
 - **Clientes da Rachel:** chegam quase sempre pelo link do WhatsApp, no celular. Querem ver serviços, preços e trabalhos, e marcar um horário sem a troca de mensagens.
-- **Rachel (admin):** nail designer que atende sozinha. Gerencia agenda, serviços, cupons, clientes e feedbacks num painel.
+- **Rachel (admin):** nail designer que atende sozinha. Gerencia agenda, serviços, horários e clientes num painel (`/painel`), com senha e código TOTP. Cupons e feedbacks ainda não existem.
 
 ## Product Purpose
 
@@ -32,9 +32,9 @@ Trocar o agendamento manual (WhatsApp + papel) por um sistema em que a cliente e
 
 ## Capabilities and Constraints
 
-- Áreas: pública (serviços, portfólio, feedbacks, privacidade, termos), cliente (cadastro, agendar, meus agendamentos, meus dados) e admin.
+- Áreas: pública (início, serviços, portfólio, sobre, contato, privacidade, termos), cliente (agendar, meus agendamentos, meus dados) e admin (`/painel`: agenda, marcar horário, serviços, horários, clientes). Feedbacks públicos ainda não existem.
 - Coleta mínima: nome, e-mail, celular. Celular nunca público.
-- Backend: Supabase (banco e login). Serviços, horários e agendamentos vêm do banco; ainda são exemplos, rotulados, o portfólio, as fotos e o e-mail de contato.
+- Backend: Supabase (banco e login). Serviços, horários e agendamentos vêm do banco. Continuam como exemplo, rotulados, o portfólio, as fotos e o e-mail de contato.
 
 ## Brand Commitments
 
@@ -57,10 +57,10 @@ Trocar o agendamento manual (WhatsApp + papel) por um sistema em que a cliente e
 
 ## Accessibility & Inclusion
 
-WCAG 2.2 AA (o pedido atual sobe o RNF-21 de 2.1 para 2.2). Mobile primeiro, margem lateral de 16 px, nenhuma rolagem horizontal.
+WCAG 2.2 AA (RNF-21). Mobile primeiro, margem lateral de 16 px, nenhuma rolagem horizontal.
 
 ## Em aberto
 
 - Nome oficial do estúdio e logo.
 - Endereço: o usuário escolheu publicar o endereço completo. Alternativa recomendada por segurança: publicar só o bairro e enviar o endereço depois do agendamento confirmado.
-- Itens já listados em `docs/product/REQUIREMENTS.md` (notificações, moderação, retenção, metas de desempenho, backup).
+- Itens já listados em `docs/product/REQUIREMENTS.md` (verificação de e-mail, notificações, retenção de dados, desempenho, backup).

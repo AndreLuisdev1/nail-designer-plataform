@@ -1,5 +1,7 @@
 # Front da cliente ligado ao Supabase — design
 
+Status em 06/12/2026: implementado e publicado, menos o que a seção "Fora do escopo" lista. A fatia 5 (projeto real e publicação) foi feita, segundo o dono. Este arquivo é o registro das decisões de 01/12. Dois trechos descrevem o estado daquele dia e foram superados: a tabela `expediente` foi trocada por `faixas_atendimento` (spec do painel, 02/12), e a recuperação de senha pela Rachel já existe (função `redefinir-senha`). O estado atual está em `DESIGN.md` e em `MODELAGEM-BANCO.md`.
+
 Data: 01/12/2026. Revisado no mesmo dia: o login passou de código por e-mail para **e-mail e senha, sem confirmação por e-mail e sem SMTP** (decisão do dono, substitui a de 30/11). Requisitos cobertos: RF-01, RF-10 a RF-13, RF-16 (menos troca de e-mail), RNF-02, RNF-04, RNF-06, RNF-07. O banco que esta fase consome está em `supabase/migrations/` e descrito em `docs/product/MODELAGEM-BANCO.md`.
 
 ## Intenção

@@ -2,6 +2,12 @@
 
 Contexto em [OVERVIEW.md](OVERVIEW.md). Cada requisito tem um ID para ser referenciado em planos, testes e commits.
 
+Situação em 06/12/2026, conferida no código:
+
+- Entregues: RF-01, RF-10, RF-11, RF-12 (sem cupom), RF-13, RF-16 (sem troca de e-mail), RF-20, RF-22, RF-23 e RF-27.
+- Parciais: RF-02 (o portfólio existe, mas com espaços "Foto de exemplo", sem galeria gerenciada), RF-04 (as páginas existem, em rascunho), RF-21 (a tabela `bloqueios` vale para os horários, sem tela) e RF-26 (o prazo está em `configuracoes`, sem tela).
+- Sem código: RF-03, RF-14, RF-15, RF-24, RF-25, RF-28, RF-29 e RF-30.
+
 ---
 
 # REQUISITOS FUNCIONAIS
@@ -76,11 +82,12 @@ A cliente edita nome, e-mail e celular (o e-mail ainda não, ver abaixo), altera
 Define, semana a semana, as faixas de horário de cada data (mudança de 02/12/2026: o horário fixo por dia da semana deixou de existir). Uma pausa são duas faixas.
 - Aceite: alterações não apagam agendamentos já confirmados.
 - Entregue em `/painel/horarios`: adicionar, editar e remover faixas de hoje em diante, copiar a semana anterior, aviso de reservas afetadas e de semanas vazias.
-- **Fora do painel:** o intervalo entre atendimentos continua em `configuracoes`, mudado por SQL.
+- **Fora do painel:** as regras gerais (intervalo entre atendimentos, passo, antecedência mínima, dias abertos, limite de horários futuros) continuam em `configuracoes`, mudadas por SQL.
 
 **RF-21 — Bloqueios pontuais**
 Bloqueia datas ou faixas específicas (férias, feriados, compromissos).
 - Aceite: horários bloqueados deixam de aparecer para as clientes na hora.
+- Hoje: a tabela `bloqueios` é respeitada por `horarios_disponiveis`, mas o painel não tem tela para ela. Para fechar um período, a Rachel tira ou encurta a faixa de atendimento.
 
 **RF-22 — Serviços**
 Cria, edita e desativa serviços (nome, descrição, duração, valor) sem mexer em código.
@@ -151,7 +158,7 @@ Métricas por período selecionável:
 
 **RNF-20** — Mobile-first: todo o fluxo da cliente funciona bem no celular (a maioria vai chegar pelo link do WhatsApp).
 
-**RNF-21** — Acessibilidade WCAG 2.1 AA.
+**RNF-21** — Acessibilidade WCAG 2.2 AA.
 
 **RNF-22** — Datas e horários sempre no fuso `America/Sao_Paulo`.
 
@@ -162,6 +169,5 @@ Métricas por período selecionável:
 - **Verificação de e-mail e recuperação automática de senha:** dependem de SMTP; adiadas por decisão do dono (01/12/2026). Enquanto isso, o e-mail da cliente não é verificado.
 - **Notificações:** canal para avisar a cliente (confirmação, resultado de cancelamento, lembrete) e a Rachel (novo agendamento, pedido pendente). WhatsApp tem custo e burocracia; e-mail é a alternativa.
 - **Retenção de dados:** decidido em 30/11/2026: 24 meses sem agendar, aviso por e-mail e anonimização. Nada disso está implementado, e o aviso por e-mail depende de SMTP. A política de privacidade diz que a rotina está em preparação e que a anonimização ou exclusão pode ser pedida à Rachel. Antes de haver dado real, o dono decide: implementar a rotina (SQL rodado à mão, ou `pg_cron` se o plano gratuito permitir, a confirmar) ou mudar o texto.
-- **Desempenho:** metas a definir.
-- **Backup do banco:** a custo zero, por workflow agendado no GitHub Actions com dump criptografado (decisão de 01/12/2026); precisa funcionar, com restauração testada, antes de guardar dados reais de clientes.
-- **Hospedagem/stack:** será registrada no CLAUDE.md.
+- **Desempenho:** as metas estão no DESIGN.md, seção 7. Falta medir o JS inicial.
+- **Backup do banco:** a custo zero, por workflow agendado no GitHub Actions com dump criptografado (decisão de 01/12/2026); precisa funcionar, com restauração testada, antes de guardar dados reais de clientes. A primeira rodada no GitHub: a confirmar.

@@ -1,6 +1,6 @@
 # Design system: Agenda da Rachel
 
-Versão 0.5 (Etapas 1 a 3, site refeito em Nuxt + shadcn-vue; site ligado ao Supabase), 01/12/2026. Fonte única dos valores: [design-system/tokens.json](design-system/tokens.json). [design-system/tokens.css](design-system/tokens.css) é gerado a partir dele; não edite o CSS à mão.
+Atualizado em 06/12/2026. Fonte única dos valores: [design-system/tokens.json](design-system/tokens.json). [design-system/tokens.css](design-system/tokens.css) é gerado a partir dele; não edite o CSS à mão.
 
 ```bash
 # dentro de frontend/
@@ -15,7 +15,7 @@ Contexto do produto em [PRODUCT.md](PRODUCT.md) e [docs/product/](docs/product/)
 
 ## 1. Direção
 
-**O padrão do setor, feito com capricho, nas cores da marca.** Taupe e dourado da logo, serifa para títulos, sans geométrica para o resto, muito respiro, cantos suaves. A escolha foi consciente, numa rodada de direções em que a convenção ganhou de alternativas mais ousadas. A régua de acabamento é a de estúdios de beleza premium brasileiros. Em 27/11/2026 o rosé inicial deu lugar ao taupe e ao dourado da logo oficial, escolhidos numa comparação lado a lado (versão "dourada").
+**O padrão do setor, feito com capricho, nas cores da marca.** Taupe e dourado da logo, serifa para títulos, sans geométrica para o resto, muito respiro, cantos suaves. A escolha foi consciente, numa rodada de direções em que a convenção ganhou de alternativas mais ousadas. A régua de acabamento é a de estúdios de beleza premium brasileiros. A paleta (taupe e dourado) foi escolhida pelo dono numa comparação lado a lado.
 
 Cena física: a cliente abre o link no celular, de dia, muitas vezes no transporte ou no trabalho, com uma mão só. Por isso o fundo é claro, o texto tem alto contraste, os alvos de toque são grandes e a ação principal fica ao alcance do polegar.
 
@@ -97,7 +97,7 @@ Na logo original, o dourado sobre o taupe tem contraste de 2,1:1. Logotipos são
 
 Status: `green` 50/600/700, `amber` 50/600/700, `red` 50/600/700, `blue` 50/600/700. Também `white`.
 
-**Semânticas**. Os nomes (`--color-text-primary`…) vêm da época do Astryx e foram mantidos na troca para Nuxt, porque renomear não traz ganho e mexeria no contraste e na demo. `main.css` liga cada um às variáveis do shadcn-vue:
+**Semânticas**, os nomes que os componentes usam (`--color-text-primary`…). O `main.css` liga cada um às variáveis do shadcn-vue:
 
 | Token | Primitiva | Uso |
 |---|---|---|
@@ -193,7 +193,7 @@ Proibido: gold-300 ou gold-400 como cor de texto ou como único contorno de um c
 
 | Papel | Família | Por quê |
 |---|---|---|
-| Títulos e display (`--font-family-heading`) | **Young Serif** (peso único 400, sem itálico) | Serifa robusta e acolhedora, com traços grossos que se leem bem no celular e em tamanho pequeno. Trocou o Bodoni Moda em 27/11/2026: os traços finos dele sumiam nos títulos de 18 a 25 px (feedback do dono do projeto). |
+| Títulos e display (`--font-family-heading`) | **Young Serif** (peso único 400, sem itálico) | Serifa acolhedora, com traços grossos que se leem bem no celular e em tamanho pequeno. Foi escolhida no lugar da Bodoni Moda, cujos traços finos sumiam nos títulos de 18 a 25 px (feedback do dono do projeto). |
 | Texto, interface, números (`--font-family-body`) | **Jost** (variável, `wght` 100–900, itálico) | Geométrica no espírito da Futura, comum em marcas de beleza, mas com aberturas largas o bastante para ler preço e horário no celular. |
 
 Ambas têm licença SIL Open Font License 1.1 e acentuação completa do português.
@@ -245,6 +245,7 @@ Tingidas com o taupe-800, nunca preto puro: `--shadow-low` (cartão em repouso),
 | `--duration-medium` | 250 ms | Abrir e fechar menu, folha, alerta |
 | `--duration-slow` | 400 ms | Transição de etapa no agendamento |
 | `--ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | Entrada e movimento |
+| `--ease-entrance`, `--ease-move` | `cubic-bezier(0.2, 0, 0, 1)` (a mesma de `--ease-standard`) | Entrada e movimento; `--ease-entrance` é a que as saídas usam |
 | `--ease-exit` | `cubic-bezier(0.4, 0, 1, 1)` | Saída (hoje sem uso, ver abaixo) |
 | `--scale-press` | 0,97 | Botão e horário pressionados |
 
@@ -285,10 +286,10 @@ Os componentes são do shadcn-vue (comportamento e acessibilidade vêm do Reka U
 | Etapas do agendamento | `Stepper`, desenhado em barras | semânticos |
 | Carregando | `Skeleton` | semânticos |
 
-Três decisões da troca de Astryx para shadcn-vue. As duas primeiras foram escolhidas pelo dono, vendo as opções lado a lado; a terceira é técnica:
+Três decisões sobre os componentes. As duas primeiras foram escolhidas pelo dono, vendo as opções lado a lado; a terceira é técnica:
 
-- **Stepper em barras.** O Stepper do shadcn-vue desenha círculos; o site anterior usava barras, e as barras ficaram.
-- **Cabeçalho encostado nas bordas** da tela, como no site anterior.
+- **Stepper em barras.** O Stepper do shadcn-vue desenha círculos; o site usa barras.
+- **Cabeçalho encostado nas bordas** da tela.
 - **Horários e seletor de serviço da home com `Toggle` soltos**, e não `ToggleGroup`: o grupo de seleção única vira rádio e deixa a cliente desmarcar o horário escolhido, e o grupo horizontal quebrava palavras em 320 px.
 
 O calendário é o do Reka: a tabela dele tem `role="application"` (não `grid`) e abre no mês do primeiro dia com vaga.
@@ -356,13 +357,13 @@ Todo dado mockado (horário de exemplo, serviço de exemplo, foto de exemplo, de
 
 ---
 
-## 6. Stack (trocada em 28/11/2026)
+## 6. Stack
 
-Em 26/11/2026 a stack era Next.js + React + Astryx. Em 28/11/2026 o dono trocou por Nuxt 4 + Vue 3 + shadcn-vue, porque trabalha com Vue e consegue manter o site sozinho. O produto, as páginas e o visual continuam os mesmos. O design da troca está em [docs/superpowers/specs/2026-11-28-troca-para-nuxt-shadcn-vue-design.md](docs/superpowers/specs/2026-11-28-troca-para-nuxt-shadcn-vue-design.md).
+Nuxt 4 + Vue 3 + shadcn-vue + Cloudflare Workers, porque o dono trabalha com Vue e consegue manter o site sozinho.
 
 | Camada | Escolha | Justificativa |
 |---|---|---|
-| Framework e build | **Nuxt 4 + Vue 3 + TypeScript estrito**, com `nuxt generate` | Rotas por arquivo, como no Next, e HTML pronto em cada página (SEO e primeiro carregamento no celular). Vue puro com Vite entregaria página vazia. As áreas de login futuras podem rodar só no navegador, por rota. |
+| Framework e build | **Nuxt 4 + Vue 3 + TypeScript estrito**, com `nuxt generate` | Rotas por arquivo e HTML pronto em cada página (SEO e primeiro carregamento no celular). Vue puro com Vite entregaria página vazia. O cliente do Supabase só roda no navegador (`composables/useSupabase.ts`). |
 | Componentes | **shadcn-vue** (Reka UI), via módulo `shadcn-nuxt` | Os componentes são copiados para `app/components/ui/`, então o código é do projeto. |
 | Gerenciador de pacotes | **npm** | Já vem com o Node 22; nenhuma ferramenta a mais para manter. |
 | Estilo | **Tailwind CSS v4** (`@tailwindcss/vite`) com `@theme` ligado ao `tokens.css` | A v4 lê variáveis CSS nativamente, então o Tailwind usa os tokens sem duplicar valor. |
@@ -375,23 +376,21 @@ Em 26/11/2026 a stack era Next.js + React + Astryx. Em 28/11/2026 o dono trocou 
 | Formatação | **Prettier** | Acaba com discussão de estilo no PR. |
 | CI | **GitHub Actions**, dentro de `frontend/` | Cada PR prova que não quebrou contraste, tokens nem o fluxo. Ver a seção 8. |
 
-**Hospedagem: Cloudflare Workers com arquivos estáticos**, no ar desde a Etapa 4 (29/11/2026). É gratuita e permite uso comercial (a Vercel Hobby não permite). O Cloudflare juntou o Pages ao Workers, então o site usa o Workers só para servir arquivos, sem código de servidor. O build é estático (`npm run generate`, saída em `frontend/.output/public`). A configuração está em `frontend/wrangler.jsonc` (worker `rachelferreira-nails`). Os cabeçalhos de segurança estão em `frontend/public/_headers` e a página de erro em `404.html`; o Workers os usa como o Pages usava. Endereço de produção: https://rachelferreira-nails.rachel-ferreira-nails.workers.dev.
+**Hospedagem: Cloudflare Workers com arquivos estáticos**, no ar desde 29/11/2026. É gratuita e permite uso comercial. O site usa o Workers só para servir arquivos, sem código de servidor. O build é estático (`npm run generate`, saída em `frontend/.output/public`). A configuração está em `frontend/wrangler.jsonc` (worker `rachelferreira-nails`). Os cabeçalhos de segurança estão em `frontend/public/_headers` e a página de erro em `404.html`. Endereço de produção: https://rachelferreira-nails.rachel-ferreira-nails.workers.dev.
 
-**Backend: Supabase**, em `supabase/`. O banco está modelado em [docs/product/MODELAGEM-BANCO.md](docs/product/MODELAGEM-BANCO.md); as migrações ficam em `supabase/migrations` e os testes em `supabase/tests` (ver `frontend/tests/README.md`). Desde 01/12/2026 o site fala com ele: lê serviços e horários, cadastra e autentica clientes, grava agendamentos, lista "Meus agendamentos", edita dados e exclui a conta (spec em [docs/superpowers/specs/2026-12-01-front-cliente-design.md](docs/superpowers/specs/2026-12-01-front-cliente-design.md)). Segundo a spec do painel (02/12/2026), o projeto Supabase real já existe com as migrações do núcleo; o roteiro está em [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md). WhatsApp como integração (login ou lembrete) foi cancelado por enquanto; os links `wa.me` de contato continuam, porque são só links. Decisões de 30/11 e 01/12/2026:
+**Backend: Supabase**, em `supabase/`. O banco está modelado em [docs/product/MODELAGEM-BANCO.md](docs/product/MODELAGEM-BANCO.md); as migrações ficam em `supabase/migrations` e os testes em `supabase/tests` (ver `frontend/tests/README.md`). O site fala com ele: lê serviços e horários, cadastra e autentica clientes, grava agendamentos, lista "Meus agendamentos", edita dados e exclui a conta (spec em [docs/superpowers/specs/2026-12-01-front-cliente-design.md](docs/superpowers/specs/2026-12-01-front-cliente-design.md)). O projeto Supabase real fica na região de São Paulo, com as 19 migrações aplicadas e as duas Edge Functions publicadas (informado pelo dono em 06/12/2026; não conferi no painel do Supabase). O roteiro de criação e a lista de itens antes de abrir para clientes estão em [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md). WhatsApp como integração (login ou lembrete) foi cancelado por enquanto; os links `wa.me` de contato continuam, porque são só links. Decisões:
 
 - Postgres com RLS, e RPCs para tudo que muda agenda, dados pessoais ou consentimento. Projeto na região de São Paulo.
-- **Login da cliente por e-mail e senha, sem confirmação de e-mail e sem SMTP** (decisão de 01/12/2026, que substitui a de código por e-mail), dentro da etapa "Seus dados" do agendamento, sem tela de cadastro separada. Login anônimo desligado. A Rachel entra com senha forte e TOTP. O e-mail da cliente não é verificado, e a recuperação de senha é feita pela Rachel (RF-11).
+- **Login da cliente por e-mail e senha, sem confirmação de e-mail e sem SMTP** (decisão de 01/12/2026), dentro da etapa "Seus dados" do agendamento, sem tela de cadastro separada. Login anônimo desligado. A Rachel entra com senha forte e TOTP. O e-mail da cliente não é verificado, e a recuperação de senha é feita pela Rachel (RF-11).
 - **Sessão só na memória do navegador** (`persistSession: false` no supabase-js). Ao recarregar a página, a cliente informa e-mail e senha de novo.
 - **Exceção: a sessão da Rachel no painel fica lembrada no aparelho dela** (02/12/2026, decisão do dono). Ela abre o painel várias vezes por dia, e pedir senha e código do celular a cada vez não era viável. Limites: só o painel (`/painel`) usa um cliente Supabase próprio com a sessão guardada no navegador, numa chave separada; o site da cliente continua só em memória; a sessão vale no máximo 7 dias, contados no aparelho, porque o plano gratuito do Supabase não tem limite de duração de sessão; "Sair" apaga na hora; nenhum dado de cliente é guardado, só o acesso. O risco aceito: quem pegar o aparelho dela desbloqueado vê o painel. Está dito na política de privacidade.
-- **Leitura em tempo de execução, não na hora de gerar o site** (01/12/2026). Serviços, horários e expediente são lidos do banco no navegador, com esqueleto de carregamento; assim um preço alterado pela Rachel aparece sem publicar o site de novo (RF-01). O HTML gerado traz só o esqueleto, e o horário livre de hoje nunca fica congelado no dia do build.
+- **Leitura em tempo de execução, não na hora de gerar o site** (01/12/2026). Serviços e faixas de atendimento são lidos do banco no navegador, com esqueleto de carregamento; assim um preço alterado pela Rachel aparece sem publicar o site de novo (RF-01). O HTML gerado traz só o esqueleto, e o horário livre de hoje nunca fica congelado no dia do build.
 - **Exclusão de conta só com `deleteUser`** (01/12/2026). A Edge Function `excluir-conta` confere o token e chama `auth.admin.deleteUser`. O gatilho `clientes_desvinculado` e a FK `ON DELETE SET NULL` anonimizam a ficha e cancelam os horários futuros na mesma transação, então a operação pode ser repetida se falhar.
-- **A função roda com `verify_jwt: false` e CORS `*`** (declarado em `supabase/config.jsonc`). O gateway não pode exigir login antes, senão barraria o `OPTIONS` do navegador, que não leva `Authorization`. A função confere o token sozinha (`auth.getUser`) e só aceita `POST`. O `*` basta porque a autenticação é um cabeçalho, não um cookie.
-- **Feedback só vai ao ar depois da aprovação da Rachel.** O comentário é texto livre e pode trazer celular ou nome.
+- **As duas Edge Functions rodam com `verify_jwt: false` e CORS `*`** (declarado em `supabase/config.jsonc`). O gateway não pode exigir login antes, senão barraria o `OPTIONS` do navegador, que não leva `Authorization`. Cada função confere o token sozinha e só aceita `POST`: a `excluir-conta` exige o token da própria cliente, e a `redefinir-senha` exige o da administradora com `aal2`. O `*` basta porque a autenticação é um cabeçalho, não um cookie.
 - **Custo do projeto: R$ 0** (decisão de 01/12/2026): só planos gratuitos. Backup do banco por workflow agendado no GitHub Actions, com dump criptografado e retenção de 30 dias; o mesmo workflow mantém o projeto Supabase Free ativo. Precisa estar funcionando antes de haver dado real de cliente.
-- Construção por fatias: primeiro o núcleo (serviços, expediente, bloqueios, configuração, clientes, consentimentos, agendamentos, RLS e painel básico); depois cancelamento e reagendamento, cupons, feedback com portfólio, e por último o dashboard.
-- Saiu do código, por ter perdido a função: `horariosLivres`, `proximosDias` e `aplicarCupom`, `data/agenda-exemplo.ts`, os dados de exemplo de serviços, o campo de cupom e os testes dessas funções. Ficaram as funções de formatação (`lib/agenda.ts`) e os dados e selos "Exemplo" do portfólio, do e-mail da marca e do texto da página Sobre.
+- Dados de exemplo que continuam no site, sempre com o selo "Exemplo": as fotos do portfólio, o e-mail da marca e o texto da página Sobre.
 
-**Banco: núcleo e painel.** Tem serviços e categorias, faixas de atendimento por data, bloqueios, clientes, consentimentos e agendamentos, com RLS, as RPCs de agendar (`horarios_disponiveis`, `criar_agendamento`), as da cliente (dados, consentimento, exportação e anonimização da conta) e as de administração (criar agendamento, mudar status, ficha manual, vincular ficha). Há duas Edge Functions, `excluir-conta` e `redefinir-senha` (`supabase/functions/`). O painel da Rachel está em `/painel` (seção 10). **Ainda não existe:** cancelamento e reagendamento, cupons, feedback e portfólio, Storage e dashboard.
+**Banco: núcleo e painel.** Nove tabelas em `public`: `configuracoes`, `categorias_servico`, `servicos`, `faixas_atendimento`, `bloqueios`, `clientes`, `consentimentos`, `agendamentos` e `historico_status`, todas com RLS. As funções chamadas pelo site são `horarios_disponiveis` e `criar_agendamento` (agendar); `aceitar_termos_vigentes`, `definir_consentimento_promocoes`, `atualizar_meus_dados` e `exportar_meus_dados` (cliente); e, para a administradora, `admin_criar_agendamento`, `admin_alterar_status`, `admin_atualizar_cliente_manual`, `admin_vincular_cliente`, `admin_anonimizar_ficha_manual` e `admin_substituir_faixas`. A lista completa, com regras e erros, está em [docs/product/MODELAGEM-BANCO.md](docs/product/MODELAGEM-BANCO.md). As Edge Functions são `excluir-conta` e `redefinir-senha` (`supabase/functions/`). O painel da Rachel está em `/painel` (seção 10). **Ainda não existe:** cancelamento e reagendamento, cupons, feedback e portfólio dinâmico, Storage e dashboard.
 
 Como rodar tudo no computador (dentro de `frontend/`; precisa do Docker Desktop ligado, e no Windows a pasta `bin` do Docker pode precisar estar no PATH). O site lê a URL e a chave pública do banco de `frontend/.env`, que o `db:env` grava:
 
@@ -405,7 +404,7 @@ npm run test:e2e   # gera o site e roda os testes no navegador
 
 - `npm run db:start` já serve as funções `excluir-conta` e `redefinir-senha` pelo `edge-runtime` (a declaração, com `verify_jwt: false`, está em `supabase/config.jsonc`); não precisa de `supabase functions serve`. Para subir só o necessário, como o CI faz: `npm run db:start -- -x storage-api,imgproxy,mailpit,studio,postgres-meta,logflare,vector,supavisor`.
 - `npm run db:reset`: recria o banco com os dados de exemplo (`supabase/seed.sql`); `npm run db:reset:vazio`: recria sem eles.
-- `npm run db:test`: recria o banco vazio e roda os testes pgTAP (621) em dois fusos.
+- `npm run db:test`: recria o banco vazio e roda os testes pgTAP (10 arquivos, contagem em `frontend/tests/README.md`) em dois fusos.
 - `npm run db:concorrencia`: corrida real entre duas sessões (exige banco vazio).
 - `npm run db:cadastro`: prova, sem navegador, que o cadastro por senha funciona sem confirmar e-mail e que a conta agenda.
 - `npm run db:restaurar-teste`: prova que o backup restaura (cria conta, faz o dump, recria o banco, restaura e confere). Apaga o banco local e termina com `npm run db:reset`.
@@ -432,7 +431,7 @@ Fora da stack, de propósito: commitlint e husky (a convenção de commit está 
 
 ### Desempenho
 
-Metas para as páginas públicas, num celular intermediário em 4G: LCP abaixo de 2,5 s, INP abaixo de 200 ms, CLS abaixo de 0,1; fontes abaixo de 150 KB no total (53 KB hoje). **JS inicial.** Na stack antiga (Next + Astryx) a meta de 150 KB gzip não era atingível: a página de serviços tinha 340 KB, a inicial 357 KB e o agendamento 397 KB. Esses números não valem mais, e o JS do site em Nuxt ainda não foi medido. Medir na Etapa 4 e voltar à meta de 150 KB. Imagens em AVIF ou WebP com `srcset`/`sizes`, dimensões declaradas, e `loading="lazy"` fora da primeira tela. Páginas públicas geradas como estáticas.
+Metas para as páginas públicas, num celular intermediário em 4G: LCP abaixo de 2,5 s, INP abaixo de 200 ms, CLS abaixo de 0,1; fontes abaixo de 150 KB no total (53 KB hoje). **JS inicial:** meta de 150 KB gzip; o total ainda não foi medido (a única medida é o acréscimo do cliente do Supabase, na seção 9). Imagens em AVIF ou WebP com `srcset`/`sizes`, dimensões declaradas, e `loading="lazy"` fora da primeira tela. Páginas públicas geradas como estáticas.
 
 ### SEO
 
@@ -445,7 +444,7 @@ Metas para as páginas públicas, num celular intermediário em 4G: LCP abaixo d
 - Sem cookie de terceiros, logo sem banner de cookies. Se isso mudar, consentimento antes de carregar.
 - Formulário do agendamento: os dados vão ao Supabase (cadastro e `criar_agendamento`) e a mais ninguém. Nada fica no navegador depois que a página fecha, e nada vai para a URL.
 - Depoimento público mostra só o primeiro nome (RF-03).
-- Endereço da Rachel: por decisão sua, será publicado completo. O dado é dela, não de uma cliente; mesmo assim, o DESIGN.md recomenda bairro em público e endereço completo na confirmação. Ver PRODUCT.md, "Em aberto".
+- Endereço da Rachel: publicado completo, por decisão do dono. O dado é dela, não de uma cliente. A alternativa mais segura (só o bairro em público, endereço completo na confirmação) está em PRODUCT.md, "Em aberto".
 - Cabeçalhos (em `frontend/public/_headers`): CSP restrita a `'self'` e, em `connect-src`, à origem do projeto Supabase (com `'unsafe-inline'` em script e estilo), `Referrer-Policy: strict-origin-when-cross-origin`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security` e `Permissions-Policy` negando câmera, microfone, geolocalização e pagamento. Os testes e2e servem o site com esses mesmos cabeçalhos.
 
 ### Mobile primeiro
@@ -535,27 +534,24 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 - Redefinição de senha: a cliente tem onde trocar a provisória ("Meus dados"), mas o site não a obriga.
 - Motivo de cancelamento: o texto livre vai para o histórico (`historico_status`) e pode conter nome ou celular. Ele é apagado quando a ficha é anonimizada (migração `20261205000200_`), e a migração `20261206000100_` descarta o motivo digitado depois, ao mudar a situação de uma reserva antiga de ficha já anonimizada.
 - Painel: a CSP permite `'unsafe-inline'` em script e a sessão da Rachel fica no `localStorage`. Um script injetado leria o token. Ver o item de CSP com hashes acima.
-- Roteiro de go-live em [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md): falta aplicar as migrações do painel, publicar as funções, ativar o TOTP e conferir no projeto hospedado o limite de tentativas do TOTP e o fim das sessões na redefinição.
+- No projeto hospedado, a conferir (passos 5 e 12 de [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md)): o limite de tentativas do código TOTP e o fim das sessões da cliente quando a Rachel redefine a senha. O `noindex` do site continua no `layouts/default.vue` até o último item do passo 15.
 - Troca de e-mail da cliente (RF-16): não entregue. Sem confirmação por e-mail, deixar a cliente mudá-lo piora o risco de e-mail não verificado.
-- Cupons: sem a fatia do banco, o campo de cupom saiu do assistente.
 - Cancelar e reagendar pelo site (RF-14, RF-25): não existe. Três telas ainda dizem "Cancelamento até 48 h antes" (`pages/index.vue`, `pages/servicos.vue` e o assistente em `features/agendamento/Agendamento.vue`), enquanto os termos dizem para falar direto com a Rachel. Alinhar os textos quando a fatia de cancelamento existir.
 - Exclusão de conta, três pontos em aberto: (1) corrida estreita: um `criar_agendamento` em andamento no instante do `deleteUser` pode gravar uma reserva confirmada para a ficha já anonimizada; considerar recusar reservas de ficha com `anonimizado_em`. (2) Quando existirem imagens de feedback no Storage, a função tem de apagar os arquivos **antes** do `deleteUser`. (3) A função não tem limite de chamadas (`verify_jwt: false` e CORS `*`); cada chamada com um token inválido ainda gera uma consulta ao Auth.
 - `anonimizar_conta` fica no banco para uso administrativo; ela bane com `banned_until` finito (agora + 100 anos) porque o GoTrue quebra com `infinity` (erro 500 ao carregar e ao apagar o usuário).
-- Cadastro por senha: o gatilho `ao_criar_usuario` é provado por `npm run db:cadastro` e pelos e2e de `conta.spec.ts`. Com a confirmação de e-mail desligada (`enable_confirmations = false`), o `/signup` não depende de e-mail.
-- Restauração do backup dentro do projeto hospedado: não provada (o `postgres` hospedado não é superusuário). O caminho provado é um Supabase local novo ([docs/ops/backup.md](docs/ops/backup.md)). A primeira rodada de `backup.yml` no GitHub ainda não aconteceu.
-- Os e2e consomem umas 30 h da agenda de exemplo por rodada completa: rode `npm run db:reset` antes de `npm run test:e2e` (e ao ver horários esgotados).
-- Reagendamento: `anonimizar_conta` e o gatilho de desvínculo cancelam pedidos `reagendamento_pendente`; a spec (5.1) diz `recusado`: alinhar quando o reagendamento existir.
+- Restauração do backup dentro do projeto hospedado: não provada (o `postgres` hospedado não é superusuário). O caminho provado é um Supabase local novo ([docs/ops/backup.md](docs/ops/backup.md)). Se o `backup.yml` já rodou no GitHub: a confirmar.
+- Reagendamento: `anonimizar_conta` e o gatilho de desvínculo cancelam pedidos `reagendamento_pendente`; quando o reagendamento existir, avaliar se o estado certo é `recusado`.
 - O job `banco` do CI já rodou no GitHub nos PRs da fase e passou; falta decidir se ele vira verificação obrigatória da `main`.
 - Depoimentos: a seção existe nos requisitos (RF-03), mas não foi desenhada para não inventar avaliações.
 
 ---
 
-## 10. Decisões do site (Etapa 3)
+## 10. Decisões do site
 
 ### Tema e tokens no código
 
 - `frontend/app/assets/css/main.css` importa `design-system/tokens.css` e declara as variáveis que o shadcn-vue espera (`--primary`, `--border`, `--ring`…), cada uma apontando para um token semântico (`--primary: var(--button-primary-bg)`). O bloco `@theme inline` expõe cores, fontes, tamanhos de texto, raios e sombras dos tokens ao Tailwind, por cima dos temas `--color-*`, `--font-*`, `--text-*`, `--radius-*` e `--shadow-*` dele. Sem hex no `main.css`.
-- Os ajustes que o tema do Astryx fazia agora ficam nas variantes `cva` dos componentes em `app/components/ui/`: botão em pílula, botão principal dourado com borda, botão secundário branco com borda taupe, horário e dia marcados em dourado com borda escura de 2 px e negrito, e o selo "Exemplo" (variante `exemplo` do `Badge`) em âmbar claro. Variantes que o site não usa (`destructive`, `outline`, `link`, `xs`, `sm`…) foram apagadas e voltam com um novo `add` se precisarem.
+- Os ajustes de tema ficam nas variantes `cva` dos componentes em `app/components/ui/`: botão em pílula, botão principal dourado com borda, botão secundário branco com borda taupe, horário e dia marcados em dourado com borda escura de 2 px e negrito, e o selo "Exemplo" (variante `exemplo` do `Badge`) em âmbar claro. Variantes que o site não usa (`destructive`, `outline`, `link`, `xs`, `sm`…) foram apagadas e voltam com um novo `add` se precisarem.
 - O foco visível vem de uma regra global `:focus-visible` no `main.css`, lida dos tokens `--focus-outline-*`, e não dos anéis que cada componente do shadcn traz.
 - Dois valores moram no `main.css` fora do `tokens.json`: o breakpoint `--breakpoint-xs` (24rem, literal porque media query não aceita `var()`, usado nas 2 colunas de fotos em 390 px) e a conta do `--calendar-cell`. O utilitário `link` do `main.css` dá o sublinhado dos links.
 - `tokens.css` também alimenta o `design-system/brand/demo.html`.

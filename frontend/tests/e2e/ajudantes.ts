@@ -33,7 +33,7 @@ export async function cadastrarNaEtapa(
 ) {
   await page.getByRole('textbox', {name: /^Nome/}).fill(dados.nome ?? 'Ana Souza');
   await page.getByRole('textbox', {name: /^E-mail/}).fill(dados.email ?? emailNovo());
-  await page.getByRole('textbox', {name: /^Celular/}).fill(dados.celular ?? '(12) 99657-9458');
+  await page.getByRole('textbox', {name: /^Celular/}).fill(dados.celular ?? '(11) 98765-4321');
   await page.getByLabel(/^Senha/).fill(SENHA);
   await page.getByRole('checkbox', {name: /Li e aceito/}).check();
   await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
@@ -91,7 +91,7 @@ export async function criarContaApi(nome = 'Bia Costa') {
   const token = r.json.access_token as string;
   const ficha = await api(
     '/rest/v1/rpc/atualizar_meus_dados',
-    {p_nome: nome, p_celular: '12996579458'},
+    {p_nome: nome, p_celular: '11987654321'},
     token,
   );
   expect(ficha.status).toBe(200);

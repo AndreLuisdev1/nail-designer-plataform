@@ -2,7 +2,7 @@
 
 Para o dono do projeto, que nunca usou o Supabase. Cada passo diz o que clicar ou digitar e o que você deve ver. O custo é R$ 0: só planos gratuitos. Nenhum passo pede cartão de crédito nem domínio pago.
 
-Situação em 05/12/2026: a spec do painel (`docs/superpowers/specs/2026-12-02-painel-rachel-design.md`) diz que o projeto real já existe, com as migrações do núcleo aplicadas e o TOTP ligado. O que mais deste roteiro já foi feito nele está a confirmar. Se um passo já estiver feito, confira o resultado e siga. Para o painel da Rachel, a ordem é: passo 4 (migrações novas), passo 6 (funções), passo 13 (publicar o site), passo 12 (conta e TOTP da Rachel, no `/painel` do site publicado) e passo 11 (a Rachel cadastra serviços e horários sozinha, pelo painel). Enquanto ela não cadastra, o site público fica sem serviços para agendar: só divulgue o endereço depois do passo 11.
+Situação em 06/12/2026, segundo o dono: o site está no ar no Cloudflare Workers, o projeto Supabase real existe na região de São Paulo, as 19 migrações estão aplicadas, as duas funções estão publicadas e o painel `/painel` abre com TOTP. Não conferi nada disso no painel do Supabase. Os passos 1 a 6, 8, 9, 12 e 13 ficam aqui para recriar o projeto ou recuperar um acesso. O que ainda vale como lista de trabalho é o passo 15, "Antes de abrir para clientes": o endereço do site só deve ser divulgado depois dele. O que foi feito além do informado, como a primeira rodada do backup, está a confirmar.
 
 Este roteiro não foi testado de ponta a ponta num projeto real. Os nomes de botões e menus do painel do Supabase podem estar um pouco diferentes. Se uma tela não bater com o texto, pare e pergunte antes de seguir.
 
@@ -56,7 +56,7 @@ npx supabase --workdir .. link --project-ref <REF>
 
 O `login` abre o navegador para você autorizar. O `link` termina com uma mensagem de que ligou o projeto; ele pode pedir a senha do banco (passo 2).
 
-Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas do banco; estão em `supabase/migrations/`. São 19 arquivos: 11 do núcleo (do `20261201000100_` ao `20261201001000_`) e 8 do painel:
+Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas do banco; estão em `supabase/migrations/`. São 19 arquivos: 11 do núcleo (do `20261201000100_` ao `20261201001000_`) e 8 do painel (o dono informou que os 19 já estão aplicados no projeto real):
 
 - `20261202000100_faixas_atendimento.sql`
 - `20261202000200_servico_mostrar_duracao.sql`
@@ -67,15 +67,9 @@ Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas 
 - `20261205000200_historico_sem_motivo_na_anonimizacao.sql`
 - `20261206000100_motivo_ignorado_em_ficha_anonimizada.sql`
 
-Se o núcleo já está no projeto real, a CLI deve listar só os 8 do painel. Aplique-os antes de publicar a função `redefinir-senha` (passo 6), que depende da `20261205000100_`, e antes do PR final para a `main` (passo 13), porque o site novo lê as tabelas novas.
+Num projeto novo, a CLI lista os 19. Aplique-os antes de publicar a função `redefinir-senha` (passo 6), que depende da `20261205000100_`, e antes de publicar o site, porque o site lê as tabelas novas.
 
-A migração `20261202000100_` apaga a tabela `expediente`. A spec diz que ela está vazia no projeto real. Confira antes, no "SQL Editor" do painel (menu da esquerda, "New query"):
-
-```sql
-select count(*) from public.expediente;
-```
-
-O esperado é `0` (ou o erro de que a tabela não existe, se as migrações do painel já foram aplicadas). Se vier outro número, pare e pergunte: a própria migração também se recusa a apagar a tabela com linhas e interrompe o `db push`.
+A migração `20261202000100_` apaga a tabela `expediente` e se recusa a rodar, interrompendo o `db push`, se ela tiver linhas. Num projeto novo, ela está vazia.
 
 Primeiro só veja o que seria aplicado:
 
@@ -195,7 +189,7 @@ Troque `[YOUR-PASSWORD]` (ou `<SENHA-DO-BANCO>`) pela senha do passo 2. O usuár
 
 ## 9. Dar ao site o endereço do projeto
 
-O job `deploy` do `.github/workflows/ci.yml` gera o site e o publica no Cloudflare. O site precisa saber a URL e a chave pública no momento de gerar. O `ci.yml` deste ramo já as passa ao job, então não há nada para editar: confira só que o bloco `env:` tem estas linhas:
+O job `deploy` do `.github/workflows/ci.yml` gera o site e o publica no Cloudflare. O site precisa saber a URL e a chave pública no momento de gerar. O `ci.yml` já as passa ao job, então não há nada para editar: confira só que o bloco `env:` tem estas linhas:
 
 ```yaml
       NUXT_PUBLIC_SUPABASE_URL: ${{ github.event_name == 'push' && vars.SUPABASE_URL || '' }}
@@ -210,22 +204,9 @@ Na hora de gerar, o `frontend/scripts/aplicar-csp.mjs` pega `NUXT_PUBLIC_SUPABAS
 
 ## 10. Rodar o backup uma vez e restaurar a cópia
 
-O PR #13 (`fix/audit-tar`), que corrige o aviso do `npm audit`, já está na `main` (mesclado em 02/12/2026).
+O workflow `.github/workflows/backup.yml` já está na `main`, e o GitHub só deixa rodar um workflow à mão ("Run workflow") se ele estiver lá. Ele só faz o backup quando a variável `SUPABASE_URL` existe (passo 8).
 
-O GitHub só deixa rodar um workflow à mão ("Run workflow") se ele já estiver na `main`, e o PR final ainda não aconteceu. Leve só os arquivos do backup para a `main` numa PR pequena. É seguro: o job não roda sem a variável `SUPABASE_URL`, e com ela roda só o backup. Na raiz do repositório:
-
-```
-git switch main
-git pull
-git switch -c chore/backup-na-main
-git checkout feat/front-cliente-backup -- .github/workflows/backup.yml supabase/backup docs/ops
-git commit -m "chore(backup): coloca o workflow de backup na main"
-git push -u origin chore/backup-na-main
-```
-
-(`feat/front-cliente-backup` é o ramo em que o backup foi escrito. Se ele já tiver sido mesclado e apagado, troque pelo ramo que tem esses arquivos.) Abra a PR para a `main`, espere o check `verificar` ficar verde e mescle. Esse merge também publica de novo o site de demonstração que já está no ar (nada muda na tela). Depois dessa PR, não edite `.github/workflows/backup.yml`, `supabase/backup` nem `docs/ops` nos outros ramos: se um deles mudar lá, o PR final dá conflito. Se precisar editar, faça depois do PR final.
-
-Agora, no GitHub: aba Actions, workflow "Backup", "Run workflow". Espere acabar.
+No GitHub: aba Actions, workflow "Backup", "Run workflow". Espere acabar.
 
 Você deve ver a rodada verde e, no fim da página dela, um artefato `backup-<número>`. Se ficar vermelha, abra o log: o passo que falhou diz onde. O log não mostra o endereço do banco.
 
@@ -276,7 +257,7 @@ A linha de `configuracoes` já vem com valores padrão: 15 minutos entre atendim
 
 ## 12. Criar a conta da Rachel como administradora e ativar o TOTP
 
-Faça este passo depois do passo 13 (site publicado), com a Rachel ao seu lado, com o celular dela, abrindo `/painel` no endereço do site. Os itens 4 (tornar administradora) e 6 (ativar o TOTP) são feitos um em seguida do outro, sem pausa: entre os dois, quem souber a senha da conta consegue cadastrar o próprio aplicativo autenticador e entrar como administradora. Por isso, prepare o item 6 (aplicativo autenticador instalado no celular dela, página `/painel` aberta) antes de começar o item 4. Este caminho ainda não foi testado contra o projeto hospedado.
+O dono informou que a conta da Rachel e o TOTP já estão ativos. Este passo fica para refazer a conta ou recuperar o acesso. Faça-o com o site publicado (passo 13), com a Rachel ao seu lado, com o celular dela, abrindo `/painel` no endereço do site. Os itens 4 (tornar administradora) e 6 (ativar o TOTP) são feitos um em seguida do outro, sem pausa: entre os dois, quem souber a senha da conta consegue cadastrar o próprio aplicativo autenticador e entrar como administradora. Por isso, prepare o item 6 (aplicativo autenticador instalado no celular dela, página `/painel` aberta) antes de começar o item 4.
 
 A conta da Rachel é criada no painel do Supabase, **nunca pelo site**. O site não verifica e-mails: qualquer pessoa pode se cadastrar com o e-mail dela antes. Se você depois tornasse administradora a conta com aquele e-mail, estaria dando o acesso a essa pessoa.
 
@@ -327,16 +308,13 @@ Faça uma vez, depois de ativar o TOTP. A ideia é confirmar que trocar a senha 
 
 Mesmo com as sessões encerradas, um acesso que já estava aberto pode continuar valendo até o token vencer (até 1 hora). Se o SQL Editor não deixar ler `auth.sessions`, anote e pergunte.
 
-## 13. Levar tudo para a `main` e para o ar
+## 13. Publicar o site
 
-Antes do PR final para a `main`, confira: migrações aplicadas (passo 4) e duas funções publicadas (passo 6). Os passos 12 e 11 vêm depois da publicação, pelo `/painel` do site no ar; até lá o `/agendar` fica sem serviços e horários, e o endereço não deve ser divulgado.
+O PR final de `feat/front-cliente` para a `main` (PR #21, pelo histórico do git) já foi mesclado. A cada push na `main`, o job `deploy` do `ci.yml` gera o site e o publica no Cloudflare Workers, ligado ao projeto real pelas variáveis do passo 9.
 
-Os ramos do painel (`feat/painel-*`) e o ramo `feat/front-cliente-backup` já foram mesclados em `feat/front-cliente` (conferido em 06/12/2026). Falta só:
+Antes de publicar num projeto novo, confira: migrações aplicadas (passo 4), duas funções publicadas (passo 6) e variáveis do passo 9. Os passos 12 e 11 vêm depois da publicação, pelo `/painel` do site no ar; até lá o `/agendar` fica sem serviços e horários.
 
-1. Confira as variáveis do passo 9.
-2. Abra o PR final, de `feat/front-cliente` para a `main`. A `main` só aceita mesclar se o ramo estiver em dia com ela, e ela tem 3 commits que o ramo não tem (#13 e #17). Se o GitHub mostrar "Update branch" no PR final, clique nele e espere o `verificar` ficar verde de novo.
-
-Quando o PR final for mesclado, o job `deploy` publica o site em produção, já ligado ao projeto real. O `noindex` continua no código, então os buscadores ficam de fora. O endereço do site está no `DESIGN.md`. Como o endereço é público, só compartilhe depois do passo 15.
+O `noindex` continua no código, então os buscadores ficam de fora. O endereço do site está no `DESIGN.md`. Como o endereço é público, só compartilhe depois do passo 15.
 
 ## 14. Se o projeto for pausado
 
@@ -441,4 +419,4 @@ O banco não tem gatilho que recuse esse `update` (a regra de troca de status fi
 
 ## Não conferido
 
-Os nomes de menus e botões do painel do Supabase, a publicação da função (inclusive o `--use-api`, que veio da ajuda do comando) e o comportamento de `verify_jwt` no projeto hospedado, se o `link` pede a senha do banco, a regra do GitHub sobre workflows só rodarem à mão se estiverem na `main`, a política de pausa do plano gratuito o limite de tentativas do TOTP, o encerramento das sessões quando a senha é redefinida e o uso do painel no site publicado contra o projeto real vieram do que o repositório e a documentação indicam, sem teste num projeto real.
+Os nomes de menus e botões do painel do Supabase, a publicação da função (inclusive o `--use-api`, que veio da ajuda do comando) e o comportamento de `verify_jwt` no projeto hospedado, se o `link` pede a senha do banco, a regra do GitHub sobre workflows só rodarem à mão se estiverem na `main`, a política de pausa do plano gratuito, o limite de tentativas do TOTP e o encerramento das sessões quando a senha é redefinida vieram do que o repositório e a documentação indicam, sem teste num projeto real. O dono informou que o painel já abre com TOTP no projeto real; os outros itens desta lista seguem a confirmar.
