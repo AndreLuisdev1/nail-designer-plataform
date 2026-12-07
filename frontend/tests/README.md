@@ -248,30 +248,6 @@ Como restaurar uma cópia de verdade: [docs/ops/backup.md](../../docs/ops/backup
 | Retenção informada na política | `site.spec.ts` (24 meses e 30 dias de cópias de segurança) |
 | Backup sem sessões nem log de acesso | `restaurar-teste.mjs` |
 
-## Deve estar no GitHub?
-
-O repositório é público. Regra usada aqui: o que roda no CI e prova uma regra do sistema fica. Verifiquei os arquivos de teste, os scripts e os workflows em busca de segredo e de dado pessoal real.
-
-- Segredos: nenhum. Os únicos valores parecidos são as credenciais padrão do banco local do Supabase CLI (`postgres:postgres@127.0.0.1`), que são públicas, e a chave anon de demonstração do Supabase em `frontend/.env.example`. O `frontend/.env` é ignorado pelo git. As chaves de produção só existem como variável ou segredo do repositório.
-- Dados pessoais: os e-mails são fictícios (`@teste.local`, `@exemplo.com`, `@exemplo.test`), os nomes são comuns (Ana Souza, Bia Costa), os celulares são inventados (como `11 98765-4321`) e as senhas são de mentira. O endereço do estúdio é conferido por `agendar.spec.ts` e é o mesmo que o site mostra, já público.
-- O seed (`supabase/seed.sql`) só tem categorias e serviços.
-
-| Item | Roda no CI? | Fica no GitHub? | Observação |
-|---|---|---|---|
-| Testes de unidade (`app/**/*.test.ts`, `tests/*.test.ts`) | Sim | Sim | Rápidos e provam regras (formulário, exclusão, senha provisória, CSP). |
-| `tests/movimento.test.ts` e `tests/classes.test.ts` | Sim | Sim | São verificações de estilo do código, mais parecidas com lint do que com regra do sistema, mas custam pouco; o de classes coladas nasceu de um erro real (o componente `Alert`). |
-| `tests/e2e/servidor.test.ts` e `tests/e2e/totp.test.ts` | Sim | Sim, com ressalva | Testam ajudantes internos dos testes do navegador, não o sistema. Se os ajudantes mudarem, podem sair junto. |
-| `tests/e2e/*.spec.ts` | Sim | Sim | Provam os fluxos da cliente e do painel. Só usam o banco local. |
-| `tests/e2e/ajudantes.ts`, `totp.ts`, `servidor.mjs` | Indireto | Sim | Ajudantes internos; precisam ficar ao lado dos testes. |
-| Arquivos pgTAP (`supabase/tests/*.sql`) | Sim, job `banco` | Sim | Provam RLS, LGPD e agenda. O job é exigido na proteção da `main` (configurado em 06/12/2026, informado pelo dono), então uma mudança que quebre uma permissão do banco não mescla. |
-| `supabase/helpers-teste.sql` | Indireto | Sim | Só existe no banco local; nunca vai para uma migração. |
-| `concorrencia.mjs` | Sim, job `banco` | Sim | Única prova da corrida entre duas sessões reais. |
-| `cadastro-senha.mjs` | Sim, job `verificar` | Sim | Prova o cadastro sem confirmação de e-mail, que é uma decisão do produto. |
-| `restaurar-teste.mjs` | Não | Sim | Uso local do dono, antes de confiar numa mudança em `dump.sh`, `restaurar.sh` ou nas migrações. Não tem segredo e documenta o procedimento. |
-| `check:contrast` e `check:tokens` | Sim | Sim | Provam o contraste e o uso dos tokens do design system. |
-| Testes em Python de `.claude/skills/*/scripts/tests/` | Não | Decisão do dono | São do material das skills copiado para o repositório, não testam o site e nenhum workflow os executa. |
-| `frontend/tests/e2e/test-results/` | Não | Não entra | Já está no `.gitignore`. |
-
 ## Lacunas conhecidas
 
 Só o que confirmei lendo a configuração e os testes:
