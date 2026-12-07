@@ -4,9 +4,9 @@ Contexto em [PRODUCT.md](../../PRODUCT.md). Cada requisito tem um ID para ser re
 
 Situação em 07/12/2026, conferida no código:
 
-- Entregues: RF-01, RF-02, RF-10, RF-11, RF-12 (sem cupom), RF-13, RF-16 (sem troca de e-mail), RF-20, RF-22, RF-23, RF-27, RF-28 (oculta, não remove) e RF-29.
+- Entregues: RF-01, RF-02, RF-10, RF-11, RF-12, RF-13, RF-16 (sem troca de e-mail), RF-20, RF-22, RF-23, RF-27, RF-28 (oculta, não remove) e RF-29.
 - Parciais: RF-03 e RF-15 (funcionam sem imagens), RF-04 (as páginas existem, em rascunho), RF-21 (a tabela `bloqueios` vale para os horários, sem tela) e RF-26 (o prazo está em `configuracoes`, sem tela).
-- Sem código: RF-14, RF-24, RF-25 e RF-30.
+- Sem código: RF-14, RF-25 e RF-30.
 
 ---
 
@@ -51,7 +51,7 @@ A cliente entra com o e-mail e a senha cadastrados. A Rachel (admin) entra com s
 A cliente escolhe o serviço, depois um horário livre, e confirma.
 - Aceite: só aparecem horários em que a duração do serviço cabe inteira na janela disponível.
 - Aceite: duas clientes não conseguem confirmar o mesmo horário, mesmo ao mesmo tempo.
-- Aceite: cupom válido (RF-24) pode ser aplicado e o valor final é exibido antes de confirmar.
+- Aceite: o valor final é exibido antes de confirmar.
 
 **RF-13 — Meus agendamentos**
 Lista os agendamentos futuros e passados da própria cliente, com status.
@@ -100,10 +100,8 @@ Cria, edita e desativa serviços (nome, descrição, duração, valor) sem mexer
 Visualiza a agenda por dia e por semana; cria agendamento manual (cliente que marcou por fora); altera status: confirmado, concluído, faltou, cancelado.
 - Entregue em `/painel` (agenda) e `/painel/marcar` (reserva manual, para cliente nova ou existente, com preço editável).
 
-**RF-24 — Cupons e promoções**
-Cria cupons (código digitado pela cliente) e promoções (desconto automático) sem mexer em código.
-- Regras configuráveis: desconto em % ou R$, início e fim da validade, serviços em que vale, limite total de usos, limite de usos por cliente.
-- Aceite: cupom expirado, esgotado ou fora dos serviços válidos é recusado com mensagem clara.
+**RF-24 — Removido**
+Cupons e promoções saíram dos planos (decisão do dono em 07/12/2026). O número fica vago para não renumerar os outros requisitos.
 
 **RF-25 — Aprovar solicitações**
 Aprova ou recusa pedidos de cancelamento e reagendamento.
@@ -131,7 +129,6 @@ Métricas por período selecionável:
 - Serviços mais agendados.
 - Taxa de ocupação da agenda e horários mais ociosos.
 - Faltas e cancelamentos.
-- Uso de cupons e promoções.
 
 ---
 

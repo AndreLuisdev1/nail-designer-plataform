@@ -132,7 +132,7 @@ Outros 19 testes:
 - Com zoom de 200% e nome começando com emoji, o fluxo chega ao fim sem rolagem horizontal.
 - Movimento (6): trocar de etapa anima só `opacity` e `transform`, em 250 ms, e nada anima ao abrir a página; o botão encolhe ao ser pressionado, sem `transition: all`; com movimento reduzido, a entrada vira só um fade de 150 ms e o botão não encolhe; a folha do menu do celular anima e, com movimento reduzido, só faz fade; o cartão de resumo (desktop) entra uma vez só.
 - Rádio e caixa marcados mudam de cor (já houve um caso em que o marcado ficava branco).
-- Textos: o rodapé não chama o site de demonstração; `/privacidade` informa a retenção (24 meses, e 30 dias de cópias de segurança) e `/termos` não fala de cupom.
+- Textos: o rodapé não chama o site de demonstração; `/privacidade` informa a retenção (24 meses, e 30 dias de cópias de segurança) e `/termos` não promete o que o site não faz (aprovação de pedidos, ações pelo site).
 
 ### agendar.spec.ts (6): a reserva de verdade
 

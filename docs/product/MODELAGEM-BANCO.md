@@ -6,7 +6,7 @@ A fonte de verdade são as 22 migrações em `supabase/migrations/`. Este docume
 
 RLS (Row Level Security) é a regra do Postgres que filtra, por quem consulta, as linhas que uma tabela devolve.
 
-Fora deste documento, porque ainda não existe no banco: cancelamento e reagendamento pela cliente, cupons, imagens nas avaliações e dashboard. As colunas `max_tentativas_cupom_hora` e `moderacao_previa_feedback` de `configuracoes` existem e não têm efeito: os cupons não chegaram, e todo feedback nasce `pendente`, com `moderacao_previa_feedback` ligada ou não.
+Fora deste documento, porque ainda não existe no banco: cancelamento e reagendamento pela cliente, imagens nas avaliações e dashboard. A coluna `moderacao_previa_feedback` de `configuracoes` existe e não tem efeito: todo feedback nasce `pendente`, ligada ou não. Cupons saíram dos planos: a migração `20261207000200_sem_cupom.sql` apaga a coluna `max_tentativas_cupom_hora`.
 
 ## 1. Princípios
 

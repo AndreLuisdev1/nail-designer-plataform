@@ -46,7 +46,7 @@ Painel da Rachel (`/painel`):
 - Avaliações: a Rachel publica no site ou esconde o que a cliente escreveu.
 - Site: fotos do portfólio (adicionar com recorte, editar, ocultar, mudar a ordem, excluir) e dados de contato (WhatsApp, Instagram, e-mail, endereço).
 
-Ainda não existe: cancelar e reagendar pelo site, cupons, fotos nas avaliações e dashboard. O site não envia e-mail (nem confirmação, nem lembrete), e isso não está nos planos. A lista completa de pendências está na seção 9 do [DESIGN.md](DESIGN.md).
+Ainda não existe: cancelar e reagendar pelo site, fotos nas avaliações e dashboard. O site não envia e-mail (nem confirmação, nem lembrete), e isso não está nos planos. A lista completa de pendências está na seção 9 do [DESIGN.md](DESIGN.md).
 
 ## Stack
 

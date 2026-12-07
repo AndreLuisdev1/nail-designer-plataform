@@ -13,7 +13,7 @@ Nuxt 4 + Vue 3 + TypeScript, shadcn-vue (Reka UI), Tailwind v4 ligado aos tokens
 ## Users
 
 - **Clientes da Rachel:** chegam quase sempre pelo link do WhatsApp, no celular. Querem ver serviços, preços e trabalhos, e marcar um horário sem a troca de mensagens.
-- **Rachel (admin):** nail designer que atende sozinha. Gerencia agenda, serviços, horários e clientes num painel (`/painel`), com senha e código TOTP. Também decide quais avaliações vão ao site e edita as fotos do portfólio e os dados de contato. Cupons ainda não existem.
+- **Rachel (admin):** nail designer que atende sozinha. Gerencia agenda, serviços, horários e clientes num painel (`/painel`), com senha e código TOTP. Também decide quais avaliações vão ao site e edita as fotos do portfólio e os dados de contato.
 
 ## Product Purpose
 

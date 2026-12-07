@@ -392,7 +392,7 @@ select is(
    where attrelid = 'public.configuracoes'::regclass and attnum > 0 and not attisdropped
      and has_column_privilege('authenticated', 'public.configuracoes', attname, 'UPDATE')),
   array['intervalo_min', 'passo_min', 'antecedencia_min', 'dias_abertos', 'prazo_cancelamento_horas', 'max_agendamentos_futuros',
-        'max_tentativas_cupom_hora', 'moderacao_previa_feedback', 'versao_termos', 'versao_privacidade'],
+        'moderacao_previa_feedback', 'versao_termos', 'versao_privacidade'],
   'UPDATE em configuracoes só nas colunas listadas (nem id nem atualizado_em)');
 
 -- schema private: o que anon e authenticated alcançam
