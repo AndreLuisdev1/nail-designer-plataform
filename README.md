@@ -86,7 +86,7 @@ O DESIGN.md, seção 6, explica o porquê de cada escolha.
 | Cadastro e login sem navegador | 5 casos |
 | Backup e restauração (só local) | 1 script |
 
-As contagens foram conferidas em 06/12/2026 e o que cada teste garante está em [frontend/tests/README.md](frontend/tests/README.md). Tudo isso, menos o teste de restauração, roda no CI (`.github/workflows/ci.yml`) em todo pull request. A `main` só recebe mudança por pull request com o check `verificar` verde.
+As contagens foram conferidas em 06/12/2026 e o que cada teste garante está em [frontend/tests/README.md](frontend/tests/README.md). Tudo isso, menos o teste de restauração, roda no CI (`.github/workflows/ci.yml`) em todo pull request. A `main` só recebe mudança por pull request com os checks `verificar` e `banco` verdes.
 
 ## Como o projeto foi feito com o Claude Code
 

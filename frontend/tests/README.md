@@ -12,13 +12,13 @@ As contagens foram conferidas em 06/12/2026: os testes de unidade, rodando o `vi
 | Verificações de contraste e tokens | As 56 combinações de cor passam no contraste AA; não há cor (hex) nem px solto no código do site. | `npm run check:contrast` e `npm run check:tokens` | Sim, job `verificar` | 1 a 2 s cada |
 | Navegador (Playwright) | O site gerado funcionando de verdade, em celular (Pixel 7) e desktop, contra o Supabase local: fluxos, acessibilidade (axe), rolagem em 320 px, movimento, falhas de rede, painel. | `npm run test:e2e` | Sim, job `verificar` | Cerca de 6 min 20 s no CI (inclui gerar o site), mais 70 s para subir o banco |
 | Cadastro e login (`db:cadastro`) | Cadastro com e-mail e senha devolve sessão sem confirmar e-mail, a conta consegue agendar e os erros do Auth (e-mail repetido, senha curta, senha errada) saem como esperado. | `npm run db:cadastro` | Sim, job `verificar` | Poucos segundos |
-| Banco (pgTAP) | Regras do banco: agenda sem sobreposição, horários livres, `criar_agendamento`, LGPD, permissões (RLS) e funções da administradora. Cada arquivo roda duas vezes, com o fuso do banco em UTC e em `Pacific/Kiritimati`. | `npm run db:test` | Sim, job `banco`, que não é obrigatório para mesclar na `main` | 12 s, mais 50 s para subir o banco |
+| Banco (pgTAP) | Regras do banco: agenda sem sobreposição, horários livres, `criar_agendamento`, LGPD, permissões (RLS) e funções da administradora. Cada arquivo roda duas vezes, com o fuso do banco em UTC e em `Pacific/Kiritimati`. | `npm run db:test` | Sim, job `banco`, exigido para mesclar na `main` | 12 s, mais 50 s para subir o banco |
 | Concorrência | Duas sessões reais disputando o mesmo horário: só uma confirma. | `npm run db:concorrencia` | Sim, job `banco` | 11 s |
 | Backup e restauração | Um dump do banco restaura de volta com os mesmos dados e o mesmo login. | `npm run db:restaurar-teste` | Não, só local | Não medi |
 
 As quatro últimas linhas e o Playwright precisam do Docker ligado e do Supabase local no ar (API em `127.0.0.1:54321`, banco em `127.0.0.1:54322`).
 
-O que o CI roda e quando (`.github/workflows/ci.yml`): em todo pull request e em todo push na `main`. O job `verificar` faz `npm audit`, lint, typecheck, `npm test`, contraste, tokens, sobe o banco, roda `db:cadastro` e os testes do navegador, e leva 8 min 30 s no total. O job `banco` leva 1 min 30 s. Só o `verificar` é exigido pela proteção da `main`. O job `deploy` publica o site depois que o `verificar` passa e não é teste.
+O que o CI roda e quando (`.github/workflows/ci.yml`): em todo pull request e em todo push na `main`. O job `verificar` faz `npm audit`, lint, typecheck, `npm test`, contraste, tokens, sobe o banco, roda `db:cadastro` e os testes do navegador, e leva 8 min 30 s no total. O job `banco` leva 1 min 30 s. A proteção da `main` exige `verificar` e `banco`. O job `deploy` publica o site depois que o `verificar` passa e não é teste.
 
 O `backup.yml` não é teste: faz o backup diário do banco de produção (e mantém o projeto ativo). Ele só roda se a variável `SUPABASE_URL` do repositório existir.
 
@@ -263,7 +263,7 @@ O repositório é público. Regra usada aqui: o que roda no CI e prova uma regra
 | `tests/e2e/servidor.test.ts` e `tests/e2e/totp.test.ts` | Sim | Sim, com ressalva | Testam ajudantes internos dos testes do navegador, não o sistema. Se os ajudantes mudarem, podem sair junto. |
 | `tests/e2e/*.spec.ts` | Sim | Sim | Provam os fluxos da cliente e do painel. Só usam o banco local. |
 | `tests/e2e/ajudantes.ts`, `totp.ts`, `servidor.mjs` | Indireto | Sim | Ajudantes internos; precisam ficar ao lado dos testes. |
-| Arquivos pgTAP (`supabase/tests/*.sql`) | Sim, job `banco` | Sim | Provam RLS, LGPD e agenda. Recomendo tornar o job `banco` obrigatório na proteção da `main`: hoje só o `verificar` é exigido, e uma mudança que quebre uma permissão do banco poderia mesclar. |
+| Arquivos pgTAP (`supabase/tests/*.sql`) | Sim, job `banco` | Sim | Provam RLS, LGPD e agenda. O job é exigido na proteção da `main` (configurado em 06/12/2026, informado pelo dono), então uma mudança que quebre uma permissão do banco não mescla. |
 | `supabase/helpers-teste.sql` | Indireto | Sim | Só existe no banco local; nunca vai para uma migração. |
 | `concorrencia.mjs` | Sim, job `banco` | Sim | Única prova da corrida entre duas sessões reais. |
 | `cadastro-senha.mjs` | Sim, job `verificar` | Sim | Prova o cadastro sem confirmação de e-mail, que é uma decisão do produto. |

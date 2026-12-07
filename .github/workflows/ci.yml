@@ -95,7 +95,7 @@ jobs:
           grep -o 'https://[^ ]*workers.dev' deploy.log | tail -1 >> "$GITHUB_STEP_SUMMARY"
 
   # Banco local (Supabase em Docker): migrações, pgTAP em dois fusos e corrida real entre sessões.
-  # NÃO é verificação obrigatória da main (só o job verificar é).
+  # Verificação obrigatória da main, junto com o job verificar.
   banco:
     runs-on: ubuntu-latest
     timeout-minutes: 25
