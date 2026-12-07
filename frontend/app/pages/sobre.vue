@@ -45,7 +45,7 @@ const perguntas = [
             Este texto é um exemplo. A apresentação definitiva vai ser escrita pela {{ marca.profissional }}.
           </p>
           <div class="flex flex-wrap gap-3">
-            <Button size="lg" as-child><NuxtLink to="/agendar">Agendar horário</NuxtLink></Button>
+            <Button v-magnetico size="lg" as-child><NuxtLink to="/agendar">Agendar horário</NuxtLink></Button>
             <Button variant="secondary" size="lg" as-child>
               <NuxtLink to="/portfolio">Ver portfólio</NuxtLink>
             </Button>

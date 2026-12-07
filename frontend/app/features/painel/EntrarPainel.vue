@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {LockKeyhole} from '@lucide/vue';
 import logo from '#marca/logo-principal.svg';
+import logoOuro from '#marca/logo-principal-ouro.svg';
 import {traduzirErro} from '@/features/agendamento/lib/erros';
 
 const {estado, entrar, verificarCodigo, iniciarAtivacao, confirmarAtivacao} = usePainel();
@@ -57,7 +58,8 @@ watch(
   <div class="flex flex-1 items-center justify-center bg-brand p-4 md:p-6">
     <Card class="w-full max-w-md gap-5 p-6 md:p-8">
     <div class="flex flex-col items-center gap-3">
-      <img :src="logo" alt="" width="156" height="96" />
+      <img :src="logo" alt="" width="156" height="96" class="dark:hidden" />
+      <img :src="logoOuro" alt="" width="156" height="96" class="hidden dark:block" />
       <span class="flex size-12 items-center justify-center rounded-full bg-muted text-nav-foreground">
         <LockKeyhole class="size-6" aria-hidden="true" />
       </span>
@@ -99,7 +101,7 @@ watch(
           <p>
             Abra o aplicativo autenticador, leia o QR code (ou digite a chave abaixo) e digite o código de 6 dígitos que ele mostrar.
           </p>
-          <img v-if="qr" :src="qr.qrSvg" alt="QR code para o aplicativo autenticador" class="size-48 self-center rounded-md bg-surface p-2" />
+          <img v-if="qr" :src="qr.qrSvg" alt="QR code para o aplicativo autenticador" class="size-48 self-center rounded-md bg-qr p-2" />
           <p v-if="qr">
             Chave: <code class="font-semibold wrap-anywhere" data-testid="segredo-totp">{{ qr.segredo }}</code>
           </p>

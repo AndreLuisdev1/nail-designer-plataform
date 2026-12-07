@@ -82,6 +82,7 @@ Monograma **RF** caligráfico sobre **RACHEL FERREIRA** em maiúsculas clássica
 | `logo-principal-ouro.svg` | Empilhada, dourado, para fundo taupe ou escuro |
 | `logo-horizontal.svg` / `-ouro.svg` | Cabeçalho a partir de 640 px (48 px de altura) |
 | `logo-simbolo.svg` | Só o monograma: cabeçalho no celular, favicon, espaço de foto |
+| `logo-simbolo-ouro.svg` | O mesmo monograma em dourado (`#E0C080`, a cor das outras versões `-ouro`), para o modo escuro |
 | `logo-mono.svg` | Uma cor só |
 
 Na logo original, o dourado sobre o taupe tem contraste de 2,1:1. Logotipos são isentos de contraste pela WCAG, mas texto do site não: por isso as cores da logo entram no site com os ajustes da seção de cores. Guia visual: [design-system/brand/demo.html](design-system/brand/demo.html).
@@ -258,12 +259,17 @@ Com `prefers-reduced-motion: reduce`, nada se desloca: só troca de opacidade, d
 | O quê | Como | Tempo |
 |---|---|---|
 | Pressionar `Button` e `Toggle` (horário, serviço) | utilitário `toque`: `scale` 0,97 no `:active`; com movimento reduzido, não encolhe | 150 ms |
-| Cor, borda e anel de botão, campo e barras do Stepper | utilitário `transicao-controle` (só `color`, `background-color`, `border-color`, `box-shadow` e `scale`) | 150 ms |
+| Cor, borda e anel de botão, campo e barras do Stepper | utilitário `transicao-controle` (só `color`, `background-color`, `border-color`, `box-shadow`, `scale` e `translate`) | 150 ms |
 | Nova etapa do agendamento, cartão Resumo (só quando aparece, no desktop), confirmação, aviso, erro de campo e datas da home depois do esqueleto | utilitário `entrada`: sobe 8 px e surge; com movimento reduzido, só surge, em 150 ms. Não toca ao abrir a página | 250 ms |
 | Menu do celular (`Sheet`) | entra e sai com o `tw-animate-css`, com a curva do token | 250 ms |
 | Esqueleto de carregamento | pulso em loop | 2 s |
+| Botões de destaque do site (Agendar do topo, "Ver todos os horários" da home, "Ver horários livres" do contato, "Agendar horário" do portfólio e do Sobre) | diretiva `v-magnetico`: o botão é puxado na direção do cursor, 15% da distância ao centro, no máximo 6 px, e volta ao centro quando o mouse sai | 150 ms |
+| Fotos do portfólio (e as de exemplo) e cartões de depoimento | diretiva `v-inclinar` com o utilitário `inclinavel`: inclina até 4 graus na direção do cursor (perspectiva de 800 px) e a sombra sobe para `--shadow-med` | 250 ms |
+| Abertura da página inicial | diretiva `v-holofote` (prop `holofote` da `Faixa`): brilho dourado de raio `--spotlight-size` (32rem) e cor `--spotlight-color` que segue o cursor numa camada vazia atrás do conteúdo; acende e apaga pela opacidade | 250 ms |
+| Rolagem pela roda do mouse no site público | Lenis (`lenis`, no layout `default`): a rolagem desliza com inércia. Desligada no toque, com movimento reduzido e no painel; a folha do menu tem `data-lenis-prevent` | padrão da Lenis |
+| Topo fixo | quando a página sai do topo, o fundo fica translúcido (60% da cor `nav`) com desfoque atrás (`backdrop-blur-md`), para o menu continuar legível sobre o conteúdo | 150 ms |
 
-Não anima, de propósito: troca de página (a cliente navega o tempo todo, e a hidratação já ocupa a thread principal), hover e qualquer ação de teclado. Os utilitários estão em `frontend/app/assets/css/main.css`. Os botões de Continuar e Voltar ficam fora da entrada da etapa, para o que a cliente acabou de tocar não piscar.
+Não anima, de propósito: conteúdo surgindo ao rolar (testado na 1.1.1 e retirado: não fazia diferença), troca de página (a cliente navega o tempo todo, e a hidratação já ocupa a thread principal), hover dos controles (só troca de cor), qualquer ação de teclado e o painel da Rachel. O ímã e a inclinação só agem com mouse de verdade (`hover: hover` e `pointer: fine`) e sem movimento reduzido; não vão em controles do agendamento (horários, serviços, Continuar), que a cliente precisa acertar parados. As diretivas estão em `frontend/app/plugins/movimento.ts`. Os utilitários estão em `frontend/app/assets/css/main.css`. Os botões de Continuar e Voltar ficam fora da entrada da etapa, para o que a cliente acabou de tocar não piscar.
 
 ---
 
@@ -501,7 +507,7 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 - Logo em alta resolução (a atual é a oficial, vetorizada da imagem do Instagram; trocar só se chegar um SVG ou PDF melhor).
 - Fotos reais do portfólio e retrato da Rachel: o painel (`/painel/site`) já recebe as fotos, e a Rachel escreve o título de cada uma. Até ela enviar, o site mostra espaços rotulados "Foto de exemplo". O retrato continua de exemplo.
 - E-mail real: o banco o recebe vazio (valor inicial da migração `20261207000100_`) e a página de contato esconde a linha; a Rachel o preenche em `/painel/site`. Endereço, telefone e Instagram já são os reais.
-- Versão 1.1 no projeto real: faltam as migrações `20261206000200_`, `20261206000300_` e `20261207000100_` (`db push --remote`, pelo dono) e habilitar a extensão `pg_cron` em Database, Extensions. Nada disso foi testado no projeto hospedado. Passo 15 de [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md).
+- Versão 1.1 no projeto real: migrações aplicadas e site publicado em 07/12/2026. Falta o teste à mão do envio de foto em `/painel/site` (passo 15 de [docs/ops/projeto-supabase.md](docs/ops/projeto-supabase.md)).
 - As fotos do portfólio ficam no Storage e não entram no backup do banco ([docs/ops/backup.md](docs/ops/backup.md)). As originais devem ficar com a Rachel.
 - Sem notificações: o site não envia e-mail nem mensagem (confirmação, lembrete ou aviso à Rachel), por decisão do dono. A tela de confirmação diz para a cliente guardar o horário.
 - Política de privacidade e termos: rascunhos, precisam de revisão profissional antes de dados reais. A versão registrada no banco ainda é `rascunho-2026-11-28` (`versao_termos` e `versao_privacidade` em `configuracoes`). A revisão também precisa tratar a transferência internacional de dados (LGPD, art. 33): Supabase (mesmo com o projeto em São Paulo), GitHub (cópias criptografadas) e Cloudflare (registros de acesso) são empresas do exterior.
@@ -559,7 +565,7 @@ Celular (390 px) e desktop (1280 px), antes e depois quando for mudança visual.
 - O foco visível vem de uma regra global `:focus-visible` no `main.css`, lida dos tokens `--focus-outline-*`, e não dos anéis que cada componente do shadcn traz.
 - Dois valores moram no `main.css` fora do `tokens.json`: o breakpoint `--breakpoint-xs` (24rem, literal porque media query não aceita `var()`, usado nas 2 colunas de fotos em 390 px) e a conta do `--calendar-cell`. O utilitário `link` do `main.css` dá o sublinhado dos links.
 - `tokens.css` também alimenta o `design-system/brand/demo.html`.
-- Sem modo escuro: `@custom-variant dark` aponta para `.dark`, que não existe, então as classes `dark:` dos componentes não valem. Tema fixo no modo claro.
+- Modo escuro: a classe `.dark` no `<html>` troca as cores pelo bloco `dark` do `tokens.json` (fundos taupe 850 a 950, texto taupe 50 e 300, dourado 300 e 400 nos acentos, topo em gold 900). Sem escolha guardada, segue o sistema; o botão de sol e lua (no topo a partir de 1024 px, no menu abaixo disso) grava `tema` = `claro` ou `escuro` no `localStorage`, só essa preferência. Um script no `<head>` aplica a classe antes da primeira pintura. No escuro, as logos trocam pelas versões `-ouro`. As classes `dark:bg-input/*` que o shadcn traz nos campos saíram: o fundo do campo vem do token. O painel segue a mesma escolha e tem o mesmo botão no topo, ao lado de "Sair".
 - Textos escondidos dos componentes importados vão em pt-BR (por exemplo, o Stepper anuncia "Etapa 1 de 4"). O botão de cada etapa tem número e nome ("1 Serviço"); no celular o nome fica só para leitor de tela, para o nome acessível conter o texto visível.
 - Depois de todo `npx shadcn-vue@latest add`, confira se a CLI não recolocou o `@import` do Google Fonts no `main.css`.
 
@@ -620,7 +626,7 @@ Dentro de `frontend/`:
 
 - `npm test`: testes de unidade (agenda, tradução de erros, horários, validação, parâmetros, lista de agendamentos, CSP, função `excluir-conta`, `cn`, servidor dos e2e, regras de movimento e de classes do Tailwind coladas). A contagem por arquivo está em [frontend/tests/README.md](frontend/tests/README.md).
 - `npm run test:e2e`: precisa do Supabase local (ver "Como rodar tudo no computador"). Gera o site e roda os testes no celular e no desktop. As 9 páginas passam pelo axe (WCAG 2.0, 2.1 e 2.2 A/AA) sem violações, sem rolagem horizontal em 320 e 390 px, sem requisição a terceiros e sem erro no console (pega hidratação quebrada e bloqueio da CSP). Os outros testes cobrem o 404, o fluxo completo de agendamento contra o banco, cadastro e login, "Meus agendamentos", "Meus dados", a exclusão de conta pela função real, as falhas de rede, a URL inválida e a home sem JavaScript.
-- `npm run check:contrast`: 56 pares, todos AA.
+- `npm run check:contrast`: 56 pares em cada modo (claro e escuro), 112 no total, todos AA.
 
 Os números de testes não estão mais aqui: mudam a cada fatia, e o `frontend/tests/README.md` os conta por arquivo. O `check:contrast` foi conferido rodando o comando em 29/11/2026.
 

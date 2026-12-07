@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import {CalendarCheck, CalendarPlus, House, Images, Info, Menu, Phone, Sparkles} from '@lucide/vue';
+import {CalendarCheck, CalendarPlus, House, Images, Info, Menu, Moon, Phone, Sparkles, Sun} from '@lucide/vue';
 import logo from '#marca/logo-horizontal.svg';
+import logoOuro from '#marca/logo-horizontal-ouro.svg';
 import simbolo from '#marca/logo-simbolo.svg';
+import simboloOuro from '#marca/logo-simbolo-ouro.svg';
 import {marca} from '@/data/marca';
 
 const paginas = [
@@ -19,17 +21,30 @@ const doMenu = [
 
 const route = useRoute();
 const aberto = ref(false);
+const {escuro, alternar} = useTema();
+// Topo fixo: fica translúcido quando a página sai do topo, com desfoque atrás para o menu continuar legível.
+const rolado = ref(false);
+const medir = () => (rolado.value = scrollY > 0);
+onMounted(() => {
+  medir();
+  addEventListener('scroll', medir, {passive: true});
+});
+onBeforeUnmount(() => removeEventListener('scroll', medir));
 const ativo = (href: string) =>
   href === '/' ? route.path === '/' : route.path === href || route.path.startsWith(`${href}/`);
 </script>
 
 <template>
-  <header class="sticky top-0 z-20 border-b border-border bg-nav">
+  <header :data-rolado="rolado || undefined" class="sticky top-0 z-20 border-b border-border bg-nav transicao-controle data-rolado:bg-nav/60 data-rolado:backdrop-blur-md">
     <nav aria-label="Navegação principal" class="mx-auto flex h-16 w-full max-w-page items-center justify-between gap-2 px-4 md:px-6 lg:h-20">
       <NuxtLink to="/" :aria-label="`${marca.nome}, página inicial`" class="flex shrink-0 items-center">
         <!-- No celular só o monograma: a logo horizontal (4,8:1) não cabe junto de "Agendar" e "Menu". -->
-        <img :src="simbolo" alt="" width="44" height="44" class="sm:hidden" />
-        <img :src="logo" alt="" width="230" height="48" class="hidden sm:block lg:h-14 lg:w-auto" />
+        <!-- No escuro, as versões douradas (as escuras somem no fundo marrom). -->
+        <img :src="simbolo" alt="" width="44" height="44" class="sm:hidden dark:hidden" />
+        <img :src="simboloOuro" alt="" width="44" height="44" class="hidden max-sm:dark:block" />
+        <!-- Logo maior só a partir de 1280 px: entre 1024 e 1279 o menu precisa do espaço para o botão de tema. -->
+        <img :src="logo" alt="" width="230" height="48" class="hidden sm:block xl:h-14 xl:w-auto dark:hidden" />
+        <img :src="logoOuro" alt="" width="230" height="48" class="hidden sm:dark:block xl:h-14 xl:w-auto" />
       </NuxtLink>
       <div class="flex items-center gap-2">
         <ul class="hidden items-center gap-1 lg:flex">
@@ -44,7 +59,18 @@ const ativo = (href: string) =>
             </NuxtLink>
           </li>
         </ul>
-        <Button v-if="!ativo('/agendar')" as-child>
+        <Button
+          variant="ghost"
+          size="icon"
+          class="hidden lg:inline-flex"
+          aria-label="Modo escuro"
+          :aria-pressed="escuro"
+          @click="alternar"
+        >
+          <Sun v-if="escuro" aria-hidden="true" />
+          <Moon v-else aria-hidden="true" />
+        </Button>
+        <Button v-if="!ativo('/agendar')" v-magnetico as-child>
           <NuxtLink to="/agendar">Agendar</NuxtLink>
         </Button>
         <Sheet v-model:open="aberto">
@@ -70,6 +96,18 @@ const ativo = (href: string) =>
                   <component :is="p.icone" class="size-5" aria-hidden="true" />
                   {{ p.label }}
                 </NuxtLink>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  :aria-pressed="escuro"
+                  class="flex h-12 w-full items-center gap-3 rounded-md px-4 text-nav-foreground hover:bg-secondary-hover"
+                  @click="alternar"
+                >
+                  <Sun v-if="escuro" class="size-5" aria-hidden="true" />
+                  <Moon v-else class="size-5" aria-hidden="true" />
+                  Modo escuro
+                </button>
               </li>
             </ul>
           </SheetContent>

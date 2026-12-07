@@ -38,7 +38,7 @@ const delegatedProps = reactiveOmit(props, 'class', 'size')
       v-bind="{ ...$attrs, ...delegatedProps }"
       v-model="modelValue"
       data-slot="native-select"
-      class="border-input placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 dark:hover:bg-input/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 h-12 w-full min-w-0 appearance-none rounded-md border bg-transparent py-1 pr-8 pl-2.5 text-base shadow-xs transition-[color,box-shadow] select-none aria-invalid:ring-3 data-[size=sm]:h-8 disabled:pointer-events-none disabled:cursor-not-allowed"
+      class="border-input placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 h-12 w-full min-w-0 appearance-none rounded-md border bg-transparent py-1 pr-8 pl-2.5 text-base shadow-xs transition-[color,box-shadow] select-none aria-invalid:ring-3 data-[size=sm]:h-8 disabled:pointer-events-none disabled:cursor-not-allowed"
       :data-size="props.size ?? 'default'"
     >
       <slot />

@@ -6,12 +6,13 @@ defineProps<{src: string; titulo: string; descricao?: string | null}>();
 <template>
   <figure class="m-0 flex flex-col gap-3">
     <img
+      v-inclinar
       :src="src"
       :alt="titulo"
       width="960"
       height="1200"
       loading="lazy"
-      class="aspect-4/5 w-full rounded-xl bg-muted object-cover ring-1 ring-border"
+      class="inclinavel aspect-4/5 w-full rounded-xl bg-muted object-cover ring-1 ring-border"
     />
     <figcaption class="flex flex-col gap-0.5">
       <span class="font-medium">{{ titulo }}</span>
