@@ -9,6 +9,7 @@ const MENSAGENS: Record<string, string> = {
   weak_password: 'A senha precisa ter de 8 a 72 caracteres.',
   same_password: 'Escolha uma senha diferente da atual.',
   over_request_rate_limit: LIMITE,
+  captcha_failed: 'Não conseguimos confirmar que você não é um robô. Tente de novo.',
   mfa_verification_failed: CODIGO,
   mfa_verification_rejected: CODIGO,
   mfa_challenge_expired: CODIGO,

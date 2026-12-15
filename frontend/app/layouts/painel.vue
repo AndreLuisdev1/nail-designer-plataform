@@ -69,6 +69,7 @@ const ativa = (to: string) => route.path === to || route.path === `${to}/`;
         <div v-if="estado === 'pronto'" class="mx-auto w-full max-w-page"><slot /></div>
         <EntrarPainel v-else />
       </main>
+      <PuxarParaAtualizar />
       <template #fallback><span class="sr-only">Carregando…</span><Skeleton class="m-4 h-64" /></template>
     </ClientOnly>
   </div>

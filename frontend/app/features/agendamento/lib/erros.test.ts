@@ -99,6 +99,10 @@ describe('traduzirErro', () => {
     expect(traduzirErro(erro)).toEqual({codigo, mensagem});
   });
 
+  it('traduz a recusa do captcha (Auth ou Captcha.vue)', () => {
+    expect(traduzirErro({code: 'captcha_failed', status: 400}).mensagem).toMatch(/robô/);
+  });
+
   it('traduz o erro de cadastro sem sessão lançado por useSessao', () => {
     const e = Object.assign(new Error('Cadastro indisponível no momento.'), {code: 'CADASTRO_INDISPONIVEL'});
     expect(traduzirErro(e)).toEqual({

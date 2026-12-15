@@ -173,6 +173,14 @@
     /* O toque ganha o feedback do :active; sem isto o navegador pinta um clarão cinza por cima. */
     -webkit-tap-highlight-color: transparent;
   }
+  /* No toque, o "puxe para atualizar" é o nosso (PuxarParaAtualizar.vue): desliga o do navegador para não
+     haver dois, e o mesmo gesto funciona também onde o navegador não tem (navegador do Instagram, iOS). */
+  @media (pointer: coarse) {
+    html,
+    body {
+      overscroll-behavior-y: none;
+    }
+  }
   /* Toque rápido, sem esperar o duplo toque de zoom. */
   a,
   button,
@@ -276,6 +284,13 @@
       box-shadow: var(--shadow-med);
     }
   }
+}
+/* Volta do indicador de "puxe para atualizar" quando a pessoa solta antes do ponto. Durante o arrasto não há
+   transição: o indicador segue o dedo. Com movimento reduzido ele não se desloca, só aparece e some. */
+@utility transicao-puxar {
+  transition-property: translate, opacity;
+  transition-duration: var(--duration-medium);
+  transition-timing-function: var(--ease-standard);
 }
 /* Camada do brilho que segue o cursor (diretiva v-holofote): atrás do conteúdo, sem receber cliques.
    Aparece e some só pela opacidade; a posição segue o mouse sem transição. */

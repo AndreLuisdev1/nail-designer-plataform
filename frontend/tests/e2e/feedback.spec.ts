@@ -10,11 +10,15 @@ async function entrar(page: Page, email: string) {
   await page.getByRole('button', {name: 'Entrar e continuar'}).click();
 }
 
-/** Atendimento já concluído, direto no banco (o horário passou e o cron ainda não existe no ambiente de teste). */
+/**
+ * Atendimento já concluído, direto no banco (o horário passou e o cron ainda não existe no ambiente de teste).
+ * Começa duas horas antes do atendimento mais antigo (e pelo menos dois dias atrás): um horário sorteado às vezes
+ * caía em cima de outro e batia em agendamentos_sem_sobreposicao. Os e2e rodam com um worker, então não há corrida.
+ */
 async function concluidoDe(email: string) {
   const [a] = await consultar<{id: string}>(
     `insert into public.agendamentos (cliente_id, servico_id, inicio, duracao_min, intervalo_min, status, origem, preco_centavos, prazo_cancelamento_horas)
-     select c.id, (select id from public.servicos where ativo limit 1), now() - interval '2 day' - floor(random() * 20000) * interval '1 minute',
+     select c.id, (select id from public.servicos where ativo limit 1), least(now() - interval '2 day', (select min(inicio) from public.agendamentos)) - interval '2 hour',
             60, 0, 'concluido', 'site', 15000, 48
      from public.clientes c where c.email = $1 returning id`,
     [email],

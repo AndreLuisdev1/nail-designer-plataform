@@ -71,7 +71,11 @@ test('rota inexistente responde 404 com a página de erro e o layout', async ({p
   await expect(page.getByRole('heading', {level: 1, name: 'Página não encontrada'})).toBeVisible();
   await expect(page.getByRole('main').getByRole('link', {name: 'Ir para o início'})).toBeVisible();
   // Cabeçalho global também na página de erro: favicon, noindex e título.
-  await expect(page.locator('link[rel=icon]')).toHaveCount(1);
+  // Favicon: o .ico e o SVG, uma vez cada (sem sobra do layout), e o ícone do iOS.
+  await expect(page.locator('link[rel=icon][href="/favicon.ico"]')).toHaveCount(1);
+  await expect(page.locator('link[rel=icon][type="image/svg+xml"]')).toHaveCount(1);
+  await expect(page.locator('link[rel=icon]')).toHaveCount(2);
+  await expect(page.locator('link[rel=apple-touch-icon]')).toHaveCount(1);
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex, nofollow');
   await expect(page).toHaveTitle('Página não encontrada · Rachel Ferreira Nail Designer');
   expect(erros).toEqual([]);
