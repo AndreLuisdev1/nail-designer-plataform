@@ -88,7 +88,7 @@ test('portfólio: a Rachel envia a foto com recorte, ela aparece no site; oculta
   await expect(foto).toBeVisible();
   await expect.poll(() => foto.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(960);
   await expect(site.getByRole('figure').filter({has: foto})).toContainText('Francesinha com glitter.');
-  await expect(site.getByText('Fotos em tratamento')).toHaveCount(0);
+  await expect(site.getByText('Prévia do portfólio')).toHaveCount(0);
 
   // ocultar
   await item.getByRole('button', {name: `Editar ${titulo}`}).click();
