@@ -15,6 +15,19 @@ const promo = ref(false);
 const erros = ref<Partial<Record<'nome' | 'email' | 'celular' | 'senha' | 'aceite', string>>>({});
 const erroServidor = ref('');
 const enviando = ref(false);
+// Um por aba: o conteúdo da aba que sai desmonta, e cada formulário guarda o seu.
+type CaptchaExposto = {token(): Promise<string | undefined>; reiniciar(): void};
+const captchaCadastro = ref<CaptchaExposto | null>(null);
+const captchaEntrada = ref<CaptchaExposto | null>(null);
+
+// O token vale uma tentativa só: pede outro depois de cada envio, deu certo ou não.
+async function comCaptcha(captcha: CaptchaExposto | null, acao: (token?: string) => Promise<void>) {
+  try {
+    await acao(await captcha?.token());
+  } finally {
+    captcha?.reiniciar();
+  }
+}
 
 watch(aba, () => {
   erros.value = {};
@@ -55,13 +68,13 @@ const criarConta = () =>
       if (s) e.senha = s;
       return e;
     },
-    () => cadastrar({...dados.value, senha: senha.value}, promo.value),
+    () => comCaptcha(captchaCadastro.value, (t) => cadastrar({...dados.value, senha: senha.value}, promo.value, t)),
   );
 
 const entrarNaConta = () =>
   enviar(
     () => validarEntrada({email: dados.value.email, senha: senha.value}),
-    () => entrar(dados.value.email, senha.value),
+    () => comCaptcha(captchaEntrada.value, (t) => entrar(dados.value.email, senha.value, t)),
   );
 
 async function trocarConta() {
@@ -200,6 +213,7 @@ async function trocarConta() {
               <FieldDescription id="promo-dica">Opcional. Você pode sair quando quiser.</FieldDescription>
             </div>
           </Field>
+          <Captcha ref="captchaCadastro" />
           <Alert v-if="erroServidor" variant="warning">
             <AlertDescription>{{ erroServidor }}</AlertDescription>
           </Alert>
@@ -254,6 +268,7 @@ async function trocarConta() {
               >Esqueci minha senha</a
             >
           </p>
+          <Captcha ref="captchaEntrada" />
           <Alert v-if="erroServidor" variant="warning">
             <AlertDescription>{{ erroServidor }}</AlertDescription>
           </Alert>

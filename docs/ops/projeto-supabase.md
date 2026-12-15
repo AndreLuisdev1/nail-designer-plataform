@@ -206,6 +206,17 @@ O `github.event_name == 'push' && ... || ''` quer dizer: use o valor só quando 
 
 Na hora de gerar, o `frontend/scripts/aplicar-csp.mjs` pega `NUXT_PUBLIC_SUPABASE_URL` e a coloca no `connect-src` da política de segurança do site (a lista de endereços com que o navegador pode falar). Ele só aceita `https://`. Sem essas variáveis, o site é gerado mas não consegue falar com o banco.
 
+## 9.1 Ligar o captcha (Cloudflare Turnstile)
+
+O captcha impede que um robô teste senhas em massa no login e no cadastro. O site mostra o widget e manda o token; o Supabase Auth confere o token com a chave secreta. A ordem importa: se o Supabase passar a exigir o captcha antes de o site publicado mandar o token, ninguém entra, nem a Rachel.
+
+1. No painel da Cloudflare, abra "Turnstile" e clique em "Add widget". Nome: `agenda-rachel`. Hostname: o do site (`rachelferreira-nails.rachel-ferreira-nails.workers.dev`). Modo: "Managed". Guarde a **Site Key** (pública) e a **Secret Key** (sigilosa, vai só para o Supabase).
+2. No GitHub, em Settings → Secrets and variables → Actions → Variables, crie a variável `TURNSTILE_SITE_KEY` com a Site Key. O job `deploy` a passa ao site como `NUXT_PUBLIC_TURNSTILE_SITE_KEY`, só no push da `main`.
+3. Mescle o PR do captcha e espere o deploy da `main`. Abra o site e confira que "Entrar" ainda funciona (o captcha só aparece quando a Cloudflare desconfia; quase sempre fica invisível).
+4. Só então, no Supabase, abra Authentication → Attack Protection, ligue "Enable Captcha protection", escolha "Turnstile by Cloudflare" e cole a Secret Key. Salve e entre no site e no painel de novo para conferir.
+
+Se o login quebrar depois do passo 4, desligue o captcha no Supabase (volta a funcionar na hora) e confira a variável do passo 2. O captcha também passa a valer para o `db:cadastro` e outros scripts que falem com o projeto real; os testes locais não usam captcha.
+
 ## 10. Rodar o backup uma vez e restaurar a cópia
 
 O workflow `.github/workflows/backup.yml` já está na `main`, e o GitHub só deixa rodar um workflow à mão ("Run workflow") se ele estiver lá. Ele só faz o backup quando a variável `SUPABASE_URL` existe (passo 8).

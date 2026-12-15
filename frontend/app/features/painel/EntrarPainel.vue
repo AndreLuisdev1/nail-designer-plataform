@@ -13,6 +13,7 @@ const erro = ref('');
 const enviando = ref(false);
 const qr = ref<{qrSvg: string; segredo: string} | null>(null);
 const titulo = ref<HTMLElement | null>(null);
+const captcha = ref<{token(): Promise<string | undefined>; reiniciar(): void} | null>(null);
 
 async function executar(acao: () => Promise<void>) {
   if (enviando.value) return;
@@ -29,7 +30,14 @@ async function executar(acao: () => Promise<void>) {
   }
 }
 
-const enviarSenha = () => executar(() => entrar(email.value, senha.value));
+const enviarSenha = () =>
+  executar(async () => {
+    try {
+      await entrar(email.value, senha.value, await captcha.value?.token());
+    } finally {
+      captcha.value?.reiniciar(); // o token vale uma tentativa só
+    }
+  });
 const enviarCodigo = () => executar(() => verificarCodigo(codigo.value));
 const enviarAtivacao = () => executar(() => confirmarAtivacao(codigo.value));
 
@@ -93,6 +101,7 @@ watch(
           <FieldLabel for="painel-senha">Senha</FieldLabel>
           <Input id="painel-senha" v-model="senha" type="password" autocomplete="current-password" required />
         </Field>
+        <Captcha ref="captcha" />
         <Button type="submit" size="lg" :disabled="enviando">Entrar</Button>
       </form>
 

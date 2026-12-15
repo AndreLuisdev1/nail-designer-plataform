@@ -80,10 +80,14 @@ export function usePainel() {
     }
   }
 
-  async function entrar(email: string, senha: string): Promise<void> {
+  async function entrar(email: string, senha: string, captchaToken?: string): Promise<void> {
     const supabase = cliente();
     esquecerDoAparelho();
-    const {error} = await supabase.auth.signInWithPassword({email: email.trim().toLowerCase(), password: senha});
+    const {error} = await supabase.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password: senha,
+      options: {captchaToken},
+    });
     if (error) throw error;
     // Antes de qualquer pergunta de fator: quem não é administradora não é levada a ativar um código.
     const cadastrada = await supabase.rpc('e_admin_cadastrada');
