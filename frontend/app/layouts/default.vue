@@ -2,7 +2,6 @@
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import tokens from '../../../design-system/tokens.json';
-import simbolo from '#marca/logo-simbolo.svg';
 import {marca} from '@/data/marca';
 import {segueCursor} from '@/utils/movimento';
 
@@ -10,7 +9,6 @@ import {segueCursor} from '@/utils/movimento';
 useHead({
   titleTemplate: (titulo) =>
     titulo ? `${titulo} · ${marca.nome}` : `${marca.nome} · Alongamento de unhas com hora marcada`,
-  link: [{key: 'icon', rel: 'icon', type: 'image/svg+xml', href: simbolo}],
 });
 useSeoMeta({
   description: marca.descricao,
@@ -49,5 +47,6 @@ onBeforeUnmount(() => lenis?.destroy());
       <slot />
     </main>
     <SiteFooter />
+    <PuxarParaAtualizar />
   </div>
 </template>
