@@ -175,4 +175,4 @@ Dois pontos não foram conferidos na fonte: se o projeto Supabase tem as 19 prim
 
 ## Licença
 
-MIT, em [LICENSE](LICENSE). Os ícones (Lucide, licença ISC) e as fontes (Young Serif e Jost, SIL Open Font License 1.1) têm licença própria.
+MIT, em [LICENSE](LICENSE). Os ícones (Lucide, licença ISC) e as fontes (Cinzel, Fraunces e Jost, SIL Open Font License 1.1) têm licença própria.

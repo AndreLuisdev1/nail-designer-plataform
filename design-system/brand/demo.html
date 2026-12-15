@@ -8,8 +8,9 @@
 <link rel="icon" href="logo-simbolo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../tokens.css">
 <style>
-@font-face { font-family: 'Young Serif'; font-style: normal; font-weight: 400; font-display: swap; src: url(../../public/fonts/young-serif-latin-400-normal.woff2) format('woff2'); }
-@font-face { font-family: Jost; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../../public/fonts/jost-latin-wght-normal.woff2) format('woff2'); }
+@font-face { font-family: Cinzel; font-style: normal; font-weight: 500; font-display: swap; src: url(../../frontend/public/fonts/cinzel-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: Fraunces; font-style: italic; font-weight: 400; font-display: swap; src: url(../../frontend/public/fonts/fraunces-latin-400-italic-soft.woff2) format('woff2'); }
+@font-face { font-family: Jost; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../../frontend/public/fonts/jost-latin-wght-normal.woff2) format('woff2'); }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-padding-top: calc(var(--nav-height) + var(--spacing-4)); -webkit-text-size-adjust: 100%; }
@@ -358,14 +359,14 @@ footer .wrap { display: grid; gap: var(--spacing-3); }
     <div class="wrap">
       <div class="section-head">
         <h2 id="h-tipo">Tipografia</h2>
-        <p class="secondary">Young Serif nos títulos, Jost no texto e na interface. As duas ficam no próprio site, sem chamada a servidores de fonte.</p>
+        <p class="secondary">Cinzel nos títulos, Fraunces itálica na palavra de destaque, Jost no texto e na interface. As três ficam no próprio site, sem chamada a servidores de fonte.</p>
       </div>
       <div>
-        <div class="type-row"><div class="type-spec">Display<code>--text-display-1</code>Young Serif · 39–49 px</div><h1 style="font-size:var(--text-display-1-size)">Unhas que <em style="font-style:normal;color:var(--color-text-display-accent)">duram</em></h1></div>
-        <div class="type-row"><div class="type-spec">Título 1<code>--text-heading-1</code>Young Serif · 31 px</div><p style="font-family:var(--font-family-heading);font-size:var(--text-heading-1-size);line-height:var(--text-heading-1-leading)">Serviços e valores</p></div>
-        <div class="type-row"><div class="type-spec">Título 2<code>--text-heading-2</code>Young Serif · 25 px</div><p style="font-family:var(--font-family-heading);font-size:var(--text-heading-2-size);line-height:var(--text-heading-2-leading)">Escolha o seu horário</p></div>
-        <div class="type-row"><div class="type-spec">Título 3<code>--text-heading-3</code>Young Serif · 20 px</div><p style="font-family:var(--font-family-heading);font-size:var(--text-heading-3-size);">Alongamento em gel</p></div>
-        <div class="type-row"><div class="type-spec">Título 4<code>--text-heading-4</code>Young Serif · 18 px</div><p style="font-family:var(--font-family-heading);font-size:var(--text-heading-4-size);">Manutenção</p></div>
+        <div class="type-row"><div class="type-spec">Display<code>--text-display-1</code>Cinzel · 39–49 px</div><h1 style="font-size:var(--text-display-1-size)">Unhas que <em style="font-style:normal;color:var(--color-text-display-accent)">duram</em></h1></div>
+        <div class="type-row"><div class="type-spec">Título 1<code>--text-heading-1</code>Cinzel · 31 px</div><p style="font-family:var(--font-family-heading);font-size:var(--text-heading-1-size);line-height:var(--text-heading-1-leading)">Serviços e valores</p></div>
+        <div class="type-row"><div class="type-spec">Título 2<code>--text-heading-2</code>Cinzel · 25 px</div><p style="font-family:var(--font-family-heading);font-size:var(--text-heading-2-size);line-height:var(--text-heading-2-leading)">Escolha o seu horário</p></div>
+        <div class="type-row"><div class="type-spec">Título 3<code>--text-heading-3</code>Cinzel · 20 px</div><p style="font-family:var(--font-family-heading);font-size:var(--text-heading-3-size);">Alongamento em gel</p></div>
+        <div class="type-row"><div class="type-spec">Título 4<code>--text-heading-4</code>Cinzel · 18 px</div><p style="font-family:var(--font-family-heading);font-size:var(--text-heading-4-size);">Manutenção</p></div>
         <div class="type-row"><div class="type-spec">Abertura<code>--text-large</code>Jost 400 · 18 px</div><p style="font-size:var(--text-large-size);line-height:var(--text-large-leading)">Atendimento em casa, com hora marcada. Você escolhe o serviço, vê o valor e a duração, e confirma em poucos toques.</p></div>
         <div class="type-row"><div class="type-spec">Corpo<code>--text-body</code>Jost 400 · 16 px</div><p>O alongamento em gel é aplicado sobre a unha natural e moldado no formato que você escolher: amendoada, quadrada, bailarina ou stiletto. A manutenção é feita a cada três ou quatro semanas.</p></div>
         <div class="type-row"><div class="type-spec">Rótulo<code>--text-label</code>Jost 500 · 14 px</div><p style="font-size:var(--text-label-size);font-weight:500">Celular com DDD (obrigatório)</p></div>
@@ -521,7 +522,7 @@ footer .wrap { display: grid; gap: var(--spacing-3); }
 <footer>
   <div class="wrap">
     <p><strong>Rachel Ferreira Nail Designer</strong> · guia da marca v0.2</p>
-    <p class="support" style="color:var(--color-text-inverted)">Fontes Young Serif e Jost (SIL OFL 1.1, em public/fonts) e ícones Lucide (ISC), todos guardados no projeto. Esta página não carrega nada da internet.</p>
+    <p class="support" style="color:var(--color-text-inverted)">Fontes Cinzel, Fraunces e Jost (SIL OFL 1.1, em public/fonts) e ícones Lucide (ISC), todos guardados no projeto. Esta página não carrega nada da internet.</p>
   </div>
 </footer>
 
