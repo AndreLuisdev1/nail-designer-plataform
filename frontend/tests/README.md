@@ -210,7 +210,7 @@ Cria o atendimento já concluído direto no banco, sem esperar a rotina automát
 Roda contra o Supabase local com o `storage-api` ligado.
 
 - Contato: a Rachel abre "Site", vê o WhatsApp atual, digita um número curto e o formulário recusa com o foco no campo. Com valores válidos, "Contato salvo." aparece e `/contato` mostra o WhatsApp com o link `wa.me`, o Instagram, o e-mail e o endereço novos. O teste devolve os valores originais no fim, direto no banco.
-- Portfólio: a Rachel envia uma imagem, arrasta e dá zoom no recorte (a tela passa no axe), usa o recorte e salva sem título (o foco vai ao campo), depois com título. O arquivo existe no armazenamento público, e `/portfolio` mostra a foto com 960 px de largura, com a descrição e sem o aviso "Fotos em tratamento". Ocultar a foto a tira do site e mostra "Oculta" no painel. Excluir apaga o item do banco e o arquivo deixa de responder 200.
+- Portfólio: a Rachel envia uma imagem, arrasta e dá zoom no recorte (a tela passa no axe), usa o recorte e salva sem título (o foco vai ao campo), depois com título. O arquivo existe no armazenamento público, e `/portfolio` mostra a foto com 960 px de largura, com a descrição e sem o aviso "Prévia do portfólio". Ocultar a foto a tira do site e mostra "Oculta" no painel. Excluir apaga o item do banco e o arquivo deixa de responder 200.
 - Acesso: sem ser administradora, enviar um arquivo ao bucket `portfolio` e criar um item pela API recusam com erro (400 ou mais).
 
 ## Cadastro e login: `npm run db:cadastro`

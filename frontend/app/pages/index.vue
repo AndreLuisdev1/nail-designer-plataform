@@ -2,7 +2,7 @@
 import ProximosHorarios from '@/features/agendamento/ProximosHorarios.vue';
 import Depoimentos from '@/features/feedback/Depoimentos.vue';
 import {marca} from '@/data/marca';
-import {trabalhos} from '@/data/portfolio';
+import {fotosPrevia} from '@/data/portfolio';
 
 const {servicos, erro, carregar} = useServicos();
 const {contato} = useContato();
@@ -110,13 +110,13 @@ const passos = [
     <Faixa fundo="marca" label="portfolio-titulo">
       <div class="flex flex-wrap items-center gap-3">
         <h2 id="portfolio-titulo">Trabalhos recentes</h2>
-        <Exemplo v-if="fotos && !fotos.length" label="Fotos em breve" />
+        <Exemplo v-if="fotos && !fotos.length" label="Prévia" />
       </div>
       <div v-if="fotos?.length" class="grid gap-4 xs:grid-cols-2 md:grid-cols-3">
         <FotoPortfolio v-for="f in fotos.slice(0, 3)" :key="f.id" :src="urlFoto(f.imagem_path)" :titulo="f.titulo" :descricao="f.descricao" />
       </div>
       <div v-else class="grid gap-4 xs:grid-cols-2 md:grid-cols-3">
-        <FotoExemplo v-for="t in trabalhos.slice(0, 3)" :key="t.id" :titulo="t.titulo" />
+        <FotoPortfolio v-for="f in fotosPrevia.slice(0, 3)" :key="f.id" :src="f.src" :titulo="f.titulo" />
       </div>
       <div>
         <Button variant="secondary" size="lg" as-child
