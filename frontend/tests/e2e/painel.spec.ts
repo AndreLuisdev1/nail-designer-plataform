@@ -259,7 +259,8 @@ async function abrirMarcar(page: Page) {
 }
 
 async function escolherDia(page: Page, data: string) {
-  const dia = page.locator(`[role=application] [role=button][data-value="${data}"]`);
+  // Os dias do mês seguinte que completam a última semana existem no DOM, mas invisíveis: não servem.
+  const dia = page.locator(`[role=application] [role=button][data-value="${data}"]:not([data-outside-view])`);
   if (!(await dia.count())) await page.getByRole('button', {name: /next|próxim/i}).click();
   await dia.click();
 }
