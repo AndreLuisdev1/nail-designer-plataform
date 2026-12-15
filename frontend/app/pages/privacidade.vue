@@ -33,10 +33,10 @@ const secoes = computed<Secao[]>(() => [
   {
     titulo: 'Com quem compartilhamos',
     paragrafos: [
-      'Não vendemos seus dados. Três empresas prestam serviço para o site funcionar. O Supabase opera o banco de dados e o login, com o banco na região de São Paulo. O GitHub guarda as cópias de segurança por 30 dias: elas são criptografadas, e a chave que as abre não fica no GitHub. A Cloudflare entrega as páginas do site e registra os acessos, com o endereço de internet (IP) de quem visita.',
+      'Não vendemos seus dados. Três empresas prestam serviço para o site funcionar. O Supabase opera o banco de dados e o login, com o banco na região de São Paulo. O GitHub guarda as cópias de segurança por 30 dias: elas são criptografadas, e a chave que as abre não fica no GitHub. A Cloudflare entrega as páginas do site e registra os acessos, com o endereço de internet (IP) de quem visita. Ela também faz a verificação anti-robô (Turnstile) nas telas de entrar e de criar conta, que analisa o endereço de internet e sinais do navegador, sem cookies de publicidade.',
       'Transferência internacional de dados: em revisão jurídica.',
       'Seu celular é visto por você, pela Rachel e pela pessoa que cuida do sistema, quando precisa para dar suporte, a pedido da Rachel. Nunca aparece em páginas públicas.',
-      'Para as cópias de segurança e os registros de acesso, a base legal é o legítimo interesse em manter o site seguro e recuperar os dados se algo der errado (LGPD, art. 7º, IX), junto com o dever de protegê-los (art. 46).',
+      'Para as cópias de segurança, os registros de acesso e a verificação anti-robô, a base legal é o legítimo interesse em manter o site seguro e recuperar os dados se algo der errado (LGPD, art. 7º, IX), junto com o dever de protegê-los (art. 46).',
     ],
   },
   {
@@ -67,7 +67,7 @@ const secoes = computed<Secao[]>(() => [
   {
     titulo: 'Segurança e navegador',
     paragrafos: [
-      'O site usa conexão segura (HTTPS), não carrega scripts de terceiros e não usa cookies de publicidade ou de análise.',
+      'O site usa conexão segura (HTTPS) e não usa cookies de publicidade ou de análise. O único script de terceiros é a verificação anti-robô da Cloudflare, carregado só nas telas de entrar e de criar conta, para impedir que robôs testem senhas em massa.',
       'Nada sobre você fica guardado no navegador além da sessão, que vive só na memória da página: ao recarregar, você entra de novo.',
       `A ${marca.profissional} acessa os dados das clientes (nome, e-mail, celular e agendamentos) por um painel, com senha e um código gerado no celular dela. Esse acesso fica lembrado no aparelho dela por até 7 dias, para ela não precisar entrar a cada visita. Nenhum dado das clientes fica guardado no aparelho: o painel busca tudo no banco a cada uso.`,
     ],
@@ -80,5 +80,5 @@ const secoes = computed<Secao[]>(() => [
 </script>
 
 <template>
-  <TextoLegal titulo="Política de privacidade" atualizado="07/12/2026" :secoes="secoes" />
+  <TextoLegal titulo="Política de privacidade" atualizado="15/12/2026" :secoes="secoes" />
 </template>
