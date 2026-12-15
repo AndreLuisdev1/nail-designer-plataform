@@ -82,6 +82,7 @@ Monograma **RF** caligráfico sobre **RACHEL FERREIRA** em maiúsculas clássica
 | `logo-principal-ouro.svg` | Empilhada, dourado, para fundo taupe ou escuro |
 | `logo-horizontal.svg` / `-ouro.svg` | Cabeçalho a partir de 640 px (48 px de altura) |
 | `logo-simbolo.svg` | Só o monograma: cabeçalho no celular, favicon, espaço de foto |
+| `favicon.svg` | O monograma do favicon: taupe na aba clara, dourado na escura. `favicon.ico` e `apple-touch-icon.png` (em `frontend/public/`) saem dele por `node scripts/gerar-icones.mjs` |
 | `logo-simbolo-ouro.svg` | O mesmo monograma em dourado (`#E0C080`, a cor das outras versões `-ouro`), para o modo escuro |
 | `logo-mono.svg` | Uma cor só |
 
@@ -267,6 +268,7 @@ Com `prefers-reduced-motion: reduce`, nada se desloca: só troca de opacidade, d
 | Fotos do portfólio (e as de exemplo) e cartões de depoimento | diretiva `v-inclinar` com o utilitário `inclinavel`: inclina até 4 graus na direção do cursor (perspectiva de 800 px) e a sombra sobe para `--shadow-med` | 250 ms |
 | Abertura da página inicial | diretiva `v-holofote` (prop `holofote` da `Faixa`): brilho dourado de raio `--spotlight-size` (32rem) e cor `--spotlight-color` que segue o cursor numa camada vazia atrás do conteúdo; acende e apaga pela opacidade | 250 ms |
 | Rolagem pela roda do mouse no site público | Lenis (`lenis`, no layout `default`): a rolagem desliza com inércia. Desligada no toque, com movimento reduzido e no painel; a folha do menu tem `data-lenis-prevent` | padrão da Lenis |
+| Puxe para atualizar (só no toque, site e painel) | `PuxarParaAtualizar.vue`: no topo da página, arrastar para baixo traz um círculo com o ícone girando junto com o dedo (metade do arrasto, até 96 px); passando de 64 px, soltar recarrega a página. O do navegador fica desligado (`overscroll-behavior-y: none` no toque) para não haver dois. Soltando antes, volta com `transicao-puxar`. Com movimento reduzido, não se desloca nem gira: só aparece | 250 ms |
 | Topo fixo | quando a página sai do topo, o fundo fica translúcido (60% da cor `nav`) com desfoque atrás (`backdrop-blur-md`), para o menu continuar legível sobre o conteúdo | 150 ms |
 
 Não anima, de propósito: conteúdo surgindo ao rolar (testado na 1.1.1 e retirado: não fazia diferença), troca de página (a cliente navega o tempo todo, e a hidratação já ocupa a thread principal), hover dos controles (só troca de cor), qualquer ação de teclado e o painel da Rachel. O ímã e a inclinação só agem com mouse de verdade (`hover: hover` e `pointer: fine`) e sem movimento reduzido; não vão em controles do agendamento (horários, serviços, Continuar), que a cliente precisa acertar parados. As diretivas estão em `frontend/app/plugins/movimento.ts`. Os utilitários estão em `frontend/app/assets/css/main.css`. Os botões de Continuar e Voltar ficam fora da entrada da etapa, para o que a cliente acabou de tocar não piscar.
