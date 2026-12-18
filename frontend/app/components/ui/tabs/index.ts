@@ -11,5 +11,5 @@ export const tabsListVariants = cva(
 )
 
 export const tabsTriggerVariants = cva(
-  'rounded-pill text-label font-medium toque min-h-11 px-4 py-2 inline-flex items-center justify-center text-center transicao-controle text-muted-foreground data-[state=inactive]:hover:text-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:font-semibold disabled:pointer-events-none disabled:opacity-50',
+  'rounded-pill text-label font-medium toque min-h-11 px-4 py-2 inline-flex items-center justify-center text-center transicao-controle text-muted-foreground data-[state=inactive]:hover:text-foreground data-[state=active]:bg-primary in-data-[deslizante]:data-[state=active]:bg-transparent! data-[state=active]:text-primary-foreground data-[state=active]:font-semibold disabled:pointer-events-none disabled:opacity-50',
 )

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {useResizeObserver} from '@vueuse/core';
 import {CalendarCheck, CalendarPlus, House, Images, Info, Menu, Moon, Phone, Sparkles, Sun} from '@lucide/vue';
 import logo from '#marca/logo-horizontal.svg';
 import logoOuro from '#marca/logo-horizontal-ouro.svg';
@@ -32,6 +33,32 @@ onMounted(() => {
 onBeforeUnmount(() => removeEventListener('scroll', medir));
 const ativo = (href: string) =>
   href === '/' ? route.path === '/' : route.path === href || route.path.startsWith(`${href}/`);
+
+// Traço dourado único que desliza até o link da página atual (utilitário indicador-nav). Na primeira
+// medida, e quando volta de uma página sem link no menu, ele aparece no lugar, sem deslizar.
+const menu = useTemplateRef('menu');
+const indicador = ref({x: 0, largura: 0, visivel: false});
+const animar = ref(false);
+function medirIndicador() {
+  const link = menu.value?.querySelector<HTMLElement>('[aria-current="page"]');
+  if (!link) return void (indicador.value.visivel = false);
+  const estava = indicador.value.visivel;
+  indicador.value = {x: link.offsetLeft, largura: link.offsetWidth, visivel: true};
+  if (!estava) {
+    animar.value = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => (animar.value = true)));
+  }
+}
+// O traço sai no clique, antes de a página nova carregar e montar: a transição é de transform (roda no
+// compositor) e não espera a thread principal. Com Ctrl, Shift ou botão do meio o link abre noutra aba.
+function irPara(e: MouseEvent) {
+  const link = e.currentTarget;
+  if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !(link instanceof HTMLElement)) return;
+  if (indicador.value.visivel) indicador.value = {x: link.offsetLeft, largura: link.offsetWidth, visivel: true};
+}
+watch(() => route.path, () => nextTick(medirIndicador));
+useResizeObserver(menu, medirIndicador);
+onMounted(() => document.fonts?.ready.then(medirIndicador));
 </script>
 
 <template>
@@ -47,18 +74,30 @@ const ativo = (href: string) =>
         <img :src="logoOuro" alt="" width="230" height="48" class="hidden sm:dark:block xl:h-14 xl:w-auto" />
       </NuxtLink>
       <div class="flex items-center gap-2">
-        <ul class="hidden items-center gap-1 lg:flex">
-          <li v-for="p in paginas" :key="p.href">
-            <NuxtLink
-              :to="p.href"
-              :aria-current="ativo(p.href) ? 'page' : undefined"
-              class="flex h-20 items-center gap-2 border-b-2 border-transparent px-2 text-label whitespace-nowrap xl:px-3 font-medium text-nav-foreground hover:text-foreground aria-[current=page]:border-indicator aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
-            >
-              <component :is="p.icone" class="size-5" aria-hidden="true" />
-              {{ p.label }}
-            </NuxtLink>
-          </li>
-        </ul>
+        <div ref="menu" class="relative hidden lg:block">
+          <ul class="flex items-center gap-1">
+            <li v-for="p in paginas" :key="p.href">
+              <NuxtLink
+                :to="p.href"
+                :aria-current="ativo(p.href) ? 'page' : undefined"
+                class="flex h-20 items-center gap-2 px-2 text-label whitespace-nowrap xl:px-3 font-medium text-nav-foreground hover:text-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
+                @click="irPara"
+              >
+                <component :is="p.icone" class="size-5" aria-hidden="true" />
+                {{ p.label }}
+              </NuxtLink>
+            </li>
+          </ul>
+          <span
+            aria-hidden="true"
+            :data-animar="animar || undefined"
+            class="indicador-nav absolute bottom-0 left-0 h-0.5 w-px bg-indicator"
+            :style="{
+              transform: `translateX(${indicador.x}px) scaleX(${indicador.largura})`,
+              opacity: indicador.visivel ? 1 : 0,
+            }"
+          />
+        </div>
         <Button
           variant="ghost"
           size="icon"

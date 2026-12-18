@@ -82,7 +82,81 @@ const holofote: Directive<ComLimpeza> = {
   unmounted: (el) => el._limpar?.(),
 };
 
+/**
+ * Realce que desliza até o item escolhido de um grupo (dia do calendário, horário, serviço, aba), como o
+ * traço do menu do topo. O valor diz qual é o item escolhido (`ativo`, um seletor) e como o realce se pinta
+ * (`classe`, as mesmas classes do item marcado). O realce é uma camada atrás dos itens; com ele no lugar, o
+ * grupo ganha `data-deslizante` e o item marcado larga o próprio fundo (variante `in-data-[deslizante]`
+ * no cva do item). Move por FLIP com WAAPI: só transform, no compositor, e retoma do ponto em que está se a
+ * escolha mudar no meio. Sem JavaScript, ou antes de montar, o item marcado pinta o próprio fundo.
+ */
+type Realce = {ativo: string; classe: string};
+const deslizante: Directive<ComLimpeza, Realce> = {
+  mounted(el, {value}) {
+    const realce = document.createElement('span');
+    realce.setAttribute('aria-hidden', 'true');
+    realce.dataset.slot = 'realce';
+    realce.className = `pointer-events-none absolute -z-10 origin-top-left ${value.classe}`;
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    el.style.isolation = 'isolate';
+    el.append(realce);
+
+    let anterior: HTMLElement | null = null;
+    const posicionar = (animar: boolean) => {
+      const alvo = el.querySelector<HTMLElement>(value.ativo);
+      if (!alvo || !alvo.getClientRects().length) {
+        realce.style.opacity = '0';
+        anterior = null;
+        return;
+      }
+      const antes = realce.getBoundingClientRect();
+      realce.getAnimations().forEach((a) => a.cancel());
+      const base = el.getBoundingClientRect();
+      const r = alvo.getBoundingClientRect();
+      // Lugar e tamanho em % do grupo: se a tela muda de largura, o realce encolhe junto até a próxima medida,
+      // em vez de ficar um quadro com a largura antiga, para fora da borda.
+      const pct = (v: number, total: number) => `${(v / total) * 100}%`;
+      realce.style.left = pct(r.left - base.left - el.clientLeft, el.clientWidth);
+      realce.style.top = pct(r.top - base.top - el.clientTop, el.clientHeight);
+      realce.style.width = pct(r.width, el.clientWidth);
+      realce.style.height = pct(r.height, el.clientHeight);
+      realce.style.borderRadius = getComputedStyle(alvo).borderRadius;
+      realce.style.opacity = '1';
+      const veio = anterior;
+      anterior = alvo;
+      el.dataset.deslizante = '';
+      if (!animar || !veio || veio === alvo || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const tema = getComputedStyle(el);
+      const dx = antes.left - r.left;
+      const dy = antes.top - r.top;
+      realce.animate(
+        [{transform: `translate(${dx}px, ${dy}px) scale(${antes.width / r.width}, ${antes.height / r.height})`}, {transform: 'none'}],
+        {duration: parseFloat(tema.getPropertyValue('--duration-medium')), easing: tema.getPropertyValue('--ease-move')},
+      );
+    };
+    posicionar(false);
+
+    let quadro = 0;
+    const agendar = (animar: boolean) => {
+      cancelAnimationFrame(quadro);
+      quadro = requestAnimationFrame(() => posicionar(animar));
+    };
+    const mudou = new MutationObserver(() => agendar(true));
+    mudou.observe(el, {subtree: true, childList: true, attributeFilter: ['data-state', 'data-selected']});
+    const mediu = new ResizeObserver(() => agendar(false));
+    mediu.observe(el);
+    el._limpar = () => {
+      cancelAnimationFrame(quadro);
+      mudou.disconnect();
+      mediu.disconnect();
+      realce.remove();
+    };
+  },
+  unmounted: (el) => el._limpar?.(),
+};
+
 export default defineNuxtPlugin((nuxtApp) => {
+  nuxtApp.vueApp.directive('deslizante', deslizante);
   nuxtApp.vueApp.directive('magnetico', magnetico);
   nuxtApp.vueApp.directive('inclinar', inclinar);
   nuxtApp.vueApp.directive('holofote', holofote);

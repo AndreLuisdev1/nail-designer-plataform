@@ -26,6 +26,8 @@ const forwardedProps = useForwardProps(delegatedProps)
       // Selected
       // Marcado: igual ao horário marcado (dourado, contorno de 2 px, negrito).
       'data-[selected]:bg-primary data-[selected]:text-primary-foreground data-[selected]:ring-2 data-[selected]:ring-inset data-[selected]:ring-selected-border data-[selected]:font-semibold data-[selected]:hover:bg-primary',
+      // Com v-deslizante no calendário, o fundo do dia marcado vem do realce que desliza.
+      'in-data-[deslizante]:data-[selected]:bg-transparent! in-data-[deslizante]:data-[selected]:ring-0!',
       // Disabled
       'data-[disabled]:text-disabled-text data-[disabled]:pointer-events-none',
       // Unavailable

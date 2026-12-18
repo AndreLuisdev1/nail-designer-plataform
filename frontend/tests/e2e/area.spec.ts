@@ -31,14 +31,16 @@ async function entrar(page: Page, email: string) {
   await page.getByRole('button', {name: 'Entrar e continuar'}).click();
 }
 
-// Sem esperar a entrada terminar, o axe lê cores ainda translúcidas e acusa contraste.
+// Sem esperar a entrada terminar, o axe lê cores ainda translúcidas e acusa contraste. Uma animação cancelada
+// (o elemento saiu da tela, ou a transição foi trocada no meio) rejeita `finished` com AbortError: ela já não
+// pinta nada, então conta como terminada.
 async function violacoes(page: Page) {
   await page.evaluate(() =>
     Promise.all(
       document
         .getAnimations()
         .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-        .map((a) => a.finished),
+        .map((a) => a.finished.catch(() => undefined)),
     ),
   );
   const r = await new AxeBuilder({page})
