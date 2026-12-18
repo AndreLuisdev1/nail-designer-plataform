@@ -106,6 +106,38 @@ test('portfólio: a Rachel envia a foto com recorte, ela aparece no site; oculta
   expect(await consultar('select 1 from public.portfolio_itens where titulo = $1', [titulo])).toHaveLength(0);
 });
 
+test('portfólio: fotos do mesmo trabalho viram um monte que abre em leque, pelo teclado e pelas setas', async ({page}) => {
+  const trabalho = crypto.randomUUID();
+  const titulo = `Leque teste ${Date.now()}`;
+  const fotos = [1, 2, 3].map(() => `${crypto.randomUUID()}.webp`);
+  await consultar(
+    `insert into public.portfolio_itens (titulo, imagem_path, ordem, trabalho)
+     select $1, f, n, $2::uuid from unnest($3::text[]) with ordinality as t(f, n)`,
+    [titulo, trabalho, fotos],
+  );
+  try {
+    await page.goto('/portfolio');
+    const monte = page.getByRole('button', {name: `${titulo}: ver as 3 fotos`});
+    await expect(monte).toBeVisible();
+    await monte.click();
+    const leque = page.getByRole('dialog', {name: titulo});
+    await expect(leque.getByText('1 / 3')).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await expect(leque.getByText('2 / 3')).toBeVisible();
+    await leque.getByRole('button', {name: 'Próxima foto'}).click();
+    await expect(leque.getByText('3 / 3')).toBeVisible();
+    await expect(leque.getByRole('button', {name: 'Próxima foto'})).toBeDisabled();
+    await expect(leque.getByRole('button', {name: 'Foto anterior'})).toBeFocused();
+    await esperarAnimacoes(page);
+    expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(leque).toHaveCount(0);
+    await expect(monte).toBeFocused();
+  } finally {
+    await consultar('delete from public.portfolio_itens where trabalho = $1', [trabalho]);
+  }
+});
+
 test('cliente sem ser administradora não envia arquivo nem cria item (política do banco e do armazenamento)', async ({request}) => {
   const base = process.env.NUXT_PUBLIC_SUPABASE_URL!;
   const chave = process.env.NUXT_PUBLIC_SUPABASE_ANON_KEY!;

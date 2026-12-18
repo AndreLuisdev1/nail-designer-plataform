@@ -17,6 +17,8 @@ export const badgeVariants = cva(
         concluido: 'bg-alert-success-bg text-alert-success border-alert-success-border',
         atencao: 'bg-alert-warning-bg text-alert-warning border-alert-warning-border',
         encerrado: 'bg-muted text-muted-foreground border-border',
+        // Quantas fotos tem um trabalho do portfólio, por cima da capa.
+        contagem: 'bg-surface text-foreground border-border shadow-sm',
       },
     },
     defaultVariants: {

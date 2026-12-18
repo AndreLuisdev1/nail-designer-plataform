@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {traduzirErro} from '@/features/agendamento/lib/erros';
-import {BUCKET, COLUNAS_PORTFOLIO, proximaOrdem, urlDaFoto, type ItemPortfolio} from '@/features/portfolio/lib/portfolio';
+import {agruparPorTrabalho, BUCKET, COLUNAS_PORTFOLIO, proximaOrdem, urlDaFoto, type ItemPortfolio} from '@/features/portfolio/lib/portfolio';
 import RecorteFoto from './RecorteFoto.vue';
 
 // Telas: lista -> (escolher foto) recorte -> dados da foto. Editar um item pula direto para os dados e deixa trocar a foto.
@@ -23,7 +23,19 @@ const arquivo = ref<File | null>(null);
 const recortada = ref<{blob: Blob; previa: string} | null>(null);
 const excluindo = ref<string | null>(null);
 const ocupado = ref(false);
-const f = reactive({titulo: '', descricao: '', ativo: true, autorizada: false});
+// trabalho vazio = trabalho novo, só com esta foto.
+const f = reactive({titulo: '', descricao: '', ativo: true, autorizada: false, trabalho: ''});
+// Fotos do mesmo trabalho abrem juntas no site. A escolha mostra cada trabalho pelo título da primeira foto.
+const trabalhos = computed(() => agruparPorTrabalho(lista.value ?? []));
+const fotosNoTrabalho = (i: ItemPortfolio) => trabalhos.value.find((t) => t[0]!.trabalho === i.trabalho)?.length ?? 1;
+// Juntando uma foto nova a um trabalho, o título e a descrição dele já vêm preenchidos.
+watch(
+  () => f.trabalho,
+  (t) => {
+    const primeira = trabalhos.value.find((g) => g[0]!.trabalho === t)?.[0];
+    if (!editando.value && primeira && !f.titulo.trim()) Object.assign(f, {titulo: primeira.titulo, descricao: primeira.descricao ?? ''});
+  },
+);
 watch(etapa, (e) => (foraDaLista.value = e !== 'lista'));
 
 async function carregar() {
@@ -62,14 +74,14 @@ function escolherArquivo(e: Event) {
 
 function novo() {
   editando.value = null;
-  Object.assign(f, {titulo: '', descricao: '', ativo: true, autorizada: false});
+  Object.assign(f, {titulo: '', descricao: '', ativo: true, autorizada: false, trabalho: ''});
   recortada.value = null;
   etapa.value = 'dados';
 }
 
 function editar(i: ItemPortfolio) {
   editando.value = i;
-  Object.assign(f, {titulo: i.titulo, descricao: i.descricao ?? '', ativo: i.ativo, autorizada: true});
+  Object.assign(f, {titulo: i.titulo, descricao: i.descricao ?? '', ativo: i.ativo, autorizada: true, trabalho: i.trabalho});
   recortada.value = null;
   etapa.value = 'dados';
 }
@@ -124,7 +136,7 @@ async function salvar() {
   ocupado.value = true;
   let novoPath: string | null = null;
   try {
-    const campos = {titulo: f.titulo.trim(), descricao: f.descricao.trim() || null, ativo: f.ativo};
+    const campos = {titulo: f.titulo.trim(), descricao: f.descricao.trim() || null, ativo: f.ativo, trabalho: f.trabalho || crypto.randomUUID()};
     if (recortada.value) novoPath = await enviarFoto(recortada.value.blob);
     if (editando.value) {
       const {error} = await supabase
@@ -224,6 +236,16 @@ onMounted(carregar);
         <Textarea id="pf-descricao" v-model="f.descricao" maxlength="300" :aria-invalid="!!erros.descricao" />
         <FieldError v-if="erros.descricao">{{ erros.descricao }}</FieldError>
       </Field>
+      <Field v-if="trabalhos.length">
+        <FieldLabel for="pf-trabalho">Trabalho</FieldLabel>
+        <NativeSelect id="pf-trabalho" v-model="f.trabalho" class="w-full">
+          <NativeSelectOption value="">Trabalho novo, só esta foto</NativeSelectOption>
+          <NativeSelectOption v-for="t in trabalhos" :key="t[0]!.trabalho" :value="t[0]!.trabalho">
+            {{ t[0]!.titulo }} ({{ t.length === 1 ? '1 foto' : `${t.length} fotos` }})
+          </NativeSelectOption>
+        </NativeSelect>
+        <FieldDescription>Fotos da mesma unha ficam juntas no site e abrem em leque.</FieldDescription>
+      </Field>
       <Field orientation="horizontal">
         <Checkbox id="pf-ativo" v-model="f.ativo" />
         <FieldLabel for="pf-ativo">Aparece no site: {{ f.ativo ? 'sim' : 'não' }}</FieldLabel>
@@ -257,7 +279,7 @@ onMounted(carregar);
             <div class="flex min-w-0 flex-1 flex-col">
               <strong class="wrap-anywhere">{{ i.titulo }}</strong>
               <span class="text-supporting text-muted-foreground">
-                {{ i.ativo ? 'Aparece no site' : 'Oculta' }}
+                {{ i.ativo ? 'Aparece no site' : 'Oculta' }}<template v-if="fotosNoTrabalho(i) > 1"> · trabalho com {{ fotosNoTrabalho(i) }} fotos</template>
                 <template v-if="!i.ativo"> (o arquivo continua guardado; para retirar de vez, use Excluir)</template>
               </span>
             </div>

@@ -304,6 +304,48 @@
     }
   }
 }
+/* Portfólio em leque (TrabalhoPortfolio). No monte da grade, as fotos de trás giram em volta da base
+   (--giro) e, com o mouse em cima, abrem um pouco mais, como um leque que se insinua. */
+@utility carta-monte {
+  rotate: var(--giro, 0deg);
+  transform-origin: 50% 100%;
+  transition-property: rotate;
+  transition-duration: var(--duration-medium);
+  transition-timing-function: var(--ease-standard);
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    :where(.group):hover & {
+      rotate: calc(var(--giro, 0deg) * 2);
+    }
+  }
+}
+/* Cada foto do leque aberto: o lugar vem do JavaScript (transform), e o eixo do giro fica bem abaixo da foto,
+   para as vizinhas abrirem em arco. A largura cabe na tela: no máximo 96 de espaçamento (24rem), 72% da largura e o
+   que sobra da altura depois do título e dos botões. Com movimento reduzido, as fotos não andam: trocam de
+   lugar e só a opacidade muda. Durante o arrasto não há transição, o leque segue o dedo. */
+@utility carta-leque {
+  width: min(72vw, calc(var(--spacing) * 96), calc((100dvh - var(--spacing) * 64) * 0.8));
+  aspect-ratio: 4 / 5;
+  transform-origin: 50% 160%;
+  transition-property: transform, opacity;
+  transition-duration: var(--duration-slow);
+  transition-timing-function: var(--ease-move);
+  [data-arrastando] & {
+    transition-duration: 0s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: opacity;
+    transition-duration: var(--duration-fast);
+  }
+}
+/* Camada da cor do fundo sobre as fotos de trás do leque, que assim recuam (opacidade, não filter, para ficar no compositor). */
+@utility sombra-leque {
+  transition-property: opacity;
+  transition-duration: var(--duration-slow);
+  transition-timing-function: var(--ease-move);
+  [data-arrastando] & {
+    transition-duration: 0s;
+  }
+}
 /* Volta do indicador de "puxe para atualizar" quando a pessoa solta antes do ponto. Durante o arrasto não há
    transição: o indicador segue o dedo. Com movimento reduzido ele não se desloca, só aparece e some. */
 @utility transicao-puxar {

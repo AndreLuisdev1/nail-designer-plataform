@@ -82,6 +82,7 @@ Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 |---|---|---|
 | `app/features/contato/lib/contato.test.ts` | 15 | O WhatsApp aparece como "(12) 99657-9458" e os links saem certos (`wa.me` com 55, Instagram com o usuário). A validação recusa WhatsApp sem DDD, Instagram com espaço ou vazio, e-mail sem `@` e endereço vazio ou longo demais, e aceita `@` no Instagram, `+55` no WhatsApp e e-mail vazio. Ao gravar, só dígitos sem 55, Instagram sem `@` e campos vazios viram nulos. Os valores padrão (`CONTATO_PADRAO`) passam na validação e fazem a ida e volta sem mudar. |
 | `app/features/portfolio/lib/portfolio.test.ts` | 2 | O endereço público da foto no bucket `portfolio`, com ou sem barra no fim da URL do Supabase, e a posição da foto nova (vai para o fim da fila). |
+| `app/features/portfolio/lib/leque.test.ts` | 7 | Fotos juntas por trabalho na ordem da primeira de cada um; geometria do leque (a da frente no centro, vizinhas simétricas, some depois do alcance, contínua no meio do arrasto); monte fechado; para onde vai o leque depois de um arrasto, sem passar das pontas. |
 
 ### Código do site e publicação
 
@@ -113,7 +114,7 @@ Os números deste título (115 testes, 230 execuções) e da tabela abaixo são 
 | `area.spec.ts` | 24 |
 | `painel.spec.ts` | 36 |
 | `feedback.spec.ts` | 2 |
-| `conteudo.spec.ts` | 3 |
+| `conteudo.spec.ts` | 4 |
 
 Ajudantes (não são testes): `ajudantes.ts` (montar cenário pela API e pelo banco, entrar no painel), `totp.ts` (gera o código do segundo fator) e `servidor.mjs` (o servidor estático).
 
@@ -205,12 +206,13 @@ Cria o atendimento já concluído direto no banco, sem esperar a rotina automát
 - A cliente vê "Como foi seu atendimento?", a seção passa no axe, e enviar sem nota mostra "Escolha uma nota de 1 a 5.". Com nota 5, comentário e a caixa de autorização marcada, aparece "Obrigada pela avaliação!" e a seção some. No banco fica uma linha `pendente`, com o primeiro nome. Depois de entrar de novo, a seção não volta.
 - Uma avaliação pendente não aparece no início do site. A Rachel a vê em "Avaliações" como "Aguardando revisão", com o aviso de que a cliente autorizou, e clica em "Publicar no site": a seção "O que dizem as clientes" mostra o texto, o primeiro nome e "Nota 4 de 5". "Tirar do site" tira o depoimento da página.
 
-### conteudo.spec.ts (3): contato, portfólio e regras de acesso
+### conteudo.spec.ts (4): contato, portfólio e regras de acesso
 
 Roda contra o Supabase local com o `storage-api` ligado.
 
 - Contato: a Rachel abre "Site", vê o WhatsApp atual, digita um número curto e o formulário recusa com o foco no campo. Com valores válidos, "Contato salvo." aparece e `/contato` mostra o WhatsApp com o link `wa.me`, o Instagram, o e-mail e o endereço novos. O teste devolve os valores originais no fim, direto no banco.
 - Portfólio: a Rachel envia uma imagem, arrasta e dá zoom no recorte (a tela passa no axe), usa o recorte e salva sem título (o foco vai ao campo), depois com título. O arquivo existe no armazenamento público, e `/portfolio` mostra a foto com 960 px de largura, com a descrição e sem o aviso "Prévia do portfólio". Ocultar a foto a tira do site e mostra "Oculta" no painel. Excluir apaga o item do banco e o arquivo deixa de responder 200.
+- Leque: três fotos com o mesmo `trabalho` aparecem como um monte "ver as 3 fotos"; aberto, o leque troca pela seta do teclado e pelo botão, desativa a seta da ponta e passa o foco para a outra, passa no axe, e Esc fecha devolvendo o foco ao monte.
 - Acesso: sem ser administradora, enviar um arquivo ao bucket `portfolio` e criar um item pela API recusam com erro (400 ou mais).
 
 ## Cadastro e login: `npm run db:cadastro`
@@ -235,7 +237,7 @@ Ficam em `supabase/tests/` e rodam com `npm run db:test`, que recria o banco sem
 | `090_historico_sem_motivo.sql` | 8 | Ao anonimizar uma ficha (pela função, por conta apagada ou por ficha manual apagada a pedido), os motivos escritos à mão, que podem citar nome ou celular, somem do histórico e só ficam os motivos fixos do sistema. As linhas do histórico continuam, outras fichas não são tocadas e um motivo digitado depois, numa reserva antiga de ficha já anonimizada, não é guardado. |
 | `100_concluir_sozinho.sql` | 11 | A rotina que conclui atendimentos sozinha: com seis reservas de teste, conclui só os dois confirmados que já terminaram (o em andamento, o futuro, o cancelado e o que faltou ficam como estão), e rodar de novo não muda nada. O histórico registra `confirmado` para `concluido`, sem autor e com o motivo "atendimento concluído automaticamente". A administradora ainda troca `concluido` por `faltou`. Nenhum papel da API executa a função, e o `pg_cron` tem a rotina agendada a cada 10 minutos, chamando-a. |
 | `110_feedbacks.sql` | 23 | Avaliações: `enviar_feedback` apara o comentário, grava só o primeiro nome com autorização e começa `pendente`; recusa o segundo envio, atendimento não concluído ou de outra cliente, nota fora de 1 a 5 e comentário acima de 500 caracteres; sem autorização não guarda nome. `meus_agendamentos` diz o que já foi avaliado. A cliente vê só as próprias avaliações e `anon` não lê a tabela nem envia. Só a administradora modera, não aprova sem autorização, e só o aprovado aparece em `feedbacks_publicados()`. Ao excluir a conta, comentário e nome somem, a avaliação fica oculta e a nota continua. |
-| `120_portfolio_contato.sql` | 20 | Contato: a migração cria a linha única, o `id` só pode ser `true`, `anon` lê e não altera, cliente comum não altera, a administradora altera, e WhatsApp, Instagram e e-mail inválidos são recusados pelas constraints. Ninguém apaga a linha. Portfólio: caminho de imagem fora do padrão `<uuid>.webp` ou `.jpg` e imagem repetida são recusados; a administradora vê ativos e ocultos, `anon` só os ativos, e `anon` e cliente comum não criam nem apagam item. Storage: o bucket `portfolio` é público, tem 1 MB e só aceita WebP e JPEG; cliente comum não envia arquivo, a administradora envia. |
+| `120_portfolio_contato.sql` | 21 | Contato: a migração cria a linha única, o `id` só pode ser `true`, `anon` lê e não altera, cliente comum não altera, a administradora altera, e WhatsApp, Instagram e e-mail inválidos são recusados pelas constraints. Ninguém apaga a linha. Portfólio: caminho de imagem fora do padrão `<uuid>.webp` ou `.jpg` e imagem repetida são recusados; a administradora vê ativos e ocultos, cada foto nasce no próprio trabalho, `anon` só os ativos, e `anon` e cliente comum não criam nem apagam item. Storage: o bucket `portfolio` é público, tem 1 MB e só aceita WebP e JPEG; cliente comum não envia arquivo, a administradora envia. |
 
 Somando: 2 + 9 + 50 + 40 + 36 + 90 + 194 + 192 + 8 + 8 + 11 + 23 + 20 = 683.
 
