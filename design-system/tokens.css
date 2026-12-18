@@ -95,6 +95,7 @@
   --primitive-duration-fast: 150ms;
   --primitive-duration-medium: 250ms;
   --primitive-duration-slow: 400ms;
+  --primitive-duration-reveal: 700ms;
   --primitive-duration-stagger: 60ms;
   --primitive-duration-loop: 1600ms;
   --primitive-ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -237,6 +238,7 @@
   --duration-fast: 150ms;
   --duration-medium: 250ms;
   --duration-slow: 400ms;
+  --duration-reveal: 700ms;
   --duration-exit: 150ms;
   --duration-stagger: 60ms;
   --duration-loop: 1600ms;
