@@ -33,3 +33,20 @@ export function agruparPorTrabalho<T extends {trabalho: string}>(fotos: readonly
   }
   return [...grupos.values()];
 }
+
+/**
+ * Título com destaque: o trecho entre asteriscos (`Azul *petróleo*`) aparece na fonte de destaque da marca.
+ * Asterisco sem par fica como texto. Só divide o texto; quem mostra é o componente TituloTrabalho.
+ */
+export function partesDoTitulo(titulo: string): {texto: string; destaque: boolean}[] {
+  return titulo
+    .split(/(\*[^*]+\*)/)
+    .filter(Boolean)
+    .map((t) => (/^\*[^*]+\*$/.test(t) ? {texto: t.slice(1, -1), destaque: true} : {texto: t, destaque: false}));
+}
+
+/** O título sem as marcas de destaque, para texto alternativo e leitores de tela. */
+export const tituloSemMarcas = (titulo: string) =>
+  partesDoTitulo(titulo)
+    .map((p) => p.texto)
+    .join('');

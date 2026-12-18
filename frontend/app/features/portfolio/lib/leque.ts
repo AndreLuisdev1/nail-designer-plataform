@@ -10,7 +10,13 @@ const RECUO_PX = 140;
 /** A partir de quantas fotos de distância a carta some (as de trás do leque não precisam aparecer). */
 export const ALCANCE = 3;
 
-export type PosicaoLeque = {transform: string; opacity: number; zIndex: number; sombra: number};
+export type PosicaoLeque = {
+  transform: string;
+  opacity: number;
+  zIndex: number;
+  sombra: number;
+  desfoque: number;
+};
 
 const deslocamento = (k: number) => {
   const d = Math.abs(k);
@@ -27,19 +33,8 @@ export function posicaoNoLeque(k: number): PosicaoLeque {
     zIndex: 100 - Math.round(Math.abs(k) * 10),
     // O que está atrás some no fundo (opacidade de uma camada da cor do fundo; filter não roda no compositor).
     sombra: Math.min(d, 2) * 0.22,
-  };
-}
-
-/** Giro de cada carta no monte fechado (grade e começo da abertura): um monte de fotos meio desalinhado. */
-export const GIROS_MONTE = [0, -3, 2.5, -1.5];
-
-/** Lugar de uma foto com o leque fechado: todas no mesmo ponto, empilhadas na ordem, levemente giradas. */
-export function posicaoNoMonte(ordem: number): PosicaoLeque {
-  return {
-    transform: `translate3d(0, 0, ${-12 * ordem}px) rotate(${GIROS_MONTE[ordem % GIROS_MONTE.length]}deg)`,
-    opacity: ordem < GIROS_MONTE.length ? 1 : 0,
-    zIndex: 100 - ordem,
-    sombra: 0,
+    // Opacidade da cópia desfocada por cima da foto: nítida na frente, desfocada já na primeira vizinha.
+    desfoque: Math.min(d, 1),
   };
 }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {traduzirErro} from '@/features/agendamento/lib/erros';
-import {agruparPorTrabalho, BUCKET, COLUNAS_PORTFOLIO, proximaOrdem, urlDaFoto, type ItemPortfolio} from '@/features/portfolio/lib/portfolio';
+import {agruparPorTrabalho, tituloSemMarcas, BUCKET, COLUNAS_PORTFOLIO, proximaOrdem, urlDaFoto, type ItemPortfolio} from '@/features/portfolio/lib/portfolio';
 import RecorteFoto from './RecorteFoto.vue';
 
 // Telas: lista -> (escolher foto) recorte -> dados da foto. Editar um item pula direto para os dados e deixa trocar a foto.
@@ -228,7 +228,11 @@ onMounted(carregar);
       </Field>
       <Field>
         <FieldLabel for="pf-titulo">Título</FieldLabel>
-        <Input id="pf-titulo" v-model="f.titulo" maxlength="80" autocomplete="off" :aria-invalid="!!erros.titulo" />
+        <Input id="pf-titulo" v-model="f.titulo" maxlength="80" autocomplete="off" aria-describedby="pf-titulo-dica" :aria-invalid="!!erros.titulo" />
+        <FieldDescription id="pf-titulo-dica">
+          Para destacar uma palavra na letra itálica da marca, coloque-a entre asteriscos: Azul *petróleo*.
+          <template v-if="f.titulo.includes('*')"> Fica assim no site: <strong class="font-heading"><TituloTrabalho :titulo="f.titulo" /></strong></template>
+        </FieldDescription>
         <FieldError v-if="erros.titulo">{{ erros.titulo }}</FieldError>
       </Field>
       <Field>
@@ -241,7 +245,7 @@ onMounted(carregar);
         <NativeSelect id="pf-trabalho" v-model="f.trabalho" class="w-full">
           <NativeSelectOption value="">Trabalho novo, só esta foto</NativeSelectOption>
           <NativeSelectOption v-for="t in trabalhos" :key="t[0]!.trabalho" :value="t[0]!.trabalho">
-            {{ t[0]!.titulo }} ({{ t.length === 1 ? '1 foto' : `${t.length} fotos` }})
+            {{ tituloSemMarcas(t[0]!.titulo) }} ({{ t.length === 1 ? '1 foto' : `${t.length} fotos` }})
           </NativeSelectOption>
         </NativeSelect>
         <FieldDescription>Fotos da mesma unha ficam juntas no site e abrem em leque.</FieldDescription>
@@ -277,7 +281,7 @@ onMounted(carregar);
           <div class="flex items-center gap-3">
             <img :src="urlDaFoto(base, i.imagem_path)" alt="" width="48" height="60" loading="lazy" class="aspect-4/5 w-12 shrink-0 rounded-md bg-muted object-cover" />
             <div class="flex min-w-0 flex-1 flex-col">
-              <strong class="wrap-anywhere">{{ i.titulo }}</strong>
+              <strong class="wrap-anywhere"><TituloTrabalho :titulo="i.titulo" /></strong>
               <span class="text-supporting text-muted-foreground">
                 {{ i.ativo ? 'Aparece no site' : 'Oculta' }}<template v-if="fotosNoTrabalho(i) > 1"> · trabalho com {{ fotosNoTrabalho(i) }} fotos</template>
                 <template v-if="!i.ativo"> (o arquivo continua guardado; para retirar de vez, use Excluir)</template>

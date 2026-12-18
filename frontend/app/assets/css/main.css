@@ -304,28 +304,12 @@
     }
   }
 }
-/* Portfólio em leque (TrabalhoPortfolio). No monte da grade, as fotos de trás (--nivel 1 e 2) ficam menores e
-   um pouco acima da capa: só a borda de cima aparece, sem passar dos lados nem cobrir a legenda. Com o mouse
-   em cima, sobem mais um pouco, como um leque que se insinua. O botão reserva o espaço de cima (pt-6). */
-@utility carta-monte {
-  transform-origin: 50% 0;
-  scale: calc(1 - var(--nivel, 0) * 0.06);
-  translate: 0 calc(var(--nivel, 0) * var(--spacing) * -2.5);
-  transition-property: translate;
-  transition-duration: var(--duration-medium);
-  transition-timing-function: var(--ease-standard);
-  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    :where(.group):hover & {
-      translate: 0 calc(var(--nivel, 0) * var(--spacing) * -3.5);
-    }
-  }
-}
-/* Cada foto do leque aberto: o lugar vem do JavaScript (transform), e o eixo do giro fica bem abaixo da foto,
-   para as vizinhas abrirem em arco. A largura cabe na tela: no máximo 96 de espaçamento (24rem), 72% da largura e o
-   que sobra da altura depois do título e dos botões. Com movimento reduzido, as fotos não andam: trocam de
+/* Cada foto do leque do portfólio (TrabalhoPortfolio): o lugar vem do JavaScript (transform), e o eixo do giro
+   fica bem abaixo da foto, para as vizinhas abrirem em arco. Largura: no máximo 80 de espaçamento (20rem) ou 62%
+   da tela. Com movimento reduzido, as fotos não andam: trocam de
    lugar e só a opacidade muda. Durante o arrasto não há transição, o leque segue o dedo. */
 @utility carta-leque {
-  width: min(72vw, calc(var(--spacing) * 96), calc((100dvh - var(--spacing) * 64) * 0.8));
+  width: min(62vw, calc(var(--spacing) * 80));
   aspect-ratio: 4 / 5;
   transform-origin: 50% 160%;
   transition-property: transform, opacity;
@@ -339,7 +323,7 @@
     transition-duration: var(--duration-fast);
   }
 }
-/* Camada da cor do fundo sobre as fotos de trás do leque, que assim recuam (opacidade, não filter, para ficar no compositor). */
+/* Camadas sobre as fotos de trás do leque (cor do fundo e cópia desfocada), que assim recuam (opacidade, não filter, para ficar no compositor). */
 @utility sombra-leque {
   transition-property: opacity;
   transition-duration: var(--duration-slow);

@@ -82,7 +82,7 @@ Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 |---|---|---|
 | `app/features/contato/lib/contato.test.ts` | 15 | O WhatsApp aparece como "(12) 99657-9458" e os links saem certos (`wa.me` com 55, Instagram com o usuário). A validação recusa WhatsApp sem DDD, Instagram com espaço ou vazio, e-mail sem `@` e endereço vazio ou longo demais, e aceita `@` no Instagram, `+55` no WhatsApp e e-mail vazio. Ao gravar, só dígitos sem 55, Instagram sem `@` e campos vazios viram nulos. Os valores padrão (`CONTATO_PADRAO`) passam na validação e fazem a ida e volta sem mudar. |
 | `app/features/portfolio/lib/portfolio.test.ts` | 2 | O endereço público da foto no bucket `portfolio`, com ou sem barra no fim da URL do Supabase, e a posição da foto nova (vai para o fim da fila). |
-| `app/features/portfolio/lib/leque.test.ts` | 7 | Fotos juntas por trabalho na ordem da primeira de cada um; geometria do leque (a da frente no centro, vizinhas simétricas, some depois do alcance, contínua no meio do arrasto); monte fechado; para onde vai o leque depois de um arrasto, sem passar das pontas. |
+| `app/features/portfolio/lib/leque.test.ts` | 6 | Fotos juntas por trabalho na ordem da primeira de cada um; geometria do leque (a da frente no centro, vizinhas simétricas, some depois do alcance, contínua no meio do arrasto, desfoque das de trás); para onde vai o leque depois de um arrasto, sem passar das pontas. |
 
 ### Código do site e publicação
 
@@ -212,7 +212,7 @@ Roda contra o Supabase local com o `storage-api` ligado.
 
 - Contato: a Rachel abre "Site", vê o WhatsApp atual, digita um número curto e o formulário recusa com o foco no campo. Com valores válidos, "Contato salvo." aparece e `/contato` mostra o WhatsApp com o link `wa.me`, o Instagram, o e-mail e o endereço novos. O teste devolve os valores originais no fim, direto no banco.
 - Portfólio: a Rachel envia uma imagem, arrasta e dá zoom no recorte (a tela passa no axe), usa o recorte e salva sem título (o foco vai ao campo), depois com título. O arquivo existe no armazenamento público, e `/portfolio` mostra a foto com 960 px de largura, com a descrição e sem o aviso "Prévia do portfólio". Ocultar a foto a tira do site e mostra "Oculta" no painel. Excluir apaga o item do banco e o arquivo deixa de responder 200.
-- Leque: três fotos com o mesmo `trabalho` aparecem como um monte "ver as 3 fotos"; aberto, o leque troca pela seta do teclado e pelo botão, desativa a seta da ponta e passa o foco para a outra, passa no axe, e Esc fecha devolvendo o foco ao monte.
+- Leque: três fotos com o mesmo `trabalho` ficam numa linha só, com o título como cabeçalho; o leque troca pela seta do teclado (com ele em foco) e pelo botão, desativa a seta da ponta e passa o foco para a outra, e passa no axe.
 - Acesso: sem ser administradora, enviar um arquivo ao bucket `portfolio` e criar um item pela API recusam com erro (400 ou mais).
 
 ## Cadastro e login: `npm run db:cadastro`

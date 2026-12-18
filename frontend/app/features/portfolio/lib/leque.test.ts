@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
-import {agruparPorTrabalho} from './portfolio';
-import {ALCANCE, destinoDoArrasto, posicaoNoLeque, posicaoNoMonte} from './leque';
+import {agruparPorTrabalho, partesDoTitulo, tituloSemMarcas} from './portfolio';
+import {ALCANCE, destinoDoArrasto, posicaoNoLeque} from './leque';
 
 describe('agruparPorTrabalho', () => {
   it('junta pelo trabalho, na ordem da primeira foto de cada um', () => {
@@ -27,6 +27,9 @@ describe('posicaoNoLeque', () => {
     expect(frente.opacity).toBe(1);
     expect(frente.zIndex).toBeGreaterThan(posicaoNoLeque(1).zIndex);
     expect(frente.sombra).toBe(0);
+    expect(frente.desfoque).toBe(0);
+    expect(posicaoNoLeque(0.5).desfoque).toBe(0.5);
+    expect(posicaoNoLeque(-2).desfoque).toBe(1);
   });
 
   it('é simétrico: as vizinhas abrem para lados opostos, com o mesmo recuo', () => {
@@ -45,14 +48,6 @@ describe('posicaoNoLeque', () => {
   });
 });
 
-describe('posicaoNoMonte', () => {
-  it('empilha na ordem e esconde o que passa de quatro cartas', () => {
-    expect(posicaoNoMonte(0).zIndex).toBeGreaterThan(posicaoNoMonte(1).zIndex);
-    expect(posicaoNoMonte(3).opacity).toBe(1);
-    expect(posicaoNoMonte(4).opacity).toBe(0);
-  });
-});
-
 describe('destinoDoArrasto', () => {
   it('troca com um quarto de foto e pula mais de uma com arrasto longo, sem passar das pontas', () => {
     expect(destinoDoArrasto(2, 0.1, 5)).toBe(2);
@@ -61,5 +56,16 @@ describe('destinoDoArrasto', () => {
     expect(destinoDoArrasto(2, 1.8, 5)).toBe(4);
     expect(destinoDoArrasto(0, -1, 5)).toBe(0);
     expect(destinoDoArrasto(4, 3, 5)).toBe(4);
+  });
+});
+
+describe('partesDoTitulo', () => {
+  it('separa o trecho de destaque e deixa asterisco sem par como texto', () => {
+    expect(partesDoTitulo('Azul *petróleo*')).toEqual([
+      {texto: 'Azul ', destaque: false},
+      {texto: 'petróleo', destaque: true},
+    ]);
+    expect(partesDoTitulo('Nota 5*')).toEqual([{texto: 'Nota 5*', destaque: false}]);
+    expect(tituloSemMarcas('*Cromado* prata')).toBe('Cromado prata');
   });
 });

@@ -5,7 +5,7 @@ import {agruparPorTrabalho} from '@/features/portfolio/lib/portfolio';
 const {itens, erro, url} = usePortfolio();
 // Sem fotos no painel (ou sem conseguir lê-las), a prévia ocupa o lugar.
 const semFotos = computed(() => erro.value || itens.value?.length === 0);
-// Fotos do mesmo trabalho ficam num monte só, que abre em leque.
+// Um trabalho (fotos da mesma unha) por linha, em leque.
 const trabalhos = computed(() =>
   agruparPorTrabalho((itens.value ?? []).map((i) => ({...i, src: url(i.imagem_path)}))),
 );
@@ -24,7 +24,7 @@ useSeoMeta({title: 'Portfólio', description: 'Trabalhos de alongamento, esmalta
       <span class="sr-only">Carregando…</span>
       <Skeleton v-for="n in 3" :key="n" class="aspect-4/5 rounded-xl" />
     </div>
-    <div v-else-if="itens?.length" class="grid gap-6 xs:grid-cols-2 md:grid-cols-3">
+    <div v-else-if="itens?.length" class="flex flex-col gap-16">
       <TrabalhoPortfolio v-for="t in trabalhos" :key="t[0]!.trabalho" :fotos="t" />
     </div>
     <Alert v-if="semFotos" variant="warning" role="note">
@@ -34,7 +34,7 @@ useSeoMeta({title: 'Portfólio', description: 'Trabalhos de alongamento, esmalta
         trabalho ganhar a descrição certa.
       </AlertDescription>
     </Alert>
-    <div v-if="semFotos" class="grid gap-6 xs:grid-cols-2 md:grid-cols-3">
+    <div v-if="semFotos" class="flex flex-col gap-16">
       <TrabalhoPortfolio v-for="t in trabalhosPrevia" :key="t[0]!.trabalho" :fotos="t" />
     </div>
     <div class="flex flex-wrap gap-3">

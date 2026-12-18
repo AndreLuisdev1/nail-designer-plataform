@@ -119,7 +119,7 @@ const passos = [
         <FotoPortfolio v-for="f in capas(fotos)" :key="f.id" :src="urlFoto(f.imagem_path)" :titulo="f.titulo" :descricao="f.descricao" />
       </div>
       <div v-else class="grid gap-4 xs:grid-cols-2 md:grid-cols-3">
-        <FotoPortfolio v-for="f in capas(fotosPrevia)" :key="f.id" :src="f.src" :titulo="f.titulo" />
+        <FotoPortfolio v-for="f in capas(fotosPrevia)" :key="f.id" :src="f.src" :titulo="f.titulo" :descricao="f.descricao" />
       </div>
       <div>
         <Button variant="secondary" size="lg" as-child
