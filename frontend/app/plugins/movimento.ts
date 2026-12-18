@@ -96,7 +96,7 @@ const deslizante: Directive<ComLimpeza, Realce> = {
     const realce = document.createElement('span');
     realce.setAttribute('aria-hidden', 'true');
     realce.dataset.slot = 'realce';
-    realce.className = `pointer-events-none absolute top-0 left-0 -z-10 origin-top-left ${value.classe}`;
+    realce.className = `pointer-events-none absolute -z-10 origin-top-left ${value.classe}`;
     if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
     el.style.isolation = 'isolate';
     el.append(realce);
@@ -113,11 +113,14 @@ const deslizante: Directive<ComLimpeza, Realce> = {
       realce.getAnimations().forEach((a) => a.cancel());
       const base = el.getBoundingClientRect();
       const r = alvo.getBoundingClientRect();
-      realce.style.width = `${r.width}px`;
-      realce.style.height = `${r.height}px`;
+      // Lugar e tamanho em % do grupo: se a tela muda de largura, o realce encolhe junto até a próxima medida,
+      // em vez de ficar um quadro com a largura antiga, para fora da borda.
+      const pct = (v: number, total: number) => `${(v / total) * 100}%`;
+      realce.style.left = pct(r.left - base.left - el.clientLeft, el.clientWidth);
+      realce.style.top = pct(r.top - base.top - el.clientTop, el.clientHeight);
+      realce.style.width = pct(r.width, el.clientWidth);
+      realce.style.height = pct(r.height, el.clientHeight);
       realce.style.borderRadius = getComputedStyle(alvo).borderRadius;
-      const destino = `translate(${r.left - base.left - el.clientLeft}px, ${r.top - base.top - el.clientTop}px)`;
-      realce.style.transform = destino;
       realce.style.opacity = '1';
       const veio = anterior;
       anterior = alvo;
@@ -127,10 +130,7 @@ const deslizante: Directive<ComLimpeza, Realce> = {
       const dx = antes.left - r.left;
       const dy = antes.top - r.top;
       realce.animate(
-        [
-          {transform: `${destino} translate(${dx}px, ${dy}px) scale(${antes.width / r.width}, ${antes.height / r.height})`},
-          {transform: destino},
-        ],
+        [{transform: `translate(${dx}px, ${dy}px) scale(${antes.width / r.width}, ${antes.height / r.height})`}, {transform: 'none'}],
         {duration: parseFloat(tema.getPropertyValue('--duration-medium')), easing: tema.getPropertyValue('--ease-move')},
       );
     };
