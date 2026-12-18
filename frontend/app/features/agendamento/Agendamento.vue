@@ -286,13 +286,11 @@ const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
                 class="gap-0"
                 @update:model-value="escolherServico"
               >
-                <!-- A lista que chega depois do esqueleto entra em escada; numa volta de etapa, a etapa inteira já entra. -->
                 <Label
-                  v-for="(s, i) in servicos"
+                  v-for="s in servicos"
                   :key="s.id"
                   :for="`servico-${s.slug}`"
-                  :class="['flex cursor-pointer items-start gap-3 py-2 text-base leading-normal font-normal', !trocou && 'entrada']"
-                  :style="{'--ordem': i}"
+                  class="flex cursor-pointer items-start gap-3 py-2 text-base leading-normal font-normal"
                 >
                   <RadioGroupItem :id="`servico-${s.slug}`" :value="s.slug" class="mt-0.5" />
                   <span class="flex flex-1 flex-col gap-1">
