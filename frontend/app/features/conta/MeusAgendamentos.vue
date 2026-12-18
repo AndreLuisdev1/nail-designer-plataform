@@ -77,7 +77,7 @@ onMounted(carregar);
         <AlertDescription>Obrigada pela avaliação! A Rachel vai ler.</AlertDescription>
       </Alert>
 
-      <section v-if="separadas.avaliar.length" aria-labelledby="avaliar-titulo" class="flex flex-col gap-4">
+      <section v-if="separadas.avaliar.length" aria-labelledby="avaliar-titulo" class="entrada flex flex-col gap-4">
         <h2 id="avaliar-titulo">Como foi seu atendimento?</h2>
         <ul class="flex flex-col gap-3">
           <li v-for="a in separadas.avaliar" :key="a.id">
@@ -89,7 +89,7 @@ onMounted(carregar);
       <section aria-labelledby="proximos-titulo" class="entrada flex flex-col gap-4">
         <h2 id="proximos-titulo">Próximos</h2>
         <ul v-if="separadas.futuros.length" class="flex flex-col gap-3">
-          <li v-for="a in separadas.futuros" :key="a.id">
+          <li v-for="(a, i) in separadas.futuros" :key="a.id" class="entrada" :style="{'--ordem': i + 1}">
             <CartaoAgendamento :agendamento="a" />
           </li>
         </ul>

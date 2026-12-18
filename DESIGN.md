@@ -251,7 +251,7 @@ Tingidas com o taupe-800, nunca preto puro: `--shadow-low` (cartão em repouso),
 | `--ease-exit` | `cubic-bezier(0.4, 0, 1, 1)` | Saída (hoje sem uso, ver abaixo) |
 | `--scale-press` | 0,97 | Botão e horário pressionados |
 
-Com `prefers-reduced-motion: reduce`, nada se desloca: só troca de opacidade, de até 150 ms, e o que está em loop para. Anima-se `transform` e `opacity`; cor, borda e anel de foco só nos controles, pelo utilitário `transicao-controle`. Animação em loop é permitida (hoje, o pulso do esqueleto de carregamento), desde que desligue com movimento reduzido (`motion-reduce:animate-none`). Sem parallax. Animação nova pela skill `animate`, com estes tokens (sem curva nova), e revisão com `/review-animations`.
+Com `prefers-reduced-motion: reduce`, nada se desloca: só troca de opacidade, de até 150 ms, e o que está em loop para. Anima-se `transform` e `opacity`; cor, borda e anel de foco só nos controles, pelo utilitário `transicao-controle`. Animação em loop é permitida (hoje, o brilho do esqueleto de carregamento), desde que desligue com movimento reduzido. Sem parallax. Animação nova pela skill `animate`, com estes tokens (sem curva nova), e revisão com `/review-animations`.
 
 `--ease-exit` é uma curva `ease-in`, que começa devagar e atrasa justo o que a cliente está olhando. Por isso as saídas usam `--ease-entrance` (a mesma de `--ease-standard`). Se uma saída diferente for necessária, o valor se corrige no `tokens.json`.
 
@@ -263,7 +263,11 @@ Com `prefers-reduced-motion: reduce`, nada se desloca: só troca de opacidade, d
 | Cor, borda e anel de botão, campo e barras do Stepper | utilitário `transicao-controle` (só `color`, `background-color`, `border-color`, `box-shadow`, `scale` e `translate`) | 150 ms |
 | Nova etapa do agendamento, cartão Resumo (só quando aparece, no desktop), confirmação, aviso, erro de campo e datas da home depois do esqueleto | utilitário `entrada`: sobe 8 px e surge; com movimento reduzido, só surge, em 150 ms. Não toca ao abrir a página | 250 ms |
 | Menu do celular (`Sheet`) | entra e sai com o `tw-animate-css`, com a curva do token | 250 ms |
-| Esqueleto de carregamento | pulso em loop | 2 s |
+| Esqueleto de carregamento | utilitário `carregando` (no `Skeleton`): uma faixa de brilho (`--skeleton-shine`) atravessa o bloco em loop, só por `transform`; com movimento reduzido, o bloco fica parado | `--duration-loop` (1,6 s) |
+| Conteúdo que chega depois do esqueleto (dias da home, serviços do agendamento, Meus agendamentos) | utilitário `entrada` em escada: cada item recebe `--ordem` no próprio `style` e atrasa `--duration-stagger` (60 ms) a mais que o anterior; com movimento reduzido, sem escada | 250 ms |
+| Troca de tema claro/escuro | View Transitions: o tema novo se espalha num círculo a partir do botão tocado até cobrir a tela (`clip-path`, em `useTema`). Pelo teclado, com movimento reduzido ou sem a API no navegador, a troca é seca | 400 ms |
+| Traço do menu do topo (desktop) | utilitário `indicador-nav`: um traço dourado só, que desliza (`translateX` + `scaleX`) até o link da página atual. Vindo de uma página sem link no menu, aparece no lugar, sem deslizar; com movimento reduzido, só troca de lugar | 250 ms |
+| Nota em estrelas da avaliação (`NotaEstrelas.vue`) | cada estrela enche como líquido: o líquido sobe do fundo (`translateY`) com uma onda correndo de lado no topo, e as estrelas enchem em sequência (`--duration-stagger`); baixando a nota, esvaziam da direita para a esquerda. Com movimento reduzido, o líquido só aparece | 400 ms |
 | Botões de destaque do site (Agendar do topo, "Ver todos os horários" da home, "Ver horários livres" do contato, "Agendar horário" do portfólio e do Sobre) | diretiva `v-magnetico`: o botão é puxado na direção do cursor, 15% da distância ao centro, no máximo 6 px, e volta ao centro quando o mouse sai | 150 ms |
 | Fotos do portfólio (e as de exemplo) e cartões de depoimento | diretiva `v-inclinar` com o utilitário `inclinavel`: inclina até 4 graus na direção do cursor (perspectiva de 800 px) e a sombra sobe para `--shadow-med` | 250 ms |
 | Abertura da página inicial | diretiva `v-holofote` (prop `holofote` da `Faixa`): brilho dourado de raio `--spotlight-size` (32rem) e cor `--spotlight-color` que segue o cursor numa camada vazia atrás do conteúdo; acende e apaga pela opacidade | 250 ms |

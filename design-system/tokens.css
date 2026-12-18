@@ -94,6 +94,8 @@
   --primitive-duration-fast: 150ms;
   --primitive-duration-medium: 250ms;
   --primitive-duration-slow: 400ms;
+  --primitive-duration-stagger: 60ms;
+  --primitive-duration-loop: 1600ms;
   --primitive-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --primitive-ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --primitive-size-36: 36px;
@@ -233,6 +235,8 @@
   --duration-medium: 250ms;
   --duration-slow: 400ms;
   --duration-exit: 150ms;
+  --duration-stagger: 60ms;
+  --duration-loop: 1600ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-entrance: cubic-bezier(0.2, 0, 0, 1);
   --ease-move: cubic-bezier(0.2, 0, 0, 1);
@@ -309,6 +313,7 @@
   --qr-bg: #FFFFFF;
   --spotlight-color: rgb(224 192 128 / 0.35);
   --spotlight-size: 32rem;
+  --skeleton-shine: rgb(255 255 255 / 0.7);
 }
 
 /* === DARK MODE === */
@@ -388,4 +393,5 @@
   --sample-label-text: #E9BE63;
   --sample-label-border: #E9BE63;
   --spotlight-color: rgb(210 163 71 / 0.16);
+  --skeleton-shine: rgb(245 242 240 / 0.07);
 }

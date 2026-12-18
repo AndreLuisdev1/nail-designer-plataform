@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import {Star} from '@lucide/vue';
 import {traduzirErro} from '@/features/agendamento/lib/erros';
 import {formatarInicio, type MeuAgendamento} from '@/features/conta/lib/agendamentos';
 
@@ -57,29 +56,12 @@ async function enviar() {
 
       <fieldset class="flex flex-col gap-1">
         <legend class="mb-1 font-medium">Sua nota</legend>
-        <div class="flex">
-          <label
-            v-for="n in 5"
-            :key="n"
-            class="flex size-11 cursor-pointer items-center justify-center rounded-pill hover:bg-secondary-hover has-focus-visible:ring-3 has-focus-visible:ring-ring"
-          >
-            <input
-              :id="`nota-${agendamento.id}-${n}`"
-              v-model.number="nota"
-              type="radio"
-              :name="`nota-${agendamento.id}`"
-              :value="n"
-              class="sr-only"
-              :aria-label="`${n} de 5`"
-              :aria-invalid="erroNota"
-              :aria-describedby="erroNota ? `nota-erro-${agendamento.id}` : undefined"
-            />
-            <Star
-              :class="['size-7', n <= nota ? 'fill-current text-accent-text' : 'text-muted-foreground']"
-              aria-hidden="true"
-            />
-          </label>
-        </div>
+        <NotaEstrelas
+          v-model="nota"
+          :prefixo="`nota-${agendamento.id}`"
+          :invalido="erroNota"
+          :id-erro="erroNota ? `nota-erro-${agendamento.id}` : undefined"
+        />
         <FieldError v-if="erroNota" :id="`nota-erro-${agendamento.id}`">Escolha uma nota de 1 a 5.</FieldError>
       </fieldset>
 

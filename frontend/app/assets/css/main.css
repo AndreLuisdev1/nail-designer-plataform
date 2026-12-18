@@ -269,6 +269,8 @@
 }
 @utility entrada {
   animation: entrada var(--duration-medium) var(--ease-entrance) both;
+  /* Itens de uma lista que chega junto entram em escada: cada um recebe --ordem (0, 1, 2…) no próprio style. */
+  animation-delay: calc(var(--ordem, 0) * var(--duration-stagger));
   @media (prefers-reduced-motion: reduce) {
     animation: entrada-suave var(--duration-fast) var(--ease-entrance) both;
   }
@@ -301,6 +303,102 @@
   pointer-events: none;
   opacity: 0;
   transition: opacity var(--duration-medium) var(--ease-standard);
+}
+
+/* Esqueleto de carregamento: uma faixa de brilho atravessa o bloco da esquerda para a direita, em loop.
+   Só o transform da faixa muda, no compositor. Com movimento reduzido, o bloco fica parado. */
+@keyframes brilho-carregando {
+  to {
+    transform: translateX(100%);
+  }
+}
+@utility carregando {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, var(--skeleton-shine), transparent);
+    animation: brilho-carregando var(--duration-loop) linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      animation: none;
+      opacity: 0;
+    }
+  }
+}
+
+/* Troca de tema que se espalha num círculo a partir do botão (useTema). A página nova é revelada pelo
+   clip-path; a antiga fica parada embaixo. Só existe durante a troca (data-tema-trocando no <html>). */
+@keyframes tema-espalha {
+  from {
+    clip-path: circle(0 at var(--tema-x) var(--tema-y));
+  }
+  to {
+    clip-path: circle(var(--tema-raio) at var(--tema-x) var(--tema-y));
+  }
+}
+[data-tema-trocando]::view-transition-old(root),
+[data-tema-trocando]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+[data-tema-trocando]::view-transition-new(root) {
+  animation: tema-espalha var(--duration-slow) var(--ease-standard);
+}
+
+/* Traço dourado do menu do topo que desliza até a página atual (SiteHeader). Uma barra de 1 px esticada
+   por scaleX até a largura do link e levada por translateX: só transform e opacidade. */
+@utility indicador-nav {
+  transform-origin: left;
+  transition-property: transform, opacity;
+  transition-duration: var(--duration-medium);
+  transition-timing-function: var(--ease-move);
+  &:not([data-animar]) {
+    transition-property: opacity;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: opacity;
+  }
+}
+
+/* Estrela da avaliação que enche como líquido (NotaEstrelas). O líquido sobe do fundo da estrela; a onda
+   do topo corre de lado enquanto enche. As estrelas enchem em sequência (--ordem). Com movimento reduzido,
+   o líquido não sobe: só aparece. */
+@keyframes onda-liquido {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.estrela-liquido {
+  transform-box: fill-box;
+  transform: translateY(100%);
+  transition: transform var(--duration-slow) var(--ease-standard);
+  transition-delay: calc(var(--ordem, 0) * var(--duration-stagger));
+  &[data-cheio] {
+    transform: translateY(0);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transform: none;
+    opacity: 0;
+    transition: opacity var(--duration-fast) var(--ease-standard);
+    &[data-cheio] {
+      opacity: 1;
+    }
+  }
+}
+.estrela-onda {
+  transform-box: fill-box;
+}
+.estrela-liquido[data-cheio] .estrela-onda {
+  animation: onda-liquido var(--duration-slow) linear 3;
+  animation-delay: calc(var(--ordem, 0) * var(--duration-stagger));
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 /* A folha do menu e o fundo dela (tw-animate-css) deslizam por variáveis: zera o deslocamento, fica o fade. */
