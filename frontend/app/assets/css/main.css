@@ -304,17 +304,19 @@
     }
   }
 }
-/* Portfólio em leque (TrabalhoPortfolio). No monte da grade, as fotos de trás giram em volta da base
-   (--giro) e, com o mouse em cima, abrem um pouco mais, como um leque que se insinua. */
+/* Portfólio em leque (TrabalhoPortfolio). No monte da grade, as fotos de trás (--nivel 1 e 2) ficam menores e
+   um pouco acima da capa: só a borda de cima aparece, sem passar dos lados nem cobrir a legenda. Com o mouse
+   em cima, sobem mais um pouco, como um leque que se insinua. O botão reserva o espaço de cima (pt-6). */
 @utility carta-monte {
-  rotate: var(--giro, 0deg);
-  transform-origin: 50% 100%;
-  transition-property: rotate;
+  transform-origin: 50% 0;
+  scale: calc(1 - var(--nivel, 0) * 0.06);
+  translate: 0 calc(var(--nivel, 0) * var(--spacing) * -2.5);
+  transition-property: translate;
   transition-duration: var(--duration-medium);
   transition-timing-function: var(--ease-standard);
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     :where(.group):hover & {
-      rotate: calc(var(--giro, 0deg) * 2);
+      translate: 0 calc(var(--nivel, 0) * var(--spacing) * -3.5);
     }
   }
 }

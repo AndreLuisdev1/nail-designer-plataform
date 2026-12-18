@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {ChevronLeft, ChevronRight, GalleryHorizontalEnd} from '@lucide/vue';
-import {destinoDoArrasto, posicaoNoLeque, posicaoNoMonte, GIROS_MONTE} from '@/features/portfolio/lib/leque';
+import {destinoDoArrasto, posicaoNoLeque, posicaoNoMonte} from '@/features/portfolio/lib/leque';
 
 /**
  * Um trabalho do portfólio: as fotos da mesma unha. Na grade, um monte com a capa por cima; tocado, abre na tela
@@ -90,13 +90,20 @@ const fotoAtual = computed(() => props.fotos[atual.value]!);
 </script>
 
 <template>
-  <FotoPortfolio v-if="total === 1" :src="capa.src" :titulo="capa.titulo" :descricao="capa.descricao" />
+  <!-- pt-6: mesma altura de um monte, para a grade ficar alinhada. -->
+  <FotoPortfolio
+    v-if="total === 1"
+    class="pt-6"
+    :src="capa.src"
+    :titulo="capa.titulo"
+    :descricao="capa.descricao"
+  />
   <Dialog v-else v-model:open="aberto">
     <figure class="m-0 flex flex-col gap-3">
       <DialogTrigger as-child>
         <button
           type="button"
-          class="group relative grid rounded-xl"
+          class="group relative grid rounded-xl pt-6"
           :aria-label="`${capa.titulo}: ver as ${total} fotos`"
         >
           <img
@@ -108,7 +115,7 @@ const fotoAtual = computed(() => props.fotos[atual.value]!);
             height="1200"
             loading="lazy"
             class="carta-monte col-start-1 row-start-1 aspect-4/5 w-full rounded-xl bg-muted object-cover ring-1 ring-border"
-            :style="{'--giro': `${GIROS_MONTE[Math.min(total, 3) - 1 - i]}deg`}"
+            :style="{'--nivel': Math.min(total, 3) - 1 - i}"
           />
           <Badge variant="contagem" class="absolute right-3 bottom-3"
             ><GalleryHorizontalEnd aria-hidden="true" />{{ total }} fotos</Badge
