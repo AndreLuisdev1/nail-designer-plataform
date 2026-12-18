@@ -87,7 +87,7 @@ test('portfólio: a Rachel envia a foto com recorte, ela aparece no site; oculta
   const foto = site.getByRole('img', {name: titulo});
   await expect(foto).toBeVisible();
   await expect.poll(() => foto.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(960);
-  await expect(site.getByRole('figure').filter({has: foto})).toContainText('Francesinha com glitter.');
+  await expect(site.getByRole('region', {name: titulo})).toContainText('Francesinha com glitter.');
   await expect(site.getByText('Prévia do portfólio')).toHaveCount(0);
 
   // ocultar
@@ -104,6 +104,34 @@ test('portfólio: a Rachel envia a foto com recorte, ela aparece no site; oculta
   await expect(secao.getByRole('listitem').filter({hasText: titulo})).toHaveCount(0);
   expect((await page.request.get(urlFoto!)).status()).not.toBe(200);
   expect(await consultar('select 1 from public.portfolio_itens where titulo = $1', [titulo])).toHaveLength(0);
+});
+
+test('portfólio: fotos do mesmo trabalho ficam numa linha, em leque, trocadas pelo teclado e pelas setas', async ({page}) => {
+  const trabalho = crypto.randomUUID();
+  const titulo = `Leque teste ${Date.now()}`;
+  const fotos = [1, 2, 3].map(() => `${crypto.randomUUID()}.webp`);
+  await consultar(
+    `insert into public.portfolio_itens (titulo, imagem_path, ordem, trabalho)
+     select $1, f, n, $2::uuid from unnest($3::text[]) with ordinality as t(f, n)`,
+    [titulo, trabalho, fotos],
+  );
+  try {
+    await page.goto('/portfolio');
+    const linha = page.getByRole('region', {name: titulo});
+    await expect(linha.getByRole('heading', {name: titulo})).toBeVisible();
+    await expect(linha.getByText('1 / 3')).toBeVisible();
+    await linha.getByRole('group', {name: `Fotos de ${titulo}`}).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(linha.getByText('2 / 3')).toBeVisible();
+    await linha.getByRole('button', {name: `Próxima foto de ${titulo}`}).click();
+    await expect(linha.getByText('3 / 3')).toBeVisible();
+    await expect(linha.getByRole('button', {name: `Próxima foto de ${titulo}`})).toBeDisabled();
+    await expect(linha.getByRole('button', {name: `Foto anterior de ${titulo}`})).toBeFocused();
+    await esperarAnimacoes(page);
+    expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
+  } finally {
+    await consultar('delete from public.portfolio_itens where trabalho = $1', [trabalho]);
+  }
 });
 
 test('cliente sem ser administradora não envia arquivo nem cria item (política do banco e do armazenamento)', async ({request}) => {

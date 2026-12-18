@@ -3,10 +3,13 @@ import ProximosHorarios from '@/features/agendamento/ProximosHorarios.vue';
 import Depoimentos from '@/features/feedback/Depoimentos.vue';
 import {marca} from '@/data/marca';
 import {fotosPrevia} from '@/data/portfolio';
+import {agruparPorTrabalho} from '@/features/portfolio/lib/portfolio';
 
 const {servicos, erro, carregar} = useServicos();
 const {contato} = useContato();
 const {itens: fotos, url: urlFoto} = usePortfolio();
+// Os três primeiros trabalhos, pela capa: três fotos da mesma unha não mostram o que a Rachel faz.
+const capas = <T extends {trabalho: string}>(lista: T[]) => agruparPorTrabalho(lista).slice(0, 3).map((t) => t[0]!);
 
 const passos = [
   ['Escolha o serviço e um horário livre', 'Você vê a duração e o valor antes de decidir.'],
@@ -113,10 +116,10 @@ const passos = [
         <Exemplo v-if="fotos && !fotos.length" label="Prévia" />
       </div>
       <div v-if="fotos?.length" class="grid gap-4 xs:grid-cols-2 md:grid-cols-3">
-        <FotoPortfolio v-for="f in fotos.slice(0, 3)" :key="f.id" :src="urlFoto(f.imagem_path)" :titulo="f.titulo" :descricao="f.descricao" />
+        <FotoPortfolio v-for="f in capas(fotos)" :key="f.id" :src="urlFoto(f.imagem_path)" :titulo="f.titulo" :descricao="f.descricao" />
       </div>
       <div v-else class="grid gap-4 xs:grid-cols-2 md:grid-cols-3">
-        <FotoPortfolio v-for="f in fotosPrevia.slice(0, 3)" :key="f.id" :src="f.src" :titulo="f.titulo" />
+        <FotoPortfolio v-for="f in capas(fotosPrevia)" :key="f.id" :src="f.src" :titulo="f.titulo" :descricao="f.descricao" />
       </div>
       <div>
         <Button variant="secondary" size="lg" as-child

@@ -304,6 +304,34 @@
     }
   }
 }
+/* Cada foto do leque do portfólio (TrabalhoPortfolio): o lugar vem do JavaScript (transform), e o eixo do giro
+   fica bem abaixo da foto, para as vizinhas abrirem em arco. Largura: no máximo 80 de espaçamento (20rem) ou 62%
+   da tela. Com movimento reduzido, as fotos não andam: trocam de
+   lugar e só a opacidade muda. Durante o arrasto não há transição, o leque segue o dedo. */
+@utility carta-leque {
+  width: min(62vw, calc(var(--spacing) * 80));
+  aspect-ratio: 4 / 5;
+  transform-origin: 50% 160%;
+  transition-property: transform, opacity;
+  transition-duration: var(--duration-slow);
+  transition-timing-function: var(--ease-move);
+  [data-arrastando] & {
+    transition-duration: 0s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: opacity;
+    transition-duration: var(--duration-fast);
+  }
+}
+/* Camadas sobre as fotos de trás do leque (cor do fundo e cópia desfocada), que assim recuam (opacidade, não filter, para ficar no compositor). */
+@utility sombra-leque {
+  transition-property: opacity;
+  transition-duration: var(--duration-slow);
+  transition-timing-function: var(--ease-move);
+  [data-arrastando] & {
+    transition-duration: 0s;
+  }
+}
 /* Volta do indicador de "puxe para atualizar" quando a pessoa solta antes do ponto. Durante o arrasto não há
    transição: o indicador segue o dedo. Com movimento reduzido ele não se desloca, só aparece e some. */
 @utility transicao-puxar {

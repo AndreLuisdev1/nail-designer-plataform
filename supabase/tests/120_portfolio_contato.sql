@@ -1,5 +1,5 @@
 begin;
-select plan(20);
+select plan(21);
 
 select testes.criar_usuaria('ana@teste.local', 'Ana Maria Teste', '11987654321');
 select testes.criar_usuaria('rachel@teste.local', 'Rachel Admin', '11987654329');
@@ -56,6 +56,7 @@ select is(pg_temp.erro($q$insert into public.portfolio_itens (titulo, imagem_pat
 select is(pg_temp.erro($q$insert into public.portfolio_itens (titulo, imagem_path) values ('Repetida', '11111111-1111-4111-8111-111111111111.webp')$q$),
   'duplicate key value violates unique constraint "portfolio_itens_imagem_path_key"', 'a mesma imagem não entra duas vezes');
 select is((select count(*) from public.portfolio_itens), 2::bigint, 'admin vê ativos e ocultos');
+select is((select count(distinct trabalho) from public.portfolio_itens), 2::bigint, 'cada foto nasce no próprio trabalho');
 select testes.voltar();
 
 select testes.como_anon();
