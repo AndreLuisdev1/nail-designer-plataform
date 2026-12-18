@@ -348,14 +348,18 @@
   }
 }
 
-/* Troca de tema que se espalha num círculo a partir do botão (useTema). A página nova é revelada pelo
-   clip-path; a antiga fica parada embaixo. Só existe durante a troca (data-tema-trocando no <html>). */
+/* Troca de tema que se espalha num círculo a partir do botão (useTema). A página nova é revelada por uma
+   máscara radial de borda esmaecida (o último quinto do raio vai de opaco a transparente); a antiga fica
+   parada embaixo. O raio cresce devagar no começo e no fim (--ease-move) e termina com a borda já fora da
+   tela. Só existe durante a troca (data-tema-trocando no <html>). */
+@property --tema-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
 @keyframes tema-espalha {
-  from {
-    clip-path: circle(0 at var(--tema-x) var(--tema-y));
-  }
   to {
-    clip-path: circle(var(--tema-raio) at var(--tema-x) var(--tema-y));
+    --tema-r: calc(var(--tema-raio) * 1.25);
   }
 }
 [data-tema-trocando]::view-transition-old(root),
@@ -364,7 +368,12 @@
   mix-blend-mode: normal;
 }
 [data-tema-trocando]::view-transition-new(root) {
-  animation: tema-espalha var(--duration-slow) var(--ease-standard);
+  mask-image: radial-gradient(
+    circle at var(--tema-x) var(--tema-y),
+    black calc(var(--tema-r) * 0.8),
+    transparent var(--tema-r)
+  );
+  animation: tema-espalha var(--duration-reveal) var(--ease-move) both;
 }
 
 /* Traço dourado do menu do topo que desliza até a página atual (SiteHeader). Uma barra de 1 px esticada
