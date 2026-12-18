@@ -10,11 +10,19 @@
 
 /* Fontes auto-hospedadas (public/fonts). Os nomes batem com tokens.json. */
 @font-face {
-  font-family: 'Young Serif';
+  font-family: Cinzel;
   font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/cinzel-latin-500-normal.woff2') format('woff2');
+}
+/* Instância fixa da Fraunces itálica (opsz 144, SOFT 100, WONK 1, wght 400): só a palavra de destaque. */
+@font-face {
+  font-family: Fraunces;
+  font-style: italic;
   font-weight: 400;
   font-display: swap;
-  src: url('/fonts/young-serif-latin-400-normal.woff2') format('woff2');
+  src: url('/fonts/fraunces-latin-400-italic-soft.woff2') format('woff2');
 }
 @font-face {
   font-family: Jost;
@@ -59,6 +67,7 @@
   --font-sans: var(--font-family-body);
   --font-display: var(--font-family-heading);
   --font-heading: var(--font-family-heading);
+  --font-accent: var(--font-family-accent);
 
   --text-xs: var(--font-size-xs);
   --text-sm: var(--font-size-sm);
@@ -207,7 +216,7 @@
   h3,
   h4 {
     font-family: var(--font-family-heading);
-    font-weight: var(--font-weight-normal);
+    font-weight: var(--text-heading-1-weight);
     text-wrap: balance;
   }
   h1 {

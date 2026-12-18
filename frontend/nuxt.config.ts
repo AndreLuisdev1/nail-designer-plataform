@@ -43,7 +43,7 @@ export default defineNuxtConfig({
         },
         {
           rel: 'preload',
-          href: '/fonts/young-serif-latin-400-normal.woff2',
+          href: '/fonts/cinzel-latin-500-normal.woff2',
           as: 'font',
           type: 'font/woff2',
           crossorigin: '',

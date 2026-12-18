@@ -21,7 +21,7 @@ const passos = [
       <div class="grid items-start gap-10 md:grid-cols-2">
         <div class="flex flex-col gap-5 lg:pt-8">
           <h1 id="inicio-titulo" class="text-display-1">
-            Unhas alongadas, <em class="text-display-accent not-italic">com hora marcada</em>
+            Unhas alongadas, <em class="font-accent font-normal text-display-accent">com hora marcada</em>
           </h1>
           <p class="text-large text-muted-foreground">
             Atendimento em casa, com a {{ marca.profissional }}. Escolha um horário livre e confirme em poucos

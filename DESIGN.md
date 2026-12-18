@@ -195,28 +195,29 @@ Proibido: gold-300 ou gold-400 como cor de texto ou como único contorno de um c
 
 | Papel | Família | Por quê |
 |---|---|---|
-| Títulos e display (`--font-family-heading`) | **Young Serif** (peso único 400, sem itálico) | Serifa acolhedora, com traços grossos que se leem bem no celular e em tamanho pequeno. Foi escolhida no lugar da Bodoni Moda, cujos traços finos sumiam nos títulos de 18 a 25 px (feedback do dono do projeto). |
+| Títulos e display (`--font-family-heading`) | **Cinzel** (peso único 500, sem itálico) | Maiúsculas romanas clássicas, as mesmas do nome na logo. O dono do projeto pediu uma fonte mais artística e escolheu esta numa prévia com quatro opções (15/12/2026), no lugar da Young Serif. O peso 500 segura o traço nos títulos de 18 a 25 px (a Bodoni Moda já tinha sido descartada por sumir nesses tamanhos). |
+| Palavra de destaque de um título (`--font-family-accent`) | **Fraunces** itálica, instância fixa com `SOFT` 100, `WONK` 1, `opsz` 144, `wght` 400 | Itálico arredondado, com cara de pincel, que contrasta com as maiúsculas da Cinzel. Só para a palavra de destaque, nunca para texto corrido. Escolhida na mesma prévia. |
 | Texto, interface, números (`--font-family-body`) | **Jost** (variável, `wght` 100–900, itálico) | Geométrica no espírito da Futura, comum em marcas de beleza, mas com aberturas largas o bastante para ler preço e horário no celular. |
 
-Ambas têm licença SIL Open Font License 1.1 e acentuação completa do português.
+As três têm licença SIL Open Font License 1.1 e acentuação completa do português.
 
-**Fontes auto-hospedadas.** Arquivos `.woff2` em `frontend/public/fonts/` (Young Serif e Jost, 53 KB no total), com subconjunto latin, que já cobre toda a acentuação do português, `font-display: swap`, servidos do mesmo domínio. Nenhuma requisição a Google Fonts ou a qualquer CDN em tempo de execução. Pré-carregar só dois arquivos: Jost e Young Serif. Fallbacks com métricas próximas (Georgia, Segoe UI e system-ui) para reduzir o salto de layout.
+**Fontes auto-hospedadas.** Arquivos `.woff2` em `frontend/public/fonts/` (Cinzel, Fraunces e Jost, 64 KB no total), com subconjunto latin, que já cobre toda a acentuação do português, `font-display: swap`, servidos do mesmo domínio. Nenhuma requisição a Google Fonts ou a qualquer CDN em tempo de execução. Pré-carregar só dois arquivos: Jost e Cinzel (a Fraunces aparece só no título da página inicial e não é pré-carregada). A Fraunces é uma instância fixa gerada da variável oficial com `fontTools.varLib.instancer`, para não carregar os eixos inteiros (uns 140 KB). Fallbacks com métricas próximas (Georgia, Segoe UI e system-ui) para reduzir o salto de layout.
 
 **Escala** (terça maior, razão 1,25, base 16 px):
 
 | Token | Tamanho | Família | Peso | Entrelinha | Uso |
 |---|---|---|---|---|---|
-| `--text-display-1-*` | clamp 39–49 px | Young Serif | 400 | 1,15 | Título da página inicial |
-| `--text-heading-1-*` | 31 px | Young Serif | 400 | 1,15 | Título de página |
-| `--text-heading-2-*` | 25 px | Young Serif | 400 | 1,3 | Seção |
-| `--text-heading-3-*` | 20 px | Young Serif | 400 | 1,3 | Subseção, nome do serviço |
-| `--text-heading-4-*` | 18 px | Young Serif | 400 | 1,3 | Título de cartão |
+| `--text-display-1-*` | clamp 39–49 px | Cinzel | 500 | 1,15 | Título da página inicial |
+| `--text-heading-1-*` | 31 px | Cinzel | 500 | 1,15 | Título de página |
+| `--text-heading-2-*` | 25 px | Cinzel | 500 | 1,3 | Seção |
+| `--text-heading-3-*` | 20 px | Cinzel | 500 | 1,3 | Subseção, nome do serviço |
+| `--text-heading-4-*` | 18 px | Cinzel | 500 | 1,3 | Título de cartão |
 | `--text-large-*` | 18 px | Jost | 400 | 1,55 | Texto de abertura |
 | `--text-body-*` | 16 px | Jost | 400 | 1,55 | Texto corrido, campos |
 | `--text-label-*` | 14 px | Jost | 500 | 1,3 | Rótulos, botões pequenos |
 | `--text-supporting-*` | 14 px | Jost | 400 | 1,55 | Dicas, metadados |
 
-Regras: o texto nunca fica abaixo de 14 px, e os campos sempre usam 16 px (o iOS não dá zoom). Preço, duração e horário usam algarismos tabulares (`font-variant-numeric: tabular-nums`). Linha de leitura com no máximo `--layout-reading-width` (40rem, uns 70 caracteres). A Young Serif não tem itálico nem negrito: a palavra de ênfase de um título muda só de cor (`--color-text-accent`), nunca de estilo, e nenhum título usa peso diferente de 400, senão o navegador fabrica um negrito torto.
+Regras: o texto nunca fica abaixo de 14 px, e os campos sempre usam 16 px (o iOS não dá zoom). Preço, duração e horário usam algarismos tabulares (`font-variant-numeric: tabular-nums`). Linha de leitura com no máximo `--layout-reading-width` (40rem, uns 70 caracteres). A Cinzel só tem o arquivo de peso 500: nenhum título pede outro peso ou itálico, senão o navegador fabrica um estilo torto. A palavra de ênfase de um título usa `font-accent` (Fraunces itálica, peso 400) na cor `--color-text-display-accent`.
 
 ### Espaçamento
 
