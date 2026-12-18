@@ -77,7 +77,7 @@ const fotoAtual = computed(() => props.fotos[atual.value]!);
 <template>
   <section class="flex flex-col gap-4" :aria-label="nome">
     <div class="flex flex-col gap-0.5 text-center">
-      <h2><TituloTrabalho :titulo="capa.titulo" /></h2>
+      <h2><TituloTrabalho :titulo="capa.titulo" dourado /></h2>
       <p v-if="capa.descricao" class="text-supporting text-muted-foreground">{{ capa.descricao }}</p>
     </div>
 

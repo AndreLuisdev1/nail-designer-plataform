@@ -43,10 +43,20 @@ for (const caminho of paginas) {
       );
       expect(sobra, `rolagem horizontal em ${largura}px`).toBe(0);
       // O body tem overflow-x: clip, que esconde o excesso em vez de mostrá-lo: por isso medimos cada elemento.
+      // Conta como recortado de propósito só o que está dentro de um bloco do próprio main que corta o excesso
+      // e cabe na tela (as fotos laterais do leque do portfólio); o body não vale como esse bloco.
       const fora = await page.evaluate(() => {
         const vw = document.documentElement.clientWidth;
-        return [...document.querySelectorAll('main *')]
-          .filter((e) => e.getBoundingClientRect().right > vw + 1)
+        const main = document.querySelector('main')!;
+        const recortado = (e: Element) => {
+          for (let a = e.parentElement; a && a !== main; a = a.parentElement) {
+            const o = getComputedStyle(a).overflowX;
+            if ((o === 'hidden' || o === 'clip') && a.getBoundingClientRect().right <= vw + 1) return true;
+          }
+          return false;
+        };
+        return [...main.querySelectorAll('*')]
+          .filter((e) => e.getBoundingClientRect().right > vw + 1 && !recortado(e))
           .slice(0, 3)
           .map((e) => `${e.tagName}.${String(e.className).split(' ')[0]}`);
       });
