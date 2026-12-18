@@ -23,7 +23,7 @@ const ordem = (n: number) => (nota.value >= anterior.value ? n - anterior.value 
     <label
       v-for="n in 5"
       :key="n"
-      class="flex size-11 cursor-pointer items-center justify-center rounded-pill hover:bg-secondary-hover has-focus-visible:ring-3 has-focus-visible:ring-ring"
+      class="flex size-11 cursor-pointer items-center justify-center rounded-pill transicao-controle toque hover:bg-secondary-hover has-focus-visible:ring-3 has-focus-visible:ring-ring"
     >
       <input
         :id="`${prefixo}-${n}`"

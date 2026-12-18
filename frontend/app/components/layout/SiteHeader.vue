@@ -49,6 +49,13 @@ function medirIndicador() {
     requestAnimationFrame(() => requestAnimationFrame(() => (animar.value = true)));
   }
 }
+// O traço sai no clique, antes de a página nova carregar e montar: a transição é de transform (roda no
+// compositor) e não espera a thread principal. Com Ctrl, Shift ou botão do meio o link abre noutra aba.
+function irPara(e: MouseEvent) {
+  const link = e.currentTarget;
+  if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !(link instanceof HTMLElement)) return;
+  if (indicador.value.visivel) indicador.value = {x: link.offsetLeft, largura: link.offsetWidth, visivel: true};
+}
 watch(() => route.path, () => nextTick(medirIndicador));
 useResizeObserver(menu, medirIndicador);
 onMounted(() => document.fonts?.ready.then(medirIndicador));
@@ -74,6 +81,7 @@ onMounted(() => document.fonts?.ready.then(medirIndicador));
                 :to="p.href"
                 :aria-current="ativo(p.href) ? 'page' : undefined"
                 class="flex h-20 items-center gap-2 px-2 text-label whitespace-nowrap xl:px-3 font-medium text-nav-foreground hover:text-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
+                @click="irPara"
               >
                 <component :is="p.icone" class="size-5" aria-hidden="true" />
                 {{ p.label }}
