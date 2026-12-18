@@ -38,9 +38,39 @@ export function posicaoNoLeque(k: number): PosicaoLeque {
   };
 }
 
-/** Próxima foto a ir para a frente depois de um arrasto de `fracao` larguras de foto (positivo = para a esquerda). */
-export function destinoDoArrasto(atual: number, fracao: number, total: number): number {
-  // Um quarto de foto já conta como pedido de troca; arrasto longo pula mais de uma.
-  const passos = Math.abs(fracao) < 0.25 ? 0 : Math.sign(fracao) * Math.max(1, Math.round(Math.abs(fracao)));
-  return Math.max(0, Math.min(total - 1, atual + passos));
+/**
+ * Mola do leque: a posição (índice fracionário da foto da frente) corre até o alvo como uma mola com
+ * amortecimento crítico, sem passar do ponto e sem quebra de velocidade, inclusive quando o alvo muda no meio
+ * (clique seguido de clique, ou arrasto solto em movimento). Rigidez baixa = movimento mais longo e macio.
+ */
+export const MOLA = {rigidez: 90, amortecimento: 2 * Math.sqrt(90)};
+
+export type EstadoMola = {pos: number; vel: number};
+
+/** Um passo da mola, em segundos. Passos longos (aba em segundo plano) são cortados para não pular. */
+export function passoDaMola({pos, vel}: EstadoMola, alvo: number, dt: number): EstadoMola {
+  const h = Math.min(dt, 1 / 30);
+  const forca = -MOLA.rigidez * (pos - alvo) - MOLA.amortecimento * vel;
+  const v = vel + forca * h;
+  return {pos: pos + v * h, vel: v};
+}
+
+/** A mola chegou: perto o bastante e quase parada. */
+export const molaParada = ({pos, vel}: EstadoMola, alvo: number) =>
+  Math.abs(pos - alvo) < 0.001 && Math.abs(vel) < 0.01;
+
+/**
+ * Para onde o leque vai ao soltar o arrasto: a posição projetada pela velocidade (inércia de um quinto de
+ * segundo), arredondada para a foto mais perto, sem passar das pontas. Arrasto curto e lento volta para a mesma;
+ * um peteleco rápido passa para a próxima mesmo curto.
+ */
+export function destinoComInercia(pos: number, vel: number, total: number): number {
+  return Math.max(0, Math.min(total - 1, Math.round(pos + vel * 0.2)));
+}
+
+/** Resistência nas pontas: passando da primeira ou da última foto, o leque anda só um terço do arrasto. */
+export function comResistencia(pos: number, total: number): number {
+  if (pos < 0) return pos / 3;
+  if (pos > total - 1) return total - 1 + (pos - (total - 1)) / 3;
+  return pos;
 }

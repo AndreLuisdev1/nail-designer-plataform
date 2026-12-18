@@ -1,6 +1,14 @@
 import {describe, expect, it} from 'vitest';
 import {agruparPorTrabalho, partesDoTitulo, tituloSemMarcas} from './portfolio';
-import {ALCANCE, destinoDoArrasto, posicaoNoLeque} from './leque';
+import {
+  ALCANCE,
+  comResistencia,
+  destinoComInercia,
+  molaParada,
+  passoDaMola,
+  posicaoNoLeque,
+  type EstadoMola,
+} from './leque';
 
 describe('agruparPorTrabalho', () => {
   it('junta pelo trabalho, na ordem da primeira foto de cada um', () => {
@@ -48,14 +56,47 @@ describe('posicaoNoLeque', () => {
   });
 });
 
-describe('destinoDoArrasto', () => {
-  it('troca com um quarto de foto e pula mais de uma com arrasto longo, sem passar das pontas', () => {
-    expect(destinoDoArrasto(2, 0.1, 5)).toBe(2);
-    expect(destinoDoArrasto(2, 0.3, 5)).toBe(3);
-    expect(destinoDoArrasto(2, -0.3, 5)).toBe(1);
-    expect(destinoDoArrasto(2, 1.8, 5)).toBe(4);
-    expect(destinoDoArrasto(0, -1, 5)).toBe(0);
-    expect(destinoDoArrasto(4, 3, 5)).toBe(4);
+describe('mola do leque', () => {
+  const correr = (inicio: EstadoMola, alvo: number) => {
+    let e = inicio;
+    const trajeto: number[] = [];
+    for (let i = 0; i < 300 && !molaParada(e, alvo); i++)
+      trajeto.push((e = passoDaMola(e, alvo, 1 / 60)).pos);
+    return {fim: e, trajeto};
+  };
+
+  it('chega ao alvo sem passar do ponto, em menos de um segundo e meio', () => {
+    const {fim, trajeto} = correr({pos: 0, vel: 0}, 1);
+    expect(fim.pos).toBeCloseTo(1, 2);
+    expect(trajeto.length).toBeLessThan(90);
+    expect(Math.max(...trajeto)).toBeLessThanOrEqual(1.001);
+  });
+
+  it('começa devagar e anda sem saltos (nenhum quadro move mais de 10% do caminho)', () => {
+    const {trajeto} = correr({pos: 0, vel: 0}, 1);
+    const passos = trajeto.map((p, i) => p - (trajeto[i - 1] ?? 0));
+    expect(passos[0]).toBeLessThan(0.05);
+    expect(Math.max(...passos)).toBeLessThan(0.1);
+  });
+
+  it('não pula com um quadro atrasado', () => {
+    expect(passoDaMola({pos: 0, vel: 0}, 1, 2).pos).toBeLessThan(0.15);
+  });
+});
+
+describe('arrasto', () => {
+  it('solta devagar perto: volta; peteleco curto e rápido: passa; nunca além das pontas', () => {
+    expect(destinoComInercia(2.3, 0, 5)).toBe(2);
+    expect(destinoComInercia(2.2, 3, 5)).toBe(3);
+    expect(destinoComInercia(1.8, -4, 5)).toBe(1);
+    expect(destinoComInercia(4.4, 10, 5)).toBe(4);
+    expect(destinoComInercia(0, -10, 5)).toBe(0);
+  });
+
+  it('resiste depois das pontas', () => {
+    expect(comResistencia(-0.9, 5)).toBeCloseTo(-0.3);
+    expect(comResistencia(4.6, 5)).toBeCloseTo(4.2);
+    expect(comResistencia(2.5, 5)).toBe(2.5);
   });
 });
 

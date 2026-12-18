@@ -82,7 +82,7 @@ Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 |---|---|---|
 | `app/features/contato/lib/contato.test.ts` | 15 | O WhatsApp aparece como "(12) 99657-9458" e os links saem certos (`wa.me` com 55, Instagram com o usuário). A validação recusa WhatsApp sem DDD, Instagram com espaço ou vazio, e-mail sem `@` e endereço vazio ou longo demais, e aceita `@` no Instagram, `+55` no WhatsApp e e-mail vazio. Ao gravar, só dígitos sem 55, Instagram sem `@` e campos vazios viram nulos. Os valores padrão (`CONTATO_PADRAO`) passam na validação e fazem a ida e volta sem mudar. |
 | `app/features/portfolio/lib/portfolio.test.ts` | 2 | O endereço público da foto no bucket `portfolio`, com ou sem barra no fim da URL do Supabase, e a posição da foto nova (vai para o fim da fila). |
-| `app/features/portfolio/lib/leque.test.ts` | 6 | Fotos juntas por trabalho na ordem da primeira de cada um; geometria do leque (a da frente no centro, vizinhas simétricas, some depois do alcance, contínua no meio do arrasto, desfoque das de trás); para onde vai o leque depois de um arrasto, sem passar das pontas. |
+| `app/features/portfolio/lib/leque.test.ts` | 11 | Fotos juntas por trabalho na ordem da primeira de cada um; geometria do leque (a da frente no centro, vizinhas simétricas, some depois do alcance, contínua no meio do arrasto, desfoque das de trás); título com destaque entre asteriscos; a mola chega sem passar do ponto, começa devagar e não pula com quadro atrasado; o destino do arrasto com inércia e a resistência depois das pontas. |
 
 ### Código do site e publicação
 
