@@ -254,6 +254,14 @@
     }
   }
 }
+/* Atraso da escada (entrada de lista e estrelas). Os intervalos encolhem a cada item (60, 41, 36, 33 ms…),
+   como uma fila que embala, e o atraso total para em --duration-slow para lista longa não ficar esperando.
+   pow() e min() entraram nos navegadores em 2023; sem eles a regra cai e fica a escada uniforme, de 60 ms. */
+[style*='--ordem'] {
+  --atraso-escada: calc(var(--ordem) * var(--duration-stagger));
+  --atraso-escada: min(calc(pow(var(--ordem), 0.75) * var(--duration-stagger)), var(--duration-slow));
+}
+
 /* Conteúdo que aparece depois de uma ação (nova etapa, aviso, horários calculados): sobe 8 px e surge.
    Com movimento reduzido, só a opacidade, no tempo rápido. */
 @keyframes entrada {
@@ -270,7 +278,7 @@
 @utility entrada {
   animation: entrada var(--duration-medium) var(--ease-entrance) both;
   /* Itens de uma lista que chega junto entram em escada: cada um recebe --ordem (0, 1, 2…) no próprio style. */
-  animation-delay: calc(var(--ordem, 0) * var(--duration-stagger));
+  animation-delay: var(--atraso-escada);
   @media (prefers-reduced-motion: reduce) {
     animation: entrada-suave var(--duration-fast) var(--ease-entrance) both;
   }
@@ -377,7 +385,7 @@
   transform-box: fill-box;
   transform: translateY(100%);
   transition: transform var(--duration-slow) var(--ease-standard);
-  transition-delay: calc(var(--ordem, 0) * var(--duration-stagger));
+  transition-delay: var(--atraso-escada);
   &[data-cheio] {
     transform: translateY(0);
   }
@@ -395,9 +403,17 @@
 }
 .estrela-liquido[data-cheio] .estrela-onda {
   animation: onda-liquido var(--duration-slow) linear 3;
-  animation-delay: calc(var(--ordem, 0) * var(--duration-stagger));
+  animation-delay: var(--atraso-escada);
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+}
+
+/* Topo translúcido com desfoque: quem pede menos transparência no sistema recebe o fundo sólido. */
+@media (prefers-reduced-transparency: reduce) {
+  header[data-rolado] {
+    background-color: var(--color-nav);
+    backdrop-filter: none;
   }
 }
 

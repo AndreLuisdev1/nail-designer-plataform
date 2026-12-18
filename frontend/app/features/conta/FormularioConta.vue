@@ -102,7 +102,7 @@ async function trocarConta() {
       >.
     </p>
     <Tabs v-model="aba">
-      <TabsList aria-label="Já tem conta?">
+      <TabsList v-deslizante="{ativo: '[data-state=active]', classe: 'bg-primary'}" aria-label="Já tem conta?">
         <TabsTrigger value="cadastro">Primeira vez</TabsTrigger>
         <TabsTrigger value="entrada">Já tenho conta</TabsTrigger>
       </TabsList>

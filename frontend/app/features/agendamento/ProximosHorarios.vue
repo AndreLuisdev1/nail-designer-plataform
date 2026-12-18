@@ -29,7 +29,12 @@ const carregando = computed(
         <template v-else-if="servico">
           <span class="font-medium">Serviço</span>
           <!-- Botões soltos: um grupo de rádio horizontal não quebra de linha e partia as palavras em 320 px. -->
-          <div role="group" aria-label="Serviço" class="flex flex-wrap gap-2">
+          <div
+            v-deslizante="{ativo: '[data-state=on]', classe: 'bg-primary ring-2 ring-inset ring-selected-border'}"
+            role="group"
+            aria-label="Serviço"
+            class="flex flex-wrap gap-2"
+          >
             <Toggle
               v-for="s in servicos!.slice(0, 3)"
               :key="s.id"

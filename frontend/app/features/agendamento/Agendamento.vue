@@ -316,17 +316,25 @@ const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
               <div v-else class="flex flex-col gap-6 md:grid md:grid-cols-2 md:items-start">
                 <div class="flex flex-col gap-2">
                   <span class="font-medium">Dia</span>
-                  <Calendar
-                    v-model="dia"
-                    locale="pt-BR"
-                    :min-value="minDia"
-                    :max-value="maxDia"
-                    :is-date-disabled="diaSemVaga"
-                    :default-placeholder="dia ?? minDia"
-                    calendar-label="Dia do atendimento"
-                    weekday-format="short"
-                    prevent-deselect
-                  />
+                  <!-- O Calendar tem mais de um nó na raiz: o realce que desliza fica nesta caixa. -->
+                  <div
+                    v-deslizante="{
+                      ativo: '[data-selected]:not([data-outside-view])',
+                      classe: 'bg-primary ring-2 ring-inset ring-selected-border',
+                    }"
+                  >
+                    <Calendar
+                      v-model="dia"
+                      locale="pt-BR"
+                      :min-value="minDia"
+                      :max-value="maxDia"
+                      :is-date-disabled="diaSemVaga"
+                      :default-placeholder="dia ?? minDia"
+                      calendar-label="Dia do atendimento"
+                      weekday-format="short"
+                      prevent-deselect
+                    />
+                  </div>
                   <p class="text-supporting text-muted-foreground">
                     Dias sem horário livre para {{ servico.nome.toLowerCase() }} ficam desativados.
                   </p>
@@ -337,6 +345,7 @@ const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
                     <span class="font-medium">Horários livres em {{ formatarDataLonga(data) }}</span>
                     <!-- Botões soltos (não um grupo de rádio): quebram de linha quando há muitos horários. -->
                     <div
+                      v-deslizante="{ativo: '[data-state=on]', classe: 'bg-primary ring-2 ring-inset ring-selected-border'}"
                       role="group"
                       :aria-label="`Horários livres em ${formatarDataLonga(data)}`"
                       class="flex flex-wrap gap-2"
