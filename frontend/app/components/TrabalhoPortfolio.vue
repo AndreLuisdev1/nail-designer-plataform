@@ -103,7 +103,9 @@ const fotoAtual = computed(() => props.fotos[atual.value]!);
       >
         <img
           :src="f.src"
-          :alt="total > 1 ? `${tituloSemMarcas(f.titulo)}, foto ${i + 1} de ${total}` : tituloSemMarcas(f.titulo)"
+          :alt="
+            total > 1 ? `${tituloSemMarcas(f.titulo)}, foto ${i + 1} de ${total}` : tituloSemMarcas(f.titulo)
+          "
           width="960"
           height="1200"
           loading="lazy"
@@ -134,8 +136,10 @@ const fotoAtual = computed(() => props.fotos[atual.value]!);
         <ChevronLeft aria-hidden="true" /><span class="sr-only">Foto anterior de {{ nome }}</span>
       </Button>
       <p class="min-w-16 text-center tabular-nums" aria-live="polite">
-        <span class="sr-only">{{ tituloSemMarcas(fotoAtual.titulo) }}, foto </span>{{ atual + 1
-        }}<span aria-hidden="true"> / </span><span class="sr-only"> de </span>{{ total }}
+        <span class="sr-only"
+          >{{ tituloSemMarcas(fotoAtual.titulo) }}, foto {{ atual + 1 }} de {{ total }}</span
+        >
+        <span aria-hidden="true">{{ atual + 1 }} / {{ total }}</span>
       </p>
       <Button
         ref="proxima"
