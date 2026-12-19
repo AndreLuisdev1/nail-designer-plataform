@@ -6,10 +6,12 @@ A logo desta pasta é a **oficial** da marca. Os SVGs vêm da imagem do Instagra
 |---|---|
 | `logo-principal.svg` | Empilhada, taupe escuro, para fundo claro |
 | `logo-principal-ouro.svg` | Empilhada, dourado, para fundo taupe ou escuro |
-| `logo-horizontal.svg` / `logo-horizontal-ouro.svg` | Monograma à esquerda, nome à direita (cabeçalho) |
-| `logo-simbolo.svg` | Só o monograma (cabeçalho no celular, favicon) |
+| `logo-horizontal.svg` / `logo-horizontal-ouro.svg` | Monograma à esquerda, nome à direita. O site não usa desde 19/12/2026 (ver DESIGN.md, seção 3, Logo). Só o `demo.html` a usa |
+| `logo-simbolo.svg` | Só o monograma: cabeçalho do site e do painel |
+| `logo-simbolo-ouro.svg` | O mesmo monograma em dourado (`#E0C080`), para fundo escuro: rodapé do site e modo escuro |
+| `favicon.svg` | Monograma do ícone da aba: taupe na aba clara, dourado na escura. `frontend/scripts/gerar-icones.mjs` gera `favicon.ico` e `apple-touch-icon.png` em `frontend/public/` a partir dele |
 | `logo-mono.svg` | Empilhada em uma cor só |
-| `demo.html` | Guia visual da marca. Abre sem internet; lê `../tokens.css`, os SVGs desta pasta e as fontes em `../../public/fonts/`. Esse caminho aponta para `public/fonts/` na raiz do repositório, que não existe (as fontes estão em `frontend/public/fonts/`), então o guia abre com fontes de reserva até o caminho ser corrigido no `demo.html`. |
+| `demo.html` | Guia visual da marca. Abre sem internet (não tem link externo); lê `../tokens.css`, os SVGs desta pasta e as fontes em `../../frontend/public/fonts/` |
 | `LICENSE-lucide.txt` | Licença dos ícones Lucide usados no demo |
 
 ## Como trocar por um arquivo melhor

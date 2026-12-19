@@ -13,7 +13,7 @@ Restrições: dados mockados e rotulados "Exemplo"; nada de depoimento, número 
 
 THESIS: a página inicial é a agenda da semana aberta. Em vez do hero de foto com botão "Agendar" que leva a outra tela, a primeira tela já mostra os horários livres dos próximos dias, e tocar num horário é começar o agendamento. Recusa: o hero decorativo com CTA solto.
 
-OWN-WORLD: padrão do setor feito com capricho, na paleta dourada da logo. Fundo taupe-50, faixas taupe-200 para as seções de marca, cartões brancos com raio de 20 px, títulos em Young Serif (peso único, sem itálico; destaque em dourado só no display), texto e números em Jost com algarismos tabulares, ação principal em pílula dourada (gold-300, texto escuro, contorno gold-500). Sem foto real ainda: espaços rotulados "Exemplo". Tokens em design-system/tokens.json; componentes shadcn-vue em frontend/app/components/ui.
+OWN-WORLD: padrão do setor feito com capricho, na paleta dourada da logo. Fundo taupe-50, faixas taupe-200 para as seções de marca, cartões brancos com raio de 20 px, títulos em Cinzel (peso único, sem itálico; destaque em dourado só no display), texto e números em Jost com algarismos tabulares, ação principal em pílula dourada (gold-300, texto escuro, contorno gold-500). Sem foto real ainda: espaços rotulados "Exemplo". Tokens em design-system/tokens.json; componentes shadcn-vue em frontend/app/components/ui.
 
 STORY: a cliente entende em uma tela o que é (alongamento de unhas, em casa, com hora marcada), vê preço e duração do serviço principal, acredita porque vê horários reais (exemplo) e regras claras, e toca num horário ou em "Agendar horário".
 
