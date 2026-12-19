@@ -2,7 +2,7 @@
 
 Contexto em [PRODUCT.md](../../PRODUCT.md). Cada requisito tem um ID para ser referenciado em planos, testes e commits.
 
-Situação em 07/12/2026, conferida no código:
+Situação em 19/12/2026, conferida no código:
 
 - Entregues: RF-01, RF-02, RF-10, RF-11, RF-12, RF-13, RF-16 (sem troca de e-mail), RF-20, RF-22, RF-23, RF-27, RF-28 (oculta, não remove) e RF-29.
 - Parciais: RF-03 e RF-15 (funcionam sem imagens), RF-04 (as páginas existem, em rascunho), RF-21 (a tabela `bloqueios` vale para os horários, sem tela) e RF-26 (o prazo está em `configuracoes`, sem tela).
@@ -21,7 +21,7 @@ Exibe cada serviço ativo com nome, descrição, duração e valor.
 **RF-02 — Portfólio**
 Galeria de imagens de trabalhos da Rachel.
 - Aceite: a Rachel adiciona e remove imagens pelo painel (RF-29).
-- Entregue em `/portfolio` e nas três primeiras fotos do início, lidas de `portfolio_itens` (só as ativas, na ordem do painel). Sem nenhuma foto cadastrada, o site mostra espaços "Foto de exemplo".
+- Entregue em `/portfolio`, um trabalho por linha (fotos com o mesmo `trabalho`, em leque), e na capa dos três primeiros trabalhos do início, lidas de `portfolio_itens` (só as ativas, na ordem do painel). Sem nenhuma foto cadastrada, o site mostra a prévia com as fotos reais de `frontend/public/portfolio-previa`.
 
 **RF-03 — Feedbacks públicos**
 Exibe os feedbacks publicados (nota, comentário, imagens).
@@ -120,7 +120,7 @@ Aprova antes da publicação, oculta ou remove feedbacks.
 
 **RF-29 — Portfólio**
 Adiciona e remove imagens do portfólio.
-- Entregue em `/painel/site`: adicionar foto com recorte 4:5 no navegador, editar título, descrição e visibilidade, mudar a ordem e excluir (o arquivo sai do Storage antes do item). O bucket aceita WebP ou JPEG de até 1 MB.
+- Entregue em `/painel/site`: adicionar foto com recorte 4:5 no navegador, editar título (o trecho entre asteriscos vira destaque no site), descrição e visibilidade, juntar a foto a outro trabalho pelo campo "Trabalho", mudar a ordem e excluir (o arquivo sai do Storage antes do item). O bucket aceita WebP ou JPEG de até 1 MB.
 
 **RF-30 — Dashboard**
 Métricas por período selecionável:
