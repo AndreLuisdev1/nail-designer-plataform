@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LinkLegal from './LinkLegal.vue';
 import {traduzirErro} from '@/features/agendamento/lib/erros';
 import {validarDados, validarEntrada, validarSenha, type Dados} from '@/features/agendamento/lib/validacao';
 
@@ -97,9 +98,7 @@ async function trocarConta() {
   <div v-else class="flex flex-col gap-5">
     <p class="text-muted-foreground">
       Usamos seus dados só para confirmar e lembrar o horário. Veja a
-      <NuxtLink to="/privacidade" class="link text-link hover:text-link-hover"
-        >política de privacidade</NuxtLink
-      >.
+      <LinkLegal tipo="privacidade">política de privacidade</LinkLegal>.
     </p>
     <Tabs v-model="aba">
       <TabsList v-deslizante="{ativo: '[data-state=active]', classe: 'bg-primary'}" aria-label="Já tem conta?">
@@ -191,7 +190,8 @@ async function trocarConta() {
             <div class="flex flex-col gap-1">
               <FieldLabel for="aceite" class="text-base font-normal">
                 <span
-                  >Li e aceito os termos de uso e estou ciente da política de privacidade.
+                  >Li e aceito os <LinkLegal tipo="termos">termos de uso</LinkLegal> e estou ciente da
+                  <LinkLegal tipo="privacidade">política de privacidade</LinkLegal>.
                   <span class="font-normal text-muted-foreground">(obrigatório)</span></span
                 >
               </FieldLabel>
@@ -218,7 +218,9 @@ async function trocarConta() {
             <AlertDescription>{{ erroServidor }}</AlertDescription>
           </Alert>
           <div>
-            <Button type="submit" size="lg" :aria-busy="enviando">Criar conta e continuar</Button>
+            <Button type="submit" size="lg" :disabled="!dados.aceite" :aria-busy="enviando"
+              >Criar conta e continuar</Button
+            >
             <AvisoEnvio :ativo="enviando" />
           </div>
         </form>
@@ -274,11 +276,8 @@ async function trocarConta() {
           </Alert>
           <p class="text-muted-foreground">
             Ao entrar, você aceita a versão atual dos
-            <NuxtLink to="/termos" class="link text-link hover:text-link-hover">termos de uso</NuxtLink> e
-            declara estar ciente da
-            <NuxtLink to="/privacidade" class="link text-link hover:text-link-hover"
-              >política de privacidade</NuxtLink
-            >.
+            <LinkLegal tipo="termos">termos de uso</LinkLegal> e declara estar ciente da
+            <LinkLegal tipo="privacidade">política de privacidade</LinkLegal>.
           </p>
           <div>
             <Button type="submit" size="lg" :aria-busy="enviando">Entrar e continuar</Button>

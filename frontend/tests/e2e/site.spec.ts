@@ -101,6 +101,7 @@ test('agendamento a partir de um horário da página inicial', async ({page}) =>
 
   // Sem conta não há "Continuar": enviar vazio mostra como corrigir cada campo.
   await expect(page.getByRole('button', {name: 'Continuar', exact: true})).toHaveCount(0);
+  await page.getByRole('checkbox', {name: /Li e aceito/}).check(); // sem o aceite o botão fica desligado
   await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
   await expect(page.getByText('Digite seu nome.', {exact: true})).toBeVisible();
   await expect(
