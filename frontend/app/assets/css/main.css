@@ -67,6 +67,8 @@
   --font-sans: var(--font-family-body);
   --font-display: var(--font-family-heading);
   --font-heading: var(--font-family-heading);
+  --tracking-logo-nome: var(--font-tracking-logo-nome);
+  --tracking-logo-linha: var(--font-tracking-logo-linha);
   --font-accent: var(--font-family-accent);
 
   --text-xs: var(--font-size-xs);

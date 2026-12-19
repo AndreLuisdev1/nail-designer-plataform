@@ -27,13 +27,6 @@ useSeoMeta({title: 'Portfólio', description: 'Trabalhos de alongamento, esmalta
     <div v-else-if="itens?.length" class="flex flex-col gap-16">
       <TrabalhoPortfolio v-for="t in trabalhos" :key="t[0]!.trabalho" :fotos="t" />
     </div>
-    <Alert v-if="semFotos" variant="warning" role="note">
-      <AlertTitle>Prévia do portfólio</AlertTitle>
-      <AlertDescription>
-        As fotos abaixo são trabalhos reais da Rachel, juntas por trabalho. Os títulos são provisórios até cada
-        trabalho ganhar a descrição certa.
-      </AlertDescription>
-    </Alert>
     <div v-if="semFotos" class="flex flex-col gap-16">
       <TrabalhoPortfolio v-for="t in trabalhosPrevia" :key="t[0]!.trabalho" :fotos="t" />
     </div>

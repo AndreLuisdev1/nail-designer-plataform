@@ -1,8 +1,17 @@
 <script setup lang="ts">
 import {useResizeObserver} from '@vueuse/core';
-import {CalendarCheck, CalendarPlus, House, Images, Info, Menu, Moon, Phone, Sparkles, Sun} from '@lucide/vue';
-import logo from '#marca/logo-horizontal.svg';
-import logoOuro from '#marca/logo-horizontal-ouro.svg';
+import {
+  CalendarCheck,
+  CalendarPlus,
+  House,
+  Images,
+  Info,
+  Menu,
+  Moon,
+  Phone,
+  Sparkles,
+  Sun,
+} from '@lucide/vue';
 import simbolo from '#marca/logo-simbolo.svg';
 import simboloOuro from '#marca/logo-simbolo-ouro.svg';
 import {marca} from '@/data/marca';
@@ -54,24 +63,48 @@ function medirIndicador() {
 function irPara(e: MouseEvent) {
   const link = e.currentTarget;
   if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !(link instanceof HTMLElement)) return;
-  if (indicador.value.visivel) indicador.value = {x: link.offsetLeft, largura: link.offsetWidth, visivel: true};
+  if (indicador.value.visivel)
+    indicador.value = {x: link.offsetLeft, largura: link.offsetWidth, visivel: true};
 }
-watch(() => route.path, () => nextTick(medirIndicador));
+watch(
+  () => route.path,
+  () => nextTick(medirIndicador),
+);
 useResizeObserver(menu, medirIndicador);
 onMounted(() => document.fonts?.ready.then(medirIndicador));
 </script>
 
 <template>
-  <header :data-rolado="rolado || undefined" class="sticky top-0 z-20 border-b border-border bg-nav transicao-controle data-rolado:bg-nav/60 data-rolado:backdrop-blur-md">
-    <nav aria-label="Navegação principal" class="mx-auto flex h-16 w-full max-w-page items-center justify-between gap-2 px-4 md:px-6 lg:h-20">
+  <header
+    :data-rolado="rolado || undefined"
+    class="sticky top-0 z-20 border-b border-border bg-nav transicao-controle data-rolado:bg-nav/60 data-rolado:backdrop-blur-md"
+  >
+    <nav
+      aria-label="Navegação principal"
+      class="mx-auto flex h-16 w-full max-w-page items-center justify-between gap-2 px-4 md:px-6 lg:h-20"
+    >
       <NuxtLink to="/" :aria-label="`${marca.nome}, página inicial`" class="flex shrink-0 items-center">
         <!-- No celular só o monograma: a logo horizontal (4,8:1) não cabe junto de "Agendar" e "Menu". -->
         <!-- No escuro, as versões douradas (as escuras somem no fundo marrom). -->
         <img :src="simbolo" alt="" width="44" height="44" class="sm:hidden dark:hidden" />
         <img :src="simboloOuro" alt="" width="44" height="44" class="hidden max-sm:dark:block" />
-        <!-- Logo maior só a partir de 1280 px: entre 1024 e 1279 o menu precisa do espaço para o botão de tema. -->
-        <img :src="logo" alt="" width="230" height="48" class="hidden sm:block xl:h-14 xl:w-auto dark:hidden" />
-        <img :src="logoOuro" alt="" width="230" height="48" class="hidden sm:dark:block xl:h-14 xl:w-auto" />
+        <!-- Do tablet para cima: monograma + nome em texto de verdade, na Cinzel. O nome vetorizado da logo, pequeno,
+             borrava o "Nail Designer"; como texto, o navegador desenha a fonte nítida em qualquer tela.
+             Logo maior só a partir de 1280 px: entre 1024 e 1279 o menu precisa do espaço para o botão de tema. -->
+        <span class="hidden items-center gap-3 text-muted-foreground sm:flex dark:text-accent-text">
+          <img :src="simbolo" alt="" width="48" height="48" class="size-12 xl:size-14 dark:hidden" />
+          <img
+            :src="simboloOuro"
+            alt=""
+            width="48"
+            height="48"
+            class="hidden size-12 xl:size-14 dark:block"
+          />
+          <span class="flex flex-col items-center gap-1 font-heading leading-none">
+            <span class="text-xl tracking-logo-nome xl:text-2xl">Rachel Ferreira</span>
+            <span class="text-sm tracking-logo-linha">Nail Designer</span>
+          </span>
+        </span>
       </NuxtLink>
       <div class="flex items-center gap-2">
         <div ref="menu" class="relative hidden lg:block">

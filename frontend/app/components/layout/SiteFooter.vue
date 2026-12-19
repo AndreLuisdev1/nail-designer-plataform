@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import logo from '#marca/logo-principal-ouro.svg';
+import simbolo from '#marca/logo-simbolo-ouro.svg';
 import {marca} from '@/data/marca';
 
 const {contato} = useContato();
@@ -22,7 +22,15 @@ const legais = [
     <div class="mx-auto flex w-full max-w-page flex-col gap-8 px-4 py-12 md:px-6">
       <div class="grid items-start gap-8 md:grid-cols-3">
         <div class="flex flex-col gap-2">
-          <img :src="logo" :alt="marca.nome" width="156" height="96" />
+          <!-- Monograma + nome em texto (Cinzel), como no topo: o nome vetorizado pequeno borrava "Nail Designer".
+               O dourado é o mesmo da logo dourada (text-primary, igual nos dois temas; o rodapé é sempre escuro). -->
+          <p class="flex w-fit flex-col items-center gap-2 text-primary">
+            <img :src="simbolo" alt="" width="64" height="64" class="size-16" />
+            <span class="flex flex-col items-center gap-1 font-heading leading-none">
+              <span class="text-xl tracking-logo-nome">Rachel Ferreira</span>
+              <span class="text-sm tracking-logo-linha">Nail Designer</span>
+            </span>
+          </p>
           <p class="text-supporting">{{ marca.descricao }}</p>
         </div>
         <nav aria-label="Rodapé" class="flex flex-col items-start gap-2">

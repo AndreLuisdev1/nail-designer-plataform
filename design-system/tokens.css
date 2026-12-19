@@ -170,6 +170,8 @@
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
+  --font-tracking-logo-nome: 0.06em;
+  --font-tracking-logo-linha: 0.32em;
   --text-display-1-size: clamp(2.4375rem, 1.6rem + 2.4vw, 3.0625rem);
   --text-display-1-weight: 500;
   --text-display-1-leading: 1.15;
