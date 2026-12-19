@@ -2,7 +2,7 @@
 
 Este arquivo diz o que cada teste automatizado faz e por que ele existe. Foi escrito para quem quer saber o que o projeto verifica sozinho, sem ler código.
 
-As contagens foram conferidas em 06/12/2026: os testes de unidade, rodando o `vitest`; os do navegador, com `playwright test --list`; os do banco, pela linha `plan(N)` de cada arquivo (o pgTAP falha se o número de verificações não bater com o plano). Em 07/12/2026, os arquivos de unidade que mudaram ou entraram na versão 1.1 foram contados lendo o código (sem rodar o `vitest`; a soma por arquivo dá os 287 do total), e os de banco foram somados pelas linhas `plan(N)`. A contagem do navegador não foi refeita (ver a seção dele). Os tempos do CI vêm da execução do PR `feat/front-cliente` (06/12/2026). Se algum número destoar do que você vir na tela, vale a tela.
+As contagens foram refeitas em 19/12/2026 lendo o código, sem rodar o `vitest` nem o `playwright test --list`. Nos testes de unidade e do navegador, cada `it(` e `test(` vale um, cada item de `it.each` vale um e os laços que criam testes (9 páginas e 2 rodapés em `site.spec.ts`) valem uma vez por volta. Os do banco vêm da linha `plan(N)` de cada arquivo (o pgTAP falha se o número de verificações não bater com o plano). Os tempos do CI vêm da execução do PR `feat/front-cliente` (06/12/2026). Se algum número destoar do que você vir na tela, vale a tela.
 
 ## Visão geral
 
@@ -38,7 +38,7 @@ npm run db:env
 - O `storage-api` também fica ligado (não está no `-x`): `conteudo.spec.ts` envia, lê e apaga fotos do bucket `portfolio`. O job `banco` do CI também o liga, porque a migração do portfólio cria o bucket no schema `storage`.
 - O `edge-runtime` fica ligado de propósito: serve as Edge Functions `excluir-conta` e `redefinir-senha` (`supabase/functions/`) em `<URL>/functions/v1/<nome>`, e os testes do navegador as chamam de verdade. No CI, antes dos testes, as duas funções recebem uma chamada de aquecimento para a primeira não estourar o tempo.
 
-## Testes de unidade (287 testes em 26 arquivos)
+## Testes de unidade (302 testes em 28 arquivos)
 
 Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 
@@ -47,7 +47,7 @@ Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 | Arquivo | Testes | O que garante |
 |---|---|---|
 | `app/features/agendamento/lib/validacao.test.ts` | 23 | Os campos do formulário: nome (mínimo de 2 letras; um emoji sozinho não conta), e-mail, celular com DDD (aceita `+55` e telefone fixo), senha de 8 a 72 caracteres e o aceite da política de privacidade. Cada erro traz uma mensagem que diz como corrigir. O celular segue a mesma regra do banco (DDD sem zero na frente; o `55` só é cortado quando o número tem 12 ou 13 dígitos), para o site não aceitar o que o banco vai recusar. Também o primeiro nome usado no cumprimento "Pronto, Ana.": pula emoji e símbolos e corta nomes longos em 20 caracteres. |
-| `app/features/agendamento/lib/erros.test.ts` | 59 | A tradução dos erros que chegam do Auth, do banco e da rede para mensagens em português: senha errada, e-mail já cadastrado, senha fraca, limite de tentativas, sessão expirada, horário ocupado, limite de agendamentos, falta de conexão e as falhas das ações da administradora. Um erro desconhecido cai numa mensagem genérica, e o texto técnico do banco só aparece quando o banco o marcou como feito para a cliente (`P0001`). Importa porque a cliente nunca deve ver mensagem de programador. |
+| `app/features/agendamento/lib/erros.test.ts` | 62 | A tradução dos erros que chegam do Auth, do banco e da rede para mensagens em português: senha errada, e-mail já cadastrado, senha fraca, limite de tentativas, sessão expirada, horário ocupado, limite de agendamentos, falta de conexão e as falhas das ações da administradora. Um erro desconhecido cai numa mensagem genérica, e o texto técnico do banco só aparece quando o banco o marcou como feito para a cliente (`P0001`). Importa porque a cliente nunca deve ver mensagem de programador. |
 | `app/features/agendamento/lib/agenda.test.ts` | 3 | Como preço, duração e data aparecem: "R$ 180", "R$ 162,50", "R$ 1.234,56"; 150 minutos vira "2 h 30"; "2026-12-01" vira "ter, 01/12". |
 | `app/features/agendamento/lib/horarios.test.ts` | 3 | A lista de horários livres que vem do banco é agrupada por dia, com dias e horas em ordem. A data não anda um dia por causa de fuso. |
 | `app/features/agendamento/lib/parametros.test.ts` | 6 | Onde o assistente abre a partir do endereço (`?servico=...&data=...&hora=...`). Só vale o que os serviços e horários lidos do banco confirmam: serviço, dia ou hora inventados são ignorados, e texto estranho (`<script>`, `__proto__`, 5.000 caracteres) não quebra nada. Com serviço, dia e hora livres, o assistente pula direto para os dados. |
@@ -74,7 +74,7 @@ Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 | `app/features/painel/lib/sessao.test.ts` | 6 | A entrada no painel vale 7 dias: exatamente 7 dias ainda vale, 7 dias e 1 ms não; registro ausente, ilegível ou no futuro conta como vencida. |
 | `tests/sessao-painel.test.ts` | 3 | O que fica no aparelho: a sessão do painel só vai para o armazenamento do aparelho depois de concluída a entrada (senha e código); uma sobra da memória não passa por cima da sessão válida; "esquecer" apaga a sessão e o início dos 7 dias. Importa pela LGPD: dado de sessão só fica no navegador enquanto precisa. |
 | `tests/redefinir-senha.test.ts` | 21 | A função que redefine a senha de uma cliente (`supabase/functions/redefinir-senha/handler.ts`), com dependências falsas. Só administradora com o segundo fator vale; as outras recebem 401 e nada é chamado; corpo inválido dá 400; ficha sem conta dá 404; no sucesso devolve a senha provisória sem cache e registra só o id da ficha; falha dá 500 sem vazar senha nem erro. A senha gerada tem 16 letras e números, sem repetir, e o sorteio descarta os bytes que o enviesariam. |
-| `tests/e2e/totp.test.ts` | 4 | O gerador de código do segundo fator usado pelos testes do navegador bate com os exemplos oficiais da RFC 6238. |
+| `tests/e2e/totp.test.ts` | 4 | O gerador de código do segundo fator usado pelos testes do navegador bate com os exemplos oficiais da RFC 6238 e aceita o segredo em minúsculas e com espaços. |
 
 ### Contato e portfólio
 
@@ -91,19 +91,20 @@ Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 | `app/lib/utils.test.ts` | 2 | A função `cn`, que junta classes do Tailwind, mantém os tamanhos de texto dos tokens ao lado de uma cor e deixa vencer o último entre dois tamanhos. |
 | `tests/classes.test.ts` | 3 | Duas classes do Tailwind coladas (`min-w-0has-[>svg]`) viram uma classe que não existe e o estilo some sem erro. O teste confere que o verificador reconhece isso e que nenhum arquivo de `app/` tem classe colada. |
 | `tests/movimento.test.ts` | 4 | Lê o código de `app/` e barra o que as regras de animação proíbem: `transition: all`, `ease-in`, `scale(0)` e animação em loop sem `motion-reduce:animate-none`. Também confere que o `main.css` trata `prefers-reduced-motion`. |
+| `tests/puxar.test.ts` | 1 | O gesto "puxe para atualizar" (`app/utils/puxar.ts`): o indicador anda metade do que o dedo anda, fica em 0 se o deslocamento é negativo e para no máximo (`MAXIMO_PX`, 96 px). |
 | `tests/csp.test.ts` | 6 | O `aplicarCsp` (`scripts/aplicar-csp.mjs`) troca o marcador do `_headers` pela origem do Supabase, e só por ela. O arquivo usa o marcador no `connect-src` e no `img-src` (as fotos do portfólio); o teste confere o `connect-src`. Recusa `http` fora do ambiente local, esquemas perigosos e host com caractere que injetaria diretiva (`;`, `$&`, `*`, `,`). Importa porque a CSP é uma das defesas contra script injetado. |
-| `tests/e2e/servidor.test.ts` | 5 | O servidor estático dos testes do navegador (`tests/e2e/servidor.mjs`) serve o site com os mesmos cabeçalhos do `_headers`, resolve `/sobre`, responde 404 com o `404.html` e não entrega arquivo fora da pasta (`/../`, `%2e%2e`, `..%5c`). |
+| `tests/e2e/servidor.test.ts` | 5 | O servidor estático dos testes do navegador (`tests/e2e/servidor.mjs`) serve o site com os mesmos cabeçalhos do `_headers`, resolve `/sobre`, responde 404 com o `404.html`, não entrega arquivo fora da pasta (`/../`, `%2e%2e`, `..%5c`) e lê os cabeçalhos do bloco `/*` do `_headers`. |
 
 ### Verificações que não são testes de código
 
 - `npm run check:contrast` (`design-system/scripts/check-contrast.mjs`): lê `design-system/tokens.json` e confere o contraste WCAG AA de 56 pares de cor, no modo claro e no escuro (112 no total) (texto, botões, indicadores marcados, foco, status). Falha se um par ficar abaixo do mínimo (4,5 para texto, 3 para componentes).
 - `npm run check:tokens` (`scripts/check-tokens.mjs`): procura cor em hex ou `px` solto em `app/pages`, `layouts`, `components` (inclusive `components/ui`), `features`, `data`, `composables`, `app.vue` e `error.vue`. Os dois arquivos soltos vão por uma pasta temporária, porque o validador só aceita pasta.
 
-## Testes no navegador (Playwright): 115 testes, 230 execuções
+## Testes no navegador (Playwright): 121 testes, 242 execuções
 
-Abrem o site gerado (`npm run generate`) em `http://127.0.0.1:3100`, servido com os cabeçalhos de produção, e falam com o Supabase local. Cada teste roda em dois aparelhos, `celular` (Pixel 7) e `desktop`: 230 execuções. Duas ficam puladas de propósito (o botão "Menu" só existe no celular e o resumo lateral só no desktop), e o teste do calendário também se pula no último dia do mês. Localmente usa o Edge instalado; no CI, o Chromium. Não há teste em Safari nem em Firefox.
+Abrem o site gerado (`npm run generate`) em `http://127.0.0.1:3100`, servido com os cabeçalhos de produção, e falam com o Supabase local. Cada teste roda em dois aparelhos, `celular` (Pixel 7) e `desktop`: 242 execuções. Duas ficam puladas de propósito (o botão "Menu" só existe no celular e o resumo lateral só no desktop), e o teste do calendário também se pula no último dia do mês. Localmente usa o Edge instalado; no CI, o Chromium. Não há teste em Safari nem em Firefox.
 
-Os números deste título (115 testes, 230 execuções) e da tabela abaixo são de 06/12/2026. Os dois arquivos `feedback.spec.ts` (2 testes) e `conteudo.spec.ts` (3) entraram depois e não estão no total, e outros arquivos mudaram. Recontar com `npx playwright test --list`.
+Os números deste título (121 testes, 242 execuções) e da tabela abaixo somam os 8 arquivos da tabela. Para conferir pelo Playwright, rode `npx playwright test --list`.
 
 | Arquivo | Testes |
 |---|---|
@@ -111,7 +112,7 @@ Os números deste título (115 testes, 230 execuções) e da tabela abaixo são 
 | `agendar.spec.ts` | 6 |
 | `conta.spec.ts` | 11 |
 | `leitura.spec.ts` | 10 |
-| `area.spec.ts` | 24 |
+| `area.spec.ts` | 23 |
 | `painel.spec.ts` | 36 |
 | `feedback.spec.ts` | 2 |
 | `conteudo.spec.ts` | 4 |
@@ -144,7 +145,7 @@ Cria agendamentos reais no banco local e confere o resultado pela API, com o tok
 - Outra cliente reserva o mesmo horário antes da confirmação: aparece o aviso, os horários são recarregados e escolher outro funciona.
 - Duplo clique em "Confirmar" cria um só agendamento.
 - Quarta reserva da mesma conta mostra o limite, e o botão continua disponível.
-- Sem conexão, mostra o erro; ao voltar, o mesmo botão confirma.
+- Sem conexão, mostra o erro; ao voltar, o mesmo botão confirma. Quem entra por uma conta que já existe vê "Pronto." sem nome.
 - Sessão que expirou na hora de confirmar volta para "Seus dados".
 
 ### conta.spec.ts (11): a etapa "Seus dados"
@@ -162,7 +163,7 @@ Cria agendamentos reais no banco local e confere o resultado pela API, com o tok
 - Com `mostrar_duracao = false`, a duração some em `/servicos`, no assistente, no resumo e na tela "Pronto", e o outro serviço continua mostrando a dele.
 - O dia de hoje, quando está desativado no calendário, tem as mesmas cores dos outros dias desativados.
 
-### area.spec.ts (24): a área da cliente
+### area.spec.ts (23): a área da cliente
 
 "Meus agendamentos" (11):
 
@@ -174,7 +175,7 @@ Cria agendamentos reais no banco local e confere o resultado pela API, com o tok
 - Sessão expirada ao carregar a lista volta ao formulário com a mensagem; falha ao carregar mostra o erro e "Tentar de novo" recarrega.
 - Passa no axe, e o link novo da navegação larga cabe numa linha, marca a página atual e não gera rolagem.
 
-"Meus dados" (9):
+"Meus dados" (8):
 
 - Editar nome e celular grava e permanece depois de recarregar e entrar de novo; nome inválido mostra a mensagem no campo e não envia.
 - Desligar e ligar as promoções diz o estado em texto e grava uma linha nova a cada mudança (o histórico de consentimento fica); a página mostra o estado da última linha.
@@ -219,7 +220,7 @@ Roda contra o Supabase local com o `storage-api` ligado.
 
 `supabase/tests/auth/cadastro-senha.mjs`: 5 casos contra a API do Supabase local, sem navegador. (1) O cadastro devolve sessão com o e-mail já confirmado e guarda nome e celular só na ficha, com os dois aceites. (2) Essa conta consegue criar um agendamento. (3) E-mail repetido dá 422 `user_already_exists`. (4) Senha de 7 caracteres dá 422 `weak_password`. (5) Senha errada no login dá 400 `invalid_credentials`. Apaga no fim o que criou. Só roda contra o Supabase local (recusa qualquer outra URL).
 
-## Banco (pgTAP): 683 verificações em 13 arquivos
+## Banco (pgTAP): 684 verificações em 13 arquivos
 
 Ficam em `supabase/tests/` e rodam com `npm run db:test`, que recria o banco sem o seed, aplica as migrações e roda todos os arquivos duas vezes: com o fuso do banco em UTC e em `Pacific/Kiritimati` (o mais distante). Isso pega erros de data que só aparecem em certo fuso. Nenhuma data é fixa: tudo parte de "hoje" em São Paulo. Para um arquivo só: `npm run db:test -- ../supabase/tests/<arquivo>.sql`.
 
@@ -239,7 +240,7 @@ Ficam em `supabase/tests/` e rodam com `npm run db:test`, que recria o banco sem
 | `110_feedbacks.sql` | 23 | Avaliações: `enviar_feedback` apara o comentário, grava só o primeiro nome com autorização e começa `pendente`; recusa o segundo envio, atendimento não concluído ou de outra cliente, nota fora de 1 a 5 e comentário acima de 500 caracteres; sem autorização não guarda nome. `meus_agendamentos` diz o que já foi avaliado. A cliente vê só as próprias avaliações e `anon` não lê a tabela nem envia. Só a administradora modera, não aprova sem autorização, e só o aprovado aparece em `feedbacks_publicados()`. Ao excluir a conta, comentário e nome somem, a avaliação fica oculta e a nota continua. |
 | `120_portfolio_contato.sql` | 21 | Contato: a migração cria a linha única, o `id` só pode ser `true`, `anon` lê e não altera, cliente comum não altera, a administradora altera, e WhatsApp, Instagram e e-mail inválidos são recusados pelas constraints. Ninguém apaga a linha. Portfólio: caminho de imagem fora do padrão `<uuid>.webp` ou `.jpg` e imagem repetida são recusados; a administradora vê ativos e ocultos, cada foto nasce no próprio trabalho, `anon` só os ativos, e `anon` e cliente comum não criam nem apagam item. Storage: o bucket `portfolio` é público, tem 1 MB e só aceita WebP e JPEG; cliente comum não envia arquivo, a administradora envia. |
 
-Somando: 2 + 9 + 50 + 40 + 36 + 90 + 194 + 192 + 8 + 8 + 11 + 23 + 20 = 683.
+Somando: 2 + 9 + 50 + 40 + 36 + 90 + 194 + 192 + 8 + 8 + 11 + 23 + 21 = 684.
 
 ### Concorrência: `npm run db:concorrencia`
 
