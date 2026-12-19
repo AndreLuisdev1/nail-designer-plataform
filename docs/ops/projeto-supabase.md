@@ -2,7 +2,7 @@
 
 Para o dono do projeto, que nunca usou o Supabase. Cada passo diz o que clicar ou digitar e o que você deve ver. O custo é R$ 0: só planos gratuitos. Nenhum passo pede cartão de crédito nem domínio pago.
 
-Situação em 06/12/2026, segundo o dono: o site está no ar no Cloudflare Workers, o projeto Supabase real existe na região de São Paulo, as 19 primeiras migrações estão aplicadas (a versão 1.1 traz mais três, que ainda faltam: primeiro item do passo 15), as duas funções estão publicadas e o painel `/painel` abre com TOTP. Não conferi nada disso no painel do Supabase. Os passos 1 a 6, 8, 9, 12 e 13 ficam aqui para recriar o projeto ou recuperar um acesso. O que ainda vale como lista de trabalho é o passo 15, "Antes de abrir para clientes": o endereço do site só deve ser divulgado depois dele. O que foi feito além do informado, como a primeira rodada do backup, está a confirmar.
+Situação em 19/12/2026, segundo o dono: o site está no ar no Cloudflare Workers, o projeto Supabase real existe na região de São Paulo, as 23 primeiras migrações estão aplicadas (as da versão 1.1 foram aplicadas em 07/12/2026) e a 24ª foi rodada no SQL Editor em 19/12/2026, as duas funções estão publicadas e o painel `/painel` abre com TOTP. Não conferi nada disso no painel do Supabase. Os passos 1 a 6, 8, 9, 12 e 13 ficam aqui para recriar o projeto ou recuperar um acesso. O que ainda vale como lista de trabalho é o passo 15, "Antes de abrir para clientes": o endereço do site só deve ser divulgado depois dele. O que foi feito além do informado, como a primeira rodada do backup, está a confirmar.
 
 Este roteiro não foi testado de ponta a ponta num projeto real. Os nomes de botões e menus do painel do Supabase podem estar um pouco diferentes. Se uma tela não bater com o texto, pare e pergunte antes de seguir.
 
@@ -56,7 +56,7 @@ npx supabase --workdir .. link --project-ref <REF>
 
 O `login` abre o navegador para você autorizar. O `link` termina com uma mensagem de que ligou o projeto; ele pode pedir a senha do banco (passo 2).
 
-Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas do banco; estão em `supabase/migrations/`. São 23 arquivos: 11 do núcleo (do `20261201000100_` ao `20261201001000_`), 8 do painel e 4 da versão 1.1 (o dono informou que os 23 já estão aplicados no projeto real):
+Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas do banco; estão em `supabase/migrations/`. São 24 arquivos: 11 do núcleo (do `20261201000100_` ao `20261201001000_`), 8 do painel, 4 da versão 1.1 e 1 do portfólio em leque (o dono informou que as 23 primeiras já estão aplicadas no projeto real, e a 24ª foi aplicada em 19/12/2026):
 
 - `20261202000100_faixas_atendimento.sql`
 - `20261202000200_servico_mostrar_duracao.sql`
@@ -70,8 +70,9 @@ Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas 
 - `20261206000300_feedbacks.sql`
 - `20261207000100_portfolio_e_contato.sql`
 - `20261207000200_sem_cupom.sql`
+- `20261218000100_portfolio_trabalho.sql` (coluna `trabalho` de `portfolio_itens`, que junta as fotos da mesma unha)
 
-Num projeto novo, a CLI lista os 23. Aplique-os antes de publicar a função `redefinir-senha` (passo 6), que depende da `20261205000100_`, e antes de publicar o site, porque o site lê as tabelas novas.
+Num projeto novo, a CLI lista os 24. Aplique-os antes de publicar a função `redefinir-senha` (passo 6), que depende da `20261205000100_`, e antes de publicar o site, porque o site lê as tabelas novas.
 
 A migração `20261202000100_` apaga a tabela `expediente` e se recusa a rodar, interrompendo o `db push`, se ela tiver linhas. Num projeto novo, ela está vazia.
 
@@ -86,7 +87,7 @@ O `--remote` diz que o alvo é o projeto ligado no passo anterior; sem ele, a CL
 
 **Não use `--include-seed`.** O `supabase/seed.sql` tem serviços e horários de exemplo, só para o computador local. O `db push` não o aplica por padrão.
 
-Para conferir: no painel, "Table Editor" deve listar 9 tabelas no schema `public` (`agendamentos`, `bloqueios`, `categorias_servico`, `clientes`, `configuracoes`, `consentimentos`, `faixas_atendimento`, `historico_status`, `servicos`). Num projeto recém-criado, só `configuracoes` tem uma linha.
+Para conferir: no painel, "Table Editor" deve listar 12 tabelas no schema `public` (`agendamentos`, `bloqueios`, `categorias_servico`, `clientes`, `configuracoes`, `consentimentos`, `contato`, `faixas_atendimento`, `feedbacks`, `historico_status`, `portfolio_itens`, `servicos`). Num projeto recém-criado, só `configuracoes` e `contato` têm uma linha.
 
 ## 5. Ajustar o login (Authentication)
 
