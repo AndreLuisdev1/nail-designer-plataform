@@ -7,6 +7,9 @@ const PASSO_VIZINHA = 58;
 const PASSO_SEGUINTES = 30;
 const GIRO_GRAUS = 7;
 const RECUO_PX = 140;
+/** Giro em volta do eixo vertical: as vizinhas viram a frente para o centro, e duas fotos que se cruzam nunca ficam
+ * no mesmo plano (o navegador corta as duas na linha do cruzamento, sem salto de quem fica na frente). */
+const GIRO_Y_GRAUS = 12;
 /** A partir de quantas fotos de distância a carta some (as de trás do leque não precisam aparecer). */
 export const ALCANCE = 3;
 
@@ -28,7 +31,7 @@ const deslocamento = (k: number) => {
 export function posicaoNoLeque(k: number): PosicaoLeque {
   const d = Math.min(Math.abs(k), ALCANCE);
   return {
-    transform: `translate3d(${deslocamento(Math.sign(k) * d)}%, 0, ${-RECUO_PX * d}px) rotate(${GIRO_GRAUS * Math.sign(k) * d}deg)`,
+    transform: `translate3d(${deslocamento(Math.sign(k) * d)}%, 0, ${-RECUO_PX * d}px) rotate(${GIRO_GRAUS * Math.sign(k) * d}deg) rotateY(${-GIRO_Y_GRAUS * Math.sign(k) * d}deg)`,
     opacity: Math.max(0, Math.min(1, ALCANCE - Math.abs(k))),
     zIndex: 100 - Math.round(Math.abs(k) * 10),
     // O que está atrás some no fundo (opacidade de uma camada da cor do fundo; filter não roda no compositor).

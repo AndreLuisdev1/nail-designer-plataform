@@ -31,7 +31,7 @@ describe('agruparPorTrabalho', () => {
 describe('posicaoNoLeque', () => {
   it('a foto da frente fica no centro, sem giro, acima de todas', () => {
     const frente = posicaoNoLeque(0);
-    expect(frente.transform).toBe('translate3d(0%, 0, 0px) rotate(0deg)');
+    expect(frente.transform).toBe('translate3d(0%, 0, 0px) rotate(0deg) rotateY(0deg)');
     expect(frente.opacity).toBe(1);
     expect(frente.zIndex).toBeGreaterThan(posicaoNoLeque(1).zIndex);
     expect(frente.sombra).toBe(0);
@@ -41,8 +41,8 @@ describe('posicaoNoLeque', () => {
   });
 
   it('é simétrico: as vizinhas abrem para lados opostos, com o mesmo recuo', () => {
-    expect(posicaoNoLeque(-1).transform).toBe('translate3d(-58%, 0, -140px) rotate(-7deg)');
-    expect(posicaoNoLeque(1).transform).toBe('translate3d(58%, 0, -140px) rotate(7deg)');
+    expect(posicaoNoLeque(-1).transform).toBe('translate3d(-58%, 0, -140px) rotate(-7deg) rotateY(12deg)');
+    expect(posicaoNoLeque(1).transform).toBe('translate3d(58%, 0, -140px) rotate(7deg) rotateY(-12deg)');
   });
 
   it('vai sumindo depois do alcance e não passa dele', () => {
@@ -52,7 +52,7 @@ describe('posicaoNoLeque', () => {
   });
 
   it('é contínuo no meio de um arrasto', () => {
-    expect(posicaoNoLeque(0.5).transform).toBe('translate3d(29%, 0, -70px) rotate(3.5deg)');
+    expect(posicaoNoLeque(0.5).transform).toBe('translate3d(29%, 0, -70px) rotate(3.5deg) rotateY(-6deg)');
   });
 });
 

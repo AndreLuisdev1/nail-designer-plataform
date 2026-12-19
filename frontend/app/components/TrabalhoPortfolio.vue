@@ -147,7 +147,7 @@ const fotoAtual = computed(() => props.fotos[atual.value]!);
 <template>
   <section class="flex flex-col gap-4" :aria-label="nome">
     <div class="flex flex-col gap-0.5 text-center">
-      <h2><TituloTrabalho :titulo="capa.titulo" dourado /></h2>
+      <h2><TituloTrabalho :titulo="capa.titulo" grande /></h2>
       <p v-if="capa.descricao" class="text-supporting text-muted-foreground">{{ capa.descricao }}</p>
     </div>
 
@@ -161,42 +161,48 @@ const fotoAtual = computed(() => props.fotos[atual.value]!);
       @pointerdown="comecarArrasto"
       @keydown="teclas"
     >
-      <div
-        v-for="(f, i) in fotos"
-        :key="f.id"
-        :data-carta="i"
-        class="carta-leque relative col-start-1 row-start-1 overflow-hidden rounded-xl bg-muted shadow-lg ring-1 ring-border"
-        :class="{'cursor-grab': i !== atual}"
-        :style="{transform: estilo(i).transform, opacity: estilo(i).opacity, zIndex: estilo(i).zIndex}"
-        :aria-hidden="i !== atual"
-      >
-        <img
-          :src="f.src"
-          :alt="
-            total > 1 ? `${tituloSemMarcas(f.titulo)}, foto ${i + 1} de ${total}` : tituloSemMarcas(f.titulo)
-          "
-          width="960"
-          height="1200"
-          loading="lazy"
-          draggable="false"
-          class="size-full object-cover"
-        />
-        <!-- Cópia desfocada por cima: o desfoque é fixo e só a opacidade muda, então a troca fica no compositor. -->
-        <img
-          v-if="total > 1"
-          :src="f.src"
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          draggable="false"
-          class="sombra-leque pointer-events-none absolute inset-0 size-full scale-110 object-cover blur-md"
-          :style="{opacity: estilo(i).desfoque}"
-        />
-        <span
-          aria-hidden="true"
-          class="sombra-leque pointer-events-none absolute inset-0 bg-background"
-          :style="{opacity: estilo(i).sombra}"
-        />
+      <!-- Espaço 3D de verdade (preserve-3d): quando uma foto passa pela outra, o navegador corta as duas na linha em
+           que se cruzam, e a troca de quem fica na frente varre a foto aos poucos, em vez de saltar de uma vez. -->
+      <div class="grid place-items-center transform-3d">
+        <div
+          v-for="(f, i) in fotos"
+          :key="f.id"
+          :data-carta="i"
+          class="carta-leque relative col-start-1 row-start-1 overflow-hidden rounded-xl bg-muted shadow-lg ring-1 ring-border"
+          :class="{'cursor-grab': i !== atual}"
+          :style="{transform: estilo(i).transform, opacity: estilo(i).opacity, zIndex: estilo(i).zIndex}"
+          :aria-hidden="i !== atual"
+        >
+          <img
+            :src="f.src"
+            :alt="
+              total > 1
+                ? `${tituloSemMarcas(f.titulo)}, foto ${i + 1} de ${total}`
+                : tituloSemMarcas(f.titulo)
+            "
+            width="960"
+            height="1200"
+            loading="lazy"
+            draggable="false"
+            class="size-full object-cover"
+          />
+          <!-- Cópia desfocada por cima: o desfoque é fixo e só a opacidade muda, então a troca fica no compositor. -->
+          <img
+            v-if="total > 1"
+            :src="f.src"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            draggable="false"
+            class="sombra-leque pointer-events-none absolute inset-0 size-full scale-110 object-cover blur-md"
+            :style="{opacity: estilo(i).desfoque}"
+          />
+          <span
+            aria-hidden="true"
+            class="sombra-leque pointer-events-none absolute inset-0 bg-background"
+            :style="{opacity: estilo(i).sombra}"
+          />
+        </div>
       </div>
     </div>
 
