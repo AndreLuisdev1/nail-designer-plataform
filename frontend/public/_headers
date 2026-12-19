@@ -7,3 +7,6 @@
   X-Content-Type-Options: nosniff
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Strict-Transport-Security: max-age=63072000; includeSubDomains
+# Fontes têm nome fixo e nunca mudam sem trocar de arquivo: cache de um ano, sem nova checagem ao atualizar a página.
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
