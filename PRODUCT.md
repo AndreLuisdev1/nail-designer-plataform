@@ -34,7 +34,7 @@ Trocar o agendamento manual (WhatsApp + papel) por um sistema em que a cliente e
 
 - Áreas: pública (início, serviços, portfólio, sobre, contato, privacidade, termos), cliente (agendar, meus agendamentos, meus dados) e admin (`/painel`: agenda, marcar horário, serviços, horários, clientes, avaliações, site). A cliente avalia o atendimento concluído; a avaliação só aparece no início do site com a autorização dela e a aprovação da Rachel, e só com o primeiro nome. Um atendimento confirmado vira "concluído" sozinho, de 10 em 10 minutos, depois do horário de fim.
 - Coleta mínima: nome, e-mail, celular. Celular nunca público.
-- Backend: Supabase (banco, login e Storage). Serviços, horários, agendamentos, contato, avaliações e a lista de fotos do portfólio vêm do banco; os arquivos das fotos ficam no Storage. Continuam como exemplo, rotulados, as fotos do portfólio enquanto não houver nenhuma cadastrada, o retrato da Rachel e o texto da página "Sobre".
+- Backend: Supabase (banco, login e Storage). Serviços, horários, agendamentos, contato, avaliações e a lista de fotos do portfólio vêm do banco; os arquivos das fotos ficam no Storage. Continuam como exemplo, rotulados, o retrato da Rachel e o texto da página "Sobre". As fotos do portfólio são reais e já estão no banco de produção (19/12/2026); a prévia em `frontend/public/portfolio-previa` só aparece se o banco ficar sem fotos.
 
 ## Brand Commitments
 
@@ -45,7 +45,7 @@ Trocar o agendamento manual (WhatsApp + papel) por um sistema em que a cliente e
 
 ## Evidence on Hand
 
-- As fotos reais entram pelo painel (`/painel/site`), recortadas em 4:5. Sem nenhuma foto cadastrada, o site mostra espaços rotulados como exemplo. Não inventar trabalhos.
+- As fotos reais entram pelo painel (`/painel/site`), recortadas em 4:5, e as fotos da mesma unha são juntas num "trabalho" que o site mostra em leque. Sem nenhuma foto cadastrada, o site mostra a prévia com as fotos reais da pasta `portfolio-previa`. Não inventar trabalhos.
 - Depoimento só existe se vier de uma avaliação real, autorizada e aprovada; sem ela, a seção "O que dizem as clientes" nem aparece. Não inventar feedbacks, notas, número de clientes ou preços como se fossem reais.
 
 ## Product Principles
