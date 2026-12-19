@@ -24,21 +24,21 @@ const legais = [
         <div class="flex flex-col gap-2">
           <!-- Monograma + nome em texto (Cinzel), como no topo: o nome vetorizado pequeno borrava "Nail Designer".
                O dourado é o mesmo da logo dourada (text-primary, igual nos dois temas; o rodapé é sempre escuro). -->
-          <p class="flex w-fit flex-col items-center gap-2 text-primary">
+          <p class="flex w-fit flex-col items-start gap-2 text-primary">
             <img :src="simbolo" alt="" width="64" height="64" class="size-16" />
-            <span class="flex flex-col items-center gap-1 font-heading leading-none">
+            <span class="flex flex-col items-start gap-1 font-heading leading-none">
               <span class="text-xl tracking-logo-nome">Rachel Ferreira</span>
               <span class="text-sm tracking-logo-linha">Nail Designer</span>
             </span>
           </p>
           <p class="text-supporting">{{ marca.descricao }}</p>
         </div>
-        <nav aria-label="Rodapé" class="flex flex-col items-start gap-2">
-          <NuxtLink v-for="l in links" :key="l.href" :to="l.href" class="link">{{ l.label }}</NuxtLink>
+        <nav aria-label="Rodapé" class="flex flex-col items-start md:gap-2">
+          <NuxtLink v-for="l in links" :key="l.href" :to="l.href" class="link py-2.5 md:py-0">{{ l.label }}</NuxtLink>
         </nav>
-        <div class="flex flex-col items-start gap-2">
-          <a :href="contato.linkWhatsApp" class="link">Fale com a {{ marca.profissional }} no WhatsApp</a>
-          <NuxtLink v-for="l in legais" :key="l.href" :to="l.href" class="link">{{ l.label }}</NuxtLink>
+        <div class="flex flex-col items-start md:gap-2">
+          <a :href="contato.linkWhatsApp" class="link py-2.5 md:py-0">Fale com a {{ marca.profissional }} no WhatsApp</a>
+          <NuxtLink v-for="l in legais" :key="l.href" :to="l.href" class="link py-2.5 md:py-0">{{ l.label }}</NuxtLink>
         </div>
       </div>
     </div>
