@@ -56,6 +56,9 @@ const PGRST_SESSAO: Record<string, string> = {
 const TIPO_DE_REDE = /^(TypeError|FetchError|AbortError|TimeoutError)\b/;
 const TEXTO_DE_REDE = /failed to fetch|load failed|networkerror|network request failed/i;
 
+const BANCO_DESATUALIZADO =
+  'O banco de dados está sem a atualização mais recente do site (falta aplicar uma migração). Avise quem cuida do sistema.';
+
 type Bruto = {code?: unknown; name?: unknown; message?: unknown; details?: unknown; status?: unknown};
 
 /** Erro do Auth (`code`), de função do banco (`message` = código P0001) ou de rede, em mensagem para a cliente. */
@@ -77,6 +80,8 @@ export function traduzirErro(e: unknown): {codigo: string; mensagem: string} {
     return {codigo: canonico, mensagem: MENSAGENS[canonico]!};
   }
   if (b.status === 429) return {codigo: 'over_request_rate_limit', mensagem: LIMITE};
+  // Coluna que o site já usa e o banco ainda não tem (42703 na leitura, PGRST204 na escrita): migração por aplicar.
+  if (b.code === '42703' || b.code === 'PGRST204') return {codigo: String(b.code), mensagem: BANCO_DESATUALIZADO};
   // Escrita direta em faixas_atendimento: o banco só manda o nome da constraint ou da tabela.
   if (b.code === '23P01' && /faixas_/.test(msg)) return {codigo: '23P01', mensagem: 'Essa faixa se sobrepõe a outra do mesmo dia.'};
   if (b.code === '42501' && /faixas_atendimento/.test(msg)) return {codigo: '42501', mensagem: FAIXA_PASSADA};

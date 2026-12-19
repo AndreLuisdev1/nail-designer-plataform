@@ -253,7 +253,7 @@ async function salvar() {
       <div v-else-if="!lista" aria-busy="true"><span class="sr-only">Carregando…</span><Skeleton class="h-32" /></div>
       <p v-else-if="!lista.length" class="text-muted-foreground">Nenhum serviço ainda.</p>
       <ul v-else class="flex flex-col gap-2">
-        <li v-for="s in lista" :key="s.id" class="flex flex-wrap items-center gap-3 rounded-md border border-border p-3">
+        <li v-for="(s, n) in lista" :key="s.id" :style="{'--ordem': n}" class="entrada flex flex-wrap items-center gap-3 rounded-md border border-border p-3">
           <div class="flex min-w-0 flex-1 flex-col">
             <strong class="wrap-anywhere">{{ s.nome }}</strong>
             <span class="text-muted-foreground">

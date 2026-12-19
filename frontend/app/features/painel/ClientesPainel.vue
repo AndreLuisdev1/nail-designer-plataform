@@ -321,7 +321,7 @@ async function apagar() {
       <div v-else-if="!historico" aria-busy="true"><span class="sr-only">Carregando…</span><Skeleton class="h-24" /></div>
       <p v-else-if="!historico.length" class="text-muted-foreground">Nenhuma reserva ainda.</p>
       <ul v-else class="flex flex-col gap-2">
-        <li v-for="r in historico" :key="r.id" class="flex flex-col rounded-md border border-border p-3">
+        <li v-for="(r, n) in historico" :key="r.id" :style="{'--ordem': n}" class="entrada flex flex-col rounded-md border border-border p-3">
           <strong>{{ quando(r.inicio) }}</strong>
           <span class="wrap-anywhere">{{ r.servico_nome }} · {{ formatarPreco(r.valor_final_centavos) }}</span>
           <span>{{ rotuloStatus(r.status) }}</span>
@@ -340,7 +340,7 @@ async function apagar() {
         </Field>
         <p v-if="!visiveis.length" class="text-muted-foreground">Ninguém encontrado.</p>
         <ul v-else class="flex flex-col gap-2">
-          <li v-for="c in visiveis" :key="c.cliente_id" class="flex flex-wrap items-center gap-3 rounded-md border border-border p-3">
+          <li v-for="(c, n) in visiveis" :key="c.cliente_id" :style="{'--ordem': n}" class="entrada flex flex-wrap items-center gap-3 rounded-md border border-border p-3">
             <div class="flex min-w-0 flex-1 flex-col">
               <strong class="wrap-anywhere">{{ nomeDe(c) }}</strong>
               <span class="text-muted-foreground">

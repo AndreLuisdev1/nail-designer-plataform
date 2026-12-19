@@ -65,7 +65,7 @@ onMounted(carregar);
       Nenhuma avaliação ainda. Elas chegam depois que a cliente avalia um atendimento concluído.
     </p>
     <ul v-else class="flex flex-col gap-3">
-      <li v-for="l in lista" :key="l.id">
+      <li v-for="(l, ordem) in lista" :key="l.id" class="entrada" :style="{'--ordem': ordem}">
         <Card class="gap-3 p-4">
           <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <p class="font-semibold">{{ l.cliente_nome ?? 'Cliente sem nome' }}</p>

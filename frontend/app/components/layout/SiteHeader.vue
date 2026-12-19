@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import {useResizeObserver} from '@vueuse/core';
 import {
   CalendarCheck,
   CalendarPlus,
@@ -32,46 +31,10 @@ const doMenu = [
 const route = useRoute();
 const aberto = ref(false);
 const {escuro, alternar} = useTema();
-// Topo fixo: fica translúcido quando a página sai do topo, com desfoque atrás para o menu continuar legível.
-const rolado = ref(false);
-const medir = () => (rolado.value = scrollY > 0);
-onMounted(() => {
-  medir();
-  addEventListener('scroll', medir, {passive: true});
-});
-onBeforeUnmount(() => removeEventListener('scroll', medir));
 const ativo = (href: string) =>
   href === '/' ? route.path === '/' : route.path === href || route.path.startsWith(`${href}/`);
-
-// Traço dourado único que desliza até o link da página atual (utilitário indicador-nav). Na primeira
-// medida, e quando volta de uma página sem link no menu, ele aparece no lugar, sem deslizar.
 const menu = useTemplateRef('menu');
-const indicador = ref({x: 0, largura: 0, visivel: false});
-const animar = ref(false);
-function medirIndicador() {
-  const link = menu.value?.querySelector<HTMLElement>('[aria-current="page"]');
-  if (!link) return void (indicador.value.visivel = false);
-  const estava = indicador.value.visivel;
-  indicador.value = {x: link.offsetLeft, largura: link.offsetWidth, visivel: true};
-  if (!estava) {
-    animar.value = false;
-    requestAnimationFrame(() => requestAnimationFrame(() => (animar.value = true)));
-  }
-}
-// O traço sai no clique, antes de a página nova carregar e montar: a transição é de transform (roda no
-// compositor) e não espera a thread principal. Com Ctrl, Shift ou botão do meio o link abre noutra aba.
-function irPara(e: MouseEvent) {
-  const link = e.currentTarget;
-  if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !(link instanceof HTMLElement)) return;
-  if (indicador.value.visivel)
-    indicador.value = {x: link.offsetLeft, largura: link.offsetWidth, visivel: true};
-}
-watch(
-  () => route.path,
-  () => nextTick(medirIndicador),
-);
-useResizeObserver(menu, medirIndicador);
-onMounted(() => document.fonts?.ready.then(medirIndicador));
+const {rolado, animar, estiloIndicador, irPara} = useMenuDoTopo(menu);
 </script>
 
 <template>
@@ -126,10 +89,7 @@ onMounted(() => document.fonts?.ready.then(medirIndicador));
             aria-hidden="true"
             :data-animar="animar || undefined"
             class="indicador-nav absolute bottom-0 left-0 h-0.5 w-px bg-indicator"
-            :style="{
-              transform: `translateX(${indicador.x}px) scaleX(${indicador.largura})`,
-              opacity: indicador.visivel ? 1 : 0,
-            }"
+            :style="estiloIndicador"
           />
         </div>
         <Button

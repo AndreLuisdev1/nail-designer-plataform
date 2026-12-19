@@ -57,7 +57,7 @@ onMounted(carregar);
       Aparecem na página de contato, no rodapé e nos textos que citam o WhatsApp ou o endereço.
     </p>
     <Alert v-if="erro" variant="warning" role="alert"><AlertDescription>{{ erro }}</AlertDescription></Alert>
-    <Alert v-if="salvo" variant="success" role="status"><AlertDescription>Contato salvo. O site já mostra os dados novos.</AlertDescription></Alert>
+    <Alert v-if="salvo" variant="success" role="status" class="entrada"><AlertDescription>Contato salvo. O site já mostra os dados novos.</AlertDescription></Alert>
     <Button v-if="falhou" variant="secondary" class="self-start" @click="carregar">Tentar de novo</Button>
     <div v-else-if="!carregado" aria-busy="true"><span class="sr-only">Carregando…</span><Skeleton class="h-32" /></div>
     <form v-else id="contato-form" class="flex flex-col gap-4" novalidate @submit.prevent="salvar">

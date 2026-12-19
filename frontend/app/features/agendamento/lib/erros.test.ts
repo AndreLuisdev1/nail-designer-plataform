@@ -99,6 +99,14 @@ describe('traduzirErro', () => {
     expect(traduzirErro(erro)).toEqual({codigo, mensagem});
   });
 
+  // Site novo com banco sem a migração: a Rachel não pode ficar só com "Algo deu errado" e nada para fazer.
+  it.each([
+    [{code: '42703', message: 'column portfolio_itens.trabalho does not exist', details: null}, '42703'],
+    [{code: 'PGRST204', message: "Could not find the 'trabalho' column of 'portfolio_itens' in the schema cache"}, 'PGRST204'],
+  ])('coluna que falta no banco vira aviso de migração %j', (erro, codigo) => {
+    expect(traduzirErro(erro)).toEqual({codigo, mensagem: expect.stringContaining('falta aplicar uma migração')});
+  });
+
   it('traduz a recusa do captcha (Auth ou Captcha.vue)', () => {
     expect(traduzirErro({code: 'captcha_failed', status: 400}).mensagem).toMatch(/robô/);
   });
