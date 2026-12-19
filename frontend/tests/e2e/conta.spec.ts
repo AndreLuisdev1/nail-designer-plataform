@@ -20,7 +20,7 @@ test('o cadastro não deixa nome nem celular nos metadados da conta; eles vão p
     'select raw_user_meta_data as meta from auth.users where email = $1',
     [email],
   );
-  expect(usuario!.meta).toMatchObject({aceite_termos: true, aceite_promocoes: false});
+  expect(usuario!.meta).toMatchObject({aceite_termos: true});
   expect(usuario!.meta).not.toHaveProperty('nome');
   expect(usuario!.meta).not.toHaveProperty('celular');
   expect(

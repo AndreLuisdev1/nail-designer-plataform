@@ -12,7 +12,6 @@ const {usuario, cadastrar, entrar, sair} = useSessao();
 const aba = ref(abaInicial);
 // E-mail e senha valem nas duas abas: quem descobre que já tem conta não digita tudo de novo.
 const senha = ref('');
-const promo = ref(false);
 const erros = ref<Partial<Record<'nome' | 'email' | 'celular' | 'senha' | 'aceite', string>>>({});
 const erroServidor = ref('');
 const enviando = ref(false);
@@ -69,7 +68,7 @@ const criarConta = () =>
       if (s) e.senha = s;
       return e;
     },
-    () => comCaptcha(captchaCadastro.value, (t) => cadastrar({...dados.value, senha: senha.value}, promo.value, t)),
+    () => comCaptcha(captchaCadastro.value, (t) => cadastrar({...dados.value, senha: senha.value}, t)),
   );
 
 const entrarNaConta = () =>
@@ -81,7 +80,6 @@ const entrarNaConta = () =>
 async function trocarConta() {
   erroServidor.value = '';
   await sair();
-  promo.value = false;
 }
 </script>
 
@@ -196,21 +194,6 @@ async function trocarConta() {
                 >
               </FieldLabel>
               <FieldError v-if="erros.aceite" id="erro-aceite">{{ erros.aceite }}</FieldError>
-            </div>
-          </Field>
-          <Field orientation="horizontal" class="items-start">
-            <Checkbox
-              id="promo"
-              :model-value="promo"
-              aria-describedby="promo-dica"
-              class="mt-0.5"
-              @update:model-value="promo = $event === true"
-            />
-            <div class="flex flex-col gap-1">
-              <FieldLabel for="promo" class="text-base font-normal">
-                Quero receber promoções por e-mail.
-              </FieldLabel>
-              <FieldDescription id="promo-dica">Opcional. Você pode sair quando quiser.</FieldDescription>
             </div>
           </Field>
           <Captcha ref="captchaCadastro" />

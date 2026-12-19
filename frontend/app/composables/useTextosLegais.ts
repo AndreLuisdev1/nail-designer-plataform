@@ -56,7 +56,7 @@ export function useTextoPrivacidade() {
         titulo: 'Quais dados coletamos',
         paragrafos: [
           'Para criar sua conta, pedimos nome, e-mail, celular e senha. A senha é guardada só como hash, um código que não dá para desfazer: nem a Rachel consegue ver a sua.',
-          'Depois, guardamos os seus agendamentos. Também registramos o seu aceite dos termos de uso e desta política e, se você marcar, o consentimento para receber promoções por e-mail, cada um com data, hora e a versão do texto aceito.',
+          'Depois, guardamos os seus agendamentos. Também registramos o seu aceite dos termos de uso e desta política, cada um com data, hora e a versão do texto aceito.',
           'Depois de um atendimento concluído, você pode avaliá-lo com uma nota e um comentário, se quiser. A avaliação só vai para o site se você autorizar e a Rachel aprovar, e aparece apenas com o seu primeiro nome. Sem a sua autorização, só a Rachel a vê. Você pode pedir para retirar uma avaliação publicada.',
           'As fotos do portfólio mostram trabalhos da Rachel e só são publicadas com a autorização de quem aparece nelas. Para retirar uma foto sua, chame a Rachel: ela a apaga do site e do armazenamento.',
           'Não pedimos CPF, endereço nem dados de saúde.',

@@ -31,14 +31,14 @@ export function useSessao() {
     }
   }
 
-  async function cadastrar(d: Dados & {senha: string}, promocoes: boolean, captchaToken?: string): Promise<void> {
+  async function cadastrar(d: Dados & {senha: string}, captchaToken?: string): Promise<void> {
     const supabase = cliente();
     await autenticar(async () => {
       // Só os aceites vão nos metadados: eles ficam em auth.users e dentro de todo token (LGPD, RNF-03).
       const {data, error} = await supabase.auth.signUp({
         email: normalizarEmail(d.email),
         password: d.senha,
-        options: {data: {aceite_termos: true, aceite_promocoes: promocoes}, captchaToken},
+        options: {data: {aceite_termos: true}, captchaToken},
       });
       if (error) throw error;
       // Sem sessão = confirmação de e-mail ligada no projeto, que este fluxo não trata.
