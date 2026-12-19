@@ -8,12 +8,14 @@
    do tokens.json; a variante dark: fica para o que não é cor, como trocar a logo. */
 @custom-variant dark (&:is(.dark *));
 
-/* Fontes auto-hospedadas (public/fonts). Os nomes batem com tokens.json. */
+/* Fontes auto-hospedadas (public/fonts). Os nomes batem com tokens.json. As três são pré-carregadas (nuxt.config.ts)
+   e usam font-display: block: ao atualizar a página, o texto espera a fonte certa em vez de aparecer um instante
+   na de reserva (Georgia, Segoe UI) e trocar. O bloqueio é curto, porque o arquivo já vem em paralelo com o CSS. */
 @font-face {
   font-family: Cinzel;
   font-style: normal;
   font-weight: 500;
-  font-display: swap;
+  font-display: block;
   src: url('/fonts/cinzel-latin-500-normal.woff2') format('woff2');
 }
 /* Instância fixa da Fraunces itálica (opsz 144, SOFT 100, WONK 1, wght 400): só a palavra de destaque. */
@@ -21,14 +23,14 @@
   font-family: Fraunces;
   font-style: italic;
   font-weight: 400;
-  font-display: swap;
+  font-display: block;
   src: url('/fonts/fraunces-latin-400-italic-soft.woff2') format('woff2');
 }
 @font-face {
   font-family: Jost;
   font-style: normal;
   font-weight: 100 900;
-  font-display: swap;
+  font-display: block;
   src: url('/fonts/jost-latin-wght-normal.woff2') format('woff2');
 }
 
@@ -292,6 +294,38 @@
   animation-delay: var(--atraso-escada);
   @media (prefers-reduced-motion: reduce) {
     animation: entrada-suave var(--duration-fast) var(--ease-entrance) both;
+  }
+}
+/* Troca de mês do calendário (ui/calendar/Calendar.vue): o mês novo entra deslizando 24 px do lado para onde a cliente
+   foi, o antigo sai pelo lado oposto, mais rápido. --sentido (1 ou -1) vem do componente. Com movimento reduzido,
+   nada se desloca: só a opacidade, no tempo rápido. */
+@keyframes mes-entra {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--sentido) * var(--spacing-6)));
+  }
+}
+@keyframes mes-sai {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--sentido) * var(--spacing-6) * -1));
+  }
+}
+@keyframes mes-sai-suave {
+  to {
+    opacity: 0;
+  }
+}
+@utility mes-entra {
+  animation: mes-entra var(--duration-medium) var(--ease-entrance) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: entrada-suave var(--duration-fast) var(--ease-entrance) both;
+  }
+}
+@utility mes-sai {
+  animation: mes-sai var(--duration-exit) var(--ease-exit) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: mes-sai-suave var(--duration-exit) var(--ease-exit) both;
   }
 }
 /* Cartão que inclina com o mouse (diretiva v-inclinar, em plugins/movimento.ts). A sombra sobe junto;

@@ -104,7 +104,8 @@ const deslizante: Directive<ComLimpeza, Realce> = {
     let anterior: HTMLElement | null = null;
     const posicionar = (animar: boolean) => {
       const alvo = el.querySelector<HTMLElement>(value.ativo);
-      if (!alvo || !alvo.getClientRects().length) {
+      // Dentro de algo que está deslizando (mês do calendário), o lugar muda a cada quadro: espera acabar.
+      if (!alvo || !alvo.getClientRects().length || el.querySelector('[data-animando]')) {
         realce.style.opacity = '0';
         anterior = null;
         return;
@@ -125,6 +126,8 @@ const deslizante: Directive<ComLimpeza, Realce> = {
       const veio = anterior;
       anterior = alvo;
       el.dataset.deslizante = '';
+      // Sem item marcado antes (primeira escolha, ou volta ao mês do dia marcado): o realce surge no lugar.
+      if (animar && !veio) realce.animate([{opacity: 0}, {opacity: 1}], {duration: parseFloat(getComputedStyle(el).getPropertyValue('--duration-fast'))});
       if (!animar || !veio || veio === alvo || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const tema = getComputedStyle(el);
       const dx = antes.left - r.left;
@@ -142,7 +145,7 @@ const deslizante: Directive<ComLimpeza, Realce> = {
       quadro = requestAnimationFrame(() => posicionar(animar));
     };
     const mudou = new MutationObserver(() => agendar(true));
-    mudou.observe(el, {subtree: true, childList: true, attributeFilter: ['data-state', 'data-selected']});
+    mudou.observe(el, {subtree: true, childList: true, attributeFilter: ['data-state', 'data-selected', 'data-animando']});
     const mediu = new ResizeObserver(() => agendar(false));
     mediu.observe(el);
     el._limpar = () => {

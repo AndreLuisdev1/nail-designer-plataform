@@ -7,7 +7,7 @@ import { createReusableTemplate, reactiveOmit, useVModel } from '@vueuse/core'
 import { cn } from '@/lib/utils'
 import { CalendarRoot, useDateFormatter, useForwardPropsEmits, useLocale } from 'reka-ui'
 import { createYear, createYearRange, toDate } from 'reka-ui/date'
-import { computed, toRaw, toRef, watch } from 'vue'
+import { computed, ref, toRaw, toRef, watch } from 'vue'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { CalendarCell, CalendarCellTrigger, CalendarGrid, CalendarGridBody, CalendarGridHead, CalendarGridRow, CalendarHeadCell, CalendarHeader, CalendarHeading, CalendarNextButton, CalendarPrevButton } from '.'
 
@@ -42,6 +42,25 @@ const [DefineMonthTemplate, ReuseMonthTemplate] = createReusableTemplate<{ date:
 const [DefineYearTemplate, ReuseYearTemplate] = createReusableTemplate<{ date: DateValue }>()
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
+
+// Troca de mês: o mês novo entra deslizando pelo lado para onde a cliente foi (1 = adiante, -1 = atrás) e o antigo
+// sai pelo lado oposto. O sentido é lido antes de o mês trocar na tela (o watch roda antes da renderização).
+const sentido = ref(1)
+watch(placeholder, (novo, antigo) => {
+  if (novo && antigo) sentido.value = novo.compare(antigo) >= 0 ? 1 : -1
+})
+
+// Enquanto o mês desliza, o dia marcado não tem lugar fixo: o realce (diretiva v-deslizante) espera pelo atributo
+// `data-animando` sumir para medir. É um contador, porque dois cliques seguidos empilham duas entradas.
+const animando = ref(0)
+const aoSair = (el: Element) => {
+  // O mês que sai é só imagem: fora da leitura de tela e do alcance de clique, e sem o papel nem o dia marcado
+  // que o resto da tela (realce, testes) procura.
+  el.setAttribute('aria-hidden', 'true')
+  el.setAttribute('inert', '')
+  el.removeAttribute('role')
+  el.querySelectorAll('[data-selected]').forEach(d => d.removeAttribute('data-selected'))
+}
 </script>
 
 <template>
@@ -131,7 +150,19 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       </nav>
     </CalendarHeader>
 
-    <div class="flex flex-col gap-y-4 mt-4 sm:flex-row sm:gap-x-4 sm:gap-y-0">
+    <TransitionGroup
+      tag="div"
+      data-slot="calendar-months"
+      :style="{ '--sentido': sentido }"
+      :data-animando="animando > 0 ? '' : undefined"
+      class="relative flex flex-col gap-y-4 mt-4 sm:flex-row sm:gap-x-4 sm:gap-y-0"
+      enter-active-class="mes-entra"
+      leave-active-class="mes-sai absolute inset-x-0 top-0"
+      @before-enter="animando++"
+      @after-enter="animando--"
+      @enter-cancelled="animando--"
+      @before-leave="aoSair"
+    >
       <CalendarGrid v-for="month in grid" :key="month.value.toString()">
         <CalendarGridHead>
           <CalendarGridRow>
@@ -157,6 +188,6 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
           </CalendarGridRow>
         </CalendarGridBody>
       </CalendarGrid>
-    </div>
+    </TransitionGroup>
   </CalendarRoot>
 </template>

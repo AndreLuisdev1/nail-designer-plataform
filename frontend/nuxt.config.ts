@@ -48,6 +48,13 @@ export default defineNuxtConfig({
           type: 'font/woff2',
           crossorigin: '',
         },
+        {
+          rel: 'preload',
+          href: '/fonts/fraunces-latin-400-italic-soft.woff2',
+          as: 'font',
+          type: 'font/woff2',
+          crossorigin: '',
+        },
       ],
     },
   },
