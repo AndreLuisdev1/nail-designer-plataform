@@ -83,11 +83,12 @@ onMounted(() => document.fonts?.ready.then(medirIndicador));
       aria-label="Navegação principal"
       class="mx-auto flex h-16 w-full max-w-page items-center justify-between gap-2 px-4 md:px-6 lg:h-20"
     >
-      <NuxtLink to="/" :aria-label="`${marca.nome}, página inicial`" class="flex shrink-0 items-center">
+      <!-- Sem aria-label: o nome vem do que se lê (alt do monograma no celular, texto da logo acima), como pede o axe. -->
+      <NuxtLink to="/" class="flex shrink-0 items-center">
         <!-- No celular só o monograma: a logo horizontal (4,8:1) não cabe junto de "Agendar" e "Menu". -->
         <!-- No escuro, as versões douradas (as escuras somem no fundo marrom). -->
-        <img :src="simbolo" alt="" width="44" height="44" class="sm:hidden dark:hidden" />
-        <img :src="simboloOuro" alt="" width="44" height="44" class="hidden max-sm:dark:block" />
+        <img :src="simbolo" :alt="marca.nome" width="44" height="44" class="sm:hidden dark:hidden" />
+        <img :src="simboloOuro" :alt="marca.nome" width="44" height="44" class="hidden max-sm:dark:block" />
         <!-- Do tablet para cima: monograma + nome em texto de verdade, na Cinzel. O nome vetorizado da logo, pequeno,
              borrava o "Nail Designer"; como texto, o navegador desenha a fonte nítida em qualquer tela.
              Logo maior só a partir de 1280 px: entre 1024 e 1279 o menu precisa do espaço para o botão de tema. -->
@@ -101,7 +102,7 @@ onMounted(() => document.fonts?.ready.then(medirIndicador));
             class="hidden size-12 xl:size-14 dark:block"
           />
           <span class="flex flex-col items-center gap-1 font-heading leading-none">
-            <span class="text-xl tracking-logo-nome xl:text-2xl">Rachel Ferreira</span>
+            <span class="text-xl tracking-logo-nome xl:text-2xl">Rachel Ferreira</span>{{ ' ' }}
             <span class="text-sm tracking-logo-linha">Nail Designer</span>
           </span>
         </span>
