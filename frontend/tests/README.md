@@ -100,17 +100,17 @@ Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 - `npm run check:contrast` (`design-system/scripts/check-contrast.mjs`): lê `design-system/tokens.json` e confere o contraste WCAG AA de 56 pares de cor, no modo claro e no escuro (112 no total) (texto, botões, indicadores marcados, foco, status). Falha se um par ficar abaixo do mínimo (4,5 para texto, 3 para componentes).
 - `npm run check:tokens` (`scripts/check-tokens.mjs`): procura cor em hex ou `px` solto em `app/pages`, `layouts`, `components` (inclusive `components/ui`), `features`, `data`, `composables`, `app.vue` e `error.vue`. Os dois arquivos soltos vão por uma pasta temporária, porque o validador só aceita pasta.
 
-## Testes no navegador (Playwright): 121 testes, 242 execuções
+## Testes no navegador (Playwright): 122 testes, 244 execuções
 
-Abrem o site gerado (`npm run generate`) em `http://127.0.0.1:3100`, servido com os cabeçalhos de produção, e falam com o Supabase local. Cada teste roda em dois aparelhos, `celular` (Pixel 7) e `desktop`: 242 execuções. Duas ficam puladas de propósito (o botão "Menu" só existe no celular e o resumo lateral só no desktop), e o teste do calendário também se pula no último dia do mês. Localmente usa o Edge instalado; no CI, o Chromium. Não há teste em Safari nem em Firefox.
+Abrem o site gerado (`npm run generate`) em `http://127.0.0.1:3100`, servido com os cabeçalhos de produção, e falam com o Supabase local. Cada teste roda em dois aparelhos, `celular` (Pixel 7) e `desktop`: 244 execuções. Duas ficam puladas de propósito (o botão "Menu" só existe no celular e o resumo lateral só no desktop), e o teste do calendário também se pula no último dia do mês. Localmente usa o Edge instalado; no CI, o Chromium. Não há teste em Safari nem em Firefox.
 
-Os números deste título (121 testes, 242 execuções) e da tabela abaixo somam os 8 arquivos da tabela. Para conferir pelo Playwright, rode `npx playwright test --list`.
+Os números deste título (122 testes, 244 execuções) e da tabela abaixo somam os 8 arquivos da tabela. Para conferir pelo Playwright, rode `npx playwright test --list`.
 
 | Arquivo | Testes |
 |---|---|
 | `site.spec.ts` | 29 |
 | `agendar.spec.ts` | 6 |
-| `conta.spec.ts` | 11 |
+| `conta.spec.ts` | 12 |
 | `leitura.spec.ts` | 10 |
 | `area.spec.ts` | 23 |
 | `painel.spec.ts` | 36 |
@@ -148,11 +148,12 @@ Cria agendamentos reais no banco local e confere o resultado pela API, com o tok
 - Sem conexão, mostra o erro; ao voltar, o mesmo botão confirma. Quem entra por uma conta que já existe vê "Pronto." sem nome.
 - Sessão que expirou na hora de confirmar volta para "Seus dados".
 
-### conta.spec.ts (11): a etapa "Seus dados"
+### conta.spec.ts (12): a etapa "Seus dados"
 
 - Cadastro novo avança para a revisão; nome e celular vão só para a ficha, nunca para os metadados da conta. Se a ficha não grava, não fica sessão e a tela diz o que fazer.
 - E-mail já cadastrado avisa; a aba "Já tenho conta" entra com a senha certa; senha errada mostra uma mensagem única; e-mail com espaços e maiúsculas entra igual.
 - Recarregar volta ao passo 1 e nada fica no navegador; com sessão aberta, "Sair" limpa os dados e mantém serviço e horário.
+- O botão "Criar conta e continuar" fica desligado até o aceite dos termos; "termos de uso" e "política de privacidade" abrem o texto num dialog, sem sair da página e sem marcar o aceite.
 - Campos inválidos mostram o erro e levam o foco ao primeiro; sem conexão com o Auth, a mensagem de falta de conexão aparece; a etapa passa no axe nas duas abas.
 
 ### leitura.spec.ts (10): quando a leitura do banco falha ou vem vazia

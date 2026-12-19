@@ -20,7 +20,7 @@ test('o cadastro não deixa nome nem celular nos metadados da conta; eles vão p
     'select raw_user_meta_data as meta from auth.users where email = $1',
     [email],
   );
-  expect(usuario!.meta).toMatchObject({aceite_termos: true, aceite_promocoes: false});
+  expect(usuario!.meta).toMatchObject({aceite_termos: true});
   expect(usuario!.meta).not.toHaveProperty('nome');
   expect(usuario!.meta).not.toHaveProperty('celular');
   expect(
@@ -153,6 +153,7 @@ test('com sessão aberta, a etapa mostra o e-mail e "Sair" limpa os dados, mante
 
 test('campos inválidos mostram o erro e levam o foco ao primeiro', async ({page}) => {
   await irParaOsDados(page);
+  await page.getByRole('checkbox', {name: /Li e aceito/}).check(); // sem o aceite o botão fica desligado
   await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
   await expect(page.getByText('Digite seu nome.', {exact: true})).toBeVisible();
   await expect(page.getByText('A senha precisa ter de 8 a 72 caracteres.', {exact: true})).toBeVisible();
@@ -172,6 +173,39 @@ test('campos inválidos mostram o erro e levam o foco ao primeiro', async ({page
     'href',
     /^https:\/\/wa\.me\/\d+\?text=/,
   );
+});
+
+test('o botão de criar conta só liga depois do aceite, e os termos abrem num dialog sem sair da página', async ({
+  page,
+}) => {
+  await page.goto('/meus-agendamentos');
+  await page.getByRole('tab', {name: 'Primeira vez'}).click();
+  const criar = page.getByRole('button', {name: 'Criar conta e continuar'});
+  const aceite = page.getByRole('checkbox', {name: /Li e aceito/});
+  await expect(criar).toBeDisabled();
+
+  // Abrir o texto não marca o aceite: quem decide é a pessoa.
+  for (const [link, titulo] of [
+    ['termos de uso', 'Termos de uso'],
+    ['política de privacidade', 'Política de privacidade'],
+  ] as const) {
+    await page.getByRole('tabpanel').getByRole('link', {name: link}).first().click();
+    const dialogo = page.getByRole('dialog', {name: titulo});
+    await expect(dialogo).toBeVisible();
+    await expect(page).toHaveURL(/\/meus-agendamentos$/);
+    await esperarAnimacoes(page);
+    const axe = await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect(axe.violations.map((v) => v.id)).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(dialogo).toBeHidden();
+  }
+  await expect(aceite).not.toBeChecked();
+  await expect(criar).toBeDisabled();
+
+  await aceite.check();
+  await expect(criar).toBeEnabled();
+  await aceite.uncheck();
+  await expect(criar).toBeDisabled();
 });
 
 test('sem conexão com o Auth, mostra a mensagem de falta de conexão', async ({page}) => {
@@ -201,6 +235,7 @@ test('etapa "Seus dados" é acessível nas duas abas, com erros à mostra', asyn
     return axe.violations.map((v) => `${v.id}: ${v.nodes.length}`);
   };
 
+  await page.getByRole('checkbox', {name: /Li e aceito/}).check(); // sem o aceite o botão fica desligado
   await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
   await expect(page.getByText('Digite seu nome.', {exact: true})).toBeVisible();
   expect(await analisar()).toEqual([]);

@@ -101,6 +101,7 @@ test('agendamento a partir de um horário da página inicial', async ({page}) =>
 
   // Sem conta não há "Continuar": enviar vazio mostra como corrigir cada campo.
   await expect(page.getByRole('button', {name: 'Continuar', exact: true})).toHaveCount(0);
+  await page.getByRole('checkbox', {name: /Li e aceito/}).check(); // sem o aceite o botão fica desligado
   await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
   await expect(page.getByText('Digite seu nome.', {exact: true})).toBeVisible();
   await expect(
@@ -113,7 +114,7 @@ test('agendamento a partir de um horário da página inicial', async ({page}) =>
   await page.getByRole('textbox', {name: /^Celular com DDD/}).fill('11 91234-5678');
   await page.getByLabel(/^Senha/).fill(SENHA);
   await page.getByRole('checkbox', {name: /Li e aceito os termos de uso/}).check();
-  await expect(page.getByRole('checkbox', {name: /promoções/})).not.toBeChecked();
+  await expect(page.getByRole('checkbox', {name: /promoções/})).toHaveCount(0);
   await page.getByRole('button', {name: 'Criar conta e continuar'}).click();
 
   await expect(page.getByRole('heading', {name: 'Confira e confirme'})).toBeVisible();
