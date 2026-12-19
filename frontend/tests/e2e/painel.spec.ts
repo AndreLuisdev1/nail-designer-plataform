@@ -15,6 +15,7 @@ import {
   sessaoApi,
   tentarEntrarApi,
   senhaNoPainel as senha,
+  irPeloMenu,
 } from './ajudantes';
 import {formatarDataLonga} from '../../app/features/agendamento/lib/agenda';
 import {codigoTotp} from './totp';
@@ -198,8 +199,8 @@ test('reserva nova desde a última visita ganha "Nova" e perde depois de sair da
   await page.getByRole('button', {name: 'Semana', exact: true}).click();
   await expect(page.getByRole('listitem').filter({hasText: nome}).getByText('Nova', {exact: true})).toBeVisible();
 
-  await page.getByRole('link', {name: 'Marcar', exact: true}).click();
-  await page.getByRole('link', {name: 'Agenda', exact: true}).click();
+  await irPeloMenu(page, 'Marcar');
+  await irPeloMenu(page, 'Agenda');
   const depois = await ate(page, nome, 'seguinte');
   await expect(depois.getByText('Nova', {exact: true})).toHaveCount(0);
 });
@@ -251,7 +252,7 @@ test('"concluído" e "faltou" não aparecem para reserva que ainda não começou
 
 async function abrirMarcar(page: Page) {
   await entrarNoPainel(page, await criarAdminApi());
-  await page.getByRole('link', {name: 'Marcar', exact: true}).click();
+  await irPeloMenu(page, 'Marcar');
   await expect(page.getByRole('heading', {name: 'Marcar horário'})).toBeVisible();
   const [{id}] = await consultar<{id: string}>("select id from public.servicos where slug = 'gel'");
   await page.getByLabel('Serviço').selectOption(id);
@@ -347,16 +348,16 @@ test('marcar relê os serviços ao abrir; se falhar, avisa e deixa tentar de nov
   await entrarNoPainel(page, await criarAdminApi());
   let falhar = true;
   await page.route('**/rest/v1/servicos?*', (r) => (falhar ? r.abort() : r.continue()));
-  await page.getByRole('link', {name: 'Marcar', exact: true}).click();
+  await irPeloMenu(page, 'Marcar');
   await expect(page.getByRole('alert')).toContainText('Não foi possível carregar os serviços.', {timeout: 30_000});
   falhar = false;
   await page.getByRole('button', {name: 'Tentar de novo'}).click();
   await expect(page.getByRole('alert')).toHaveCount(0);
   const [{id}] = await consultar<{id: string}>("select id from public.servicos where slug = 'gel'");
   await page.getByLabel('Serviço').selectOption(id);
-  await page.getByRole('link', {name: 'Agenda', exact: true}).click();
+  await irPeloMenu(page, 'Agenda');
   const releitura = page.waitForRequest((r) => r.url().includes('/rest/v1/servicos?'));
-  await page.getByRole('link', {name: 'Marcar', exact: true}).click();
+  await irPeloMenu(page, 'Marcar');
   await releitura;
 });
 
@@ -386,7 +387,7 @@ async function criarServico(page: Page, opcoes: {preco?: string; mostrarDuracao?
   const nome = `Serv ${sufixo()}`;
   const categoria = `Cat ${sufixo()}`;
   await entrarNoPainel(page, await criarAdminApi());
-  await page.getByRole('link', {name: 'Serviços', exact: true}).click();
+  await irPeloMenu(page, 'Serviços');
   await expect(page.getByRole('heading', {name: 'Serviços', level: 1})).toBeVisible();
   await page.getByRole('button', {name: 'Novo serviço'}).click();
   await page.getByLabel('Nome', {exact: true}).fill(nome);
@@ -515,7 +516,7 @@ const doDia = (page: Page, data: string) => page.getByRole('region', {name: form
 
 async function abrirHorarios(page: Page, semanas: number) {
   await entrarNoPainel(page, await criarAdminApi());
-  await page.getByRole('link', {name: 'Horários', exact: true}).click();
+  await irPeloMenu(page, 'Horários');
   await expect(page.getByRole('heading', {name: 'Horários da semana'})).toBeVisible();
   for (let i = 0; i < semanas; i++) await page.getByRole('button', {name: 'Semana seguinte', exact: true}).click();
 }
@@ -658,7 +659,7 @@ async function fichaManual() {
 
 async function abrirClientes(page: Page) {
   await entrarNoPainel(page, await criarAdminApi());
-  await page.getByRole('link', {name: 'Clientes', exact: true}).click();
+  await irPeloMenu(page, 'Clientes');
   await expect(page.getByRole('heading', {name: 'Clientes', level: 1})).toBeVisible();
 }
 
@@ -758,7 +759,7 @@ test('clientes: redefinir a senha confirma antes, mostra a provisória uma vez e
   expect((await tentarEntrarApi(email)).status).toBe(200);
 
   await entrarNoPainel(page, admin);
-  await page.getByRole('link', {name: 'Clientes', exact: true}).click();
+  await irPeloMenu(page, 'Clientes');
   await abrirFicha(page, nome);
   await page.getByRole('button', {name: 'Redefinir senha'}).click();
   await expect(page.getByRole('group', {name: `Redefinir a senha de ${nome}?`})).toContainText(
@@ -818,7 +819,7 @@ test('clientes: a senha de administradora não se redefine, nem a própria nem a
   const propria = await comNome(admin.email);
   const outra = await comNome((await criarAdminApi()).email);
   await entrarNoPainel(page, admin);
-  await page.getByRole('link', {name: 'Clientes', exact: true}).click();
+  await irPeloMenu(page, 'Clientes');
 
   await abrirFicha(page, propria.nome);
   await expect(page.getByText('Esta cliente tem conta')).toBeVisible();

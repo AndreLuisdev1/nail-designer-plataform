@@ -129,9 +129,9 @@ const acoesDe = (l: LinhaAgenda) =>
     <h1>Agenda</h1>
 
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex gap-2">
-        <Button :variant="modo === 'dia' ? 'default' : 'secondary'" :aria-pressed="modo === 'dia'" @click="modo = 'dia'">Dia</Button>
-        <Button :variant="modo === 'semana' ? 'default' : 'secondary'" :aria-pressed="modo === 'semana'" @click="modo = 'semana'">Semana</Button>
+      <div v-deslizante="{ativo: '[data-state=on]', classe: 'bg-primary ring-2 ring-inset ring-selected-border'}" role="group" aria-label="Ver a agenda por" class="flex gap-2">
+        <Toggle :model-value="modo === 'dia'" @update:model-value="modo = 'dia'">Dia</Toggle>
+        <Toggle :model-value="modo === 'semana'" @update:model-value="modo = 'semana'">Semana</Toggle>
       </div>
       <div class="flex gap-2">
         <Button variant="secondary" @click="dia = somarDias(dia, -passo)">{{ unidade }} anterior</Button>
@@ -141,14 +141,14 @@ const acoesDe = (l: LinhaAgenda) =>
     </div>
 
     <div v-if="erro" id="agenda-erro" tabindex="-1">
-      <Alert variant="warning" role="alert">
+      <Alert variant="warning" role="alert" class="entrada">
         <AlertDescription>{{ erro }}</AlertDescription>
       </Alert>
     </div>
 
     <Skeleton v-if="carregando && !linhas.length" class="h-40" />
     <div v-else class="flex flex-col gap-8" :aria-busy="carregando">
-      <section v-for="d in dias" :key="d" class="flex flex-col gap-3">
+      <section v-for="(d, i) in dias" :key="d" class="entrada flex flex-col gap-3" :style="{'--ordem': i}">
         <h2 class="flex flex-wrap items-baseline gap-x-3">
           {{ formatarDataLonga(d) }}
           <span v-if="d === hoje" class="text-label font-medium text-accent-text">Hoje</span>

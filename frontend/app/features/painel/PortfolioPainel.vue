@@ -203,7 +203,7 @@ onMounted(carregar);
 <template>
   <section aria-labelledby="portfolio-painel" class="flex flex-col gap-4">
     <h2 id="portfolio-painel">Portfólio</h2>
-    <Alert v-if="erro" variant="warning" role="alert"><AlertDescription>{{ erro }}</AlertDescription></Alert>
+    <Alert v-if="erro" variant="warning" role="alert" class="entrada"><AlertDescription>{{ erro }}</AlertDescription></Alert>
 
     <template v-if="etapa === 'recorte' && arquivo">
       <h3>Enquadrar a foto</h3>
@@ -277,7 +277,7 @@ onMounted(carregar);
         Nenhuma foto ainda. Enquanto não houver, o site mostra espaços de exemplo.
       </p>
       <ul v-else class="flex flex-col gap-2">
-        <li v-for="(i, n) in lista" :key="i.id" class="flex flex-col gap-3 rounded-md border border-border p-3">
+        <li v-for="(i, n) in lista" :key="i.id" class="entrada flex flex-col gap-3 rounded-md border border-border p-3" :style="{'--ordem': n}">
           <div class="flex items-center gap-3">
             <img :src="urlDaFoto(base, i.imagem_path)" alt="" width="48" height="60" loading="lazy" class="aspect-4/5 w-12 shrink-0 rounded-md bg-muted object-cover" />
             <div class="flex min-w-0 flex-1 flex-col">

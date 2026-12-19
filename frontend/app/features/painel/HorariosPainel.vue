@@ -296,7 +296,7 @@ function copiar() {
       <p v-if="passada" class="text-muted-foreground">Semana que já passou: só para consulta.</p>
       <div v-else><Button :disabled="travado" @click="copiar">Copiar a semana anterior</Button></div>
 
-      <section v-for="d in semana.dias" :key="d" :aria-labelledby="`dia-${d}`" class="flex flex-col gap-2">
+      <section v-for="(d, n) in semana.dias" :key="d" :aria-labelledby="`dia-${d}`" :style="{'--ordem': n}" class="entrada flex flex-col gap-2">
         <h3 :id="`dia-${d}`">{{ formatarDataLonga(d) }}</h3>
         <p v-if="!doDia(d).length" class="text-muted-foreground">Sem horários neste dia.</p>
         <p v-else-if="d >= hoje && foraDoHorizonte(d, hoje, diasAbertos)" class="text-muted-foreground">

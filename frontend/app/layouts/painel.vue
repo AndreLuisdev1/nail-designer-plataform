@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {CalendarDays, CalendarPlus, Clock, Images, Moon, Sparkles, Star, Sun, Users} from '@lucide/vue';
+import {CalendarDays, CalendarPlus, Clock, Images, LogOut, Menu, Moon, Sparkles, Star, Sun, Users} from '@lucide/vue';
 import simbolo from '#marca/logo-simbolo.svg';
 import simboloOuro from '#marca/logo-simbolo-ouro.svg';
 import {marca} from '@/data/marca';
@@ -24,48 +24,106 @@ const rotas = [
 ];
 const route = useRoute();
 const ativa = (to: string) => route.path === to || route.path === `${to}/`;
+// Mesmo topo do site: logo, abas com o traço que desliza e, abaixo de 1024 px, as abas no menu lateral.
+const aberto = ref(false);
+const menu = useTemplateRef('menu');
+const {rolado, animar, estiloIndicador, irPara} = useMenuDoTopo(menu);
 </script>
 
 <template>
   <div class="flex min-h-dvh flex-col">
     <ClientOnly>
       <template v-if="estado === 'pronto'">
-        <header class="border-b border-border bg-nav">
-          <div class="mx-auto flex h-16 w-full max-w-page items-center justify-between gap-4 px-4 md:px-6">
-            <p class="flex items-center gap-3 font-display text-heading-4">
-              <img :src="simbolo" alt="" width="40" height="40" class="dark:hidden" />
-              <img :src="simboloOuro" alt="" width="40" height="40" class="hidden dark:block" />
-              Painel
-            </p>
+        <header
+          :data-rolado="rolado || undefined"
+          class="sticky top-0 z-20 border-b border-border bg-nav transicao-controle data-rolado:bg-nav/60 data-rolado:backdrop-blur-md"
+        >
+          <nav aria-label="Painel" class="mx-auto flex h-16 w-full max-w-page items-center justify-between gap-2 px-4 md:px-6 lg:h-20">
+            <!-- Mesma logo do site (monograma + nome em texto, na Cinzel), com "Painel" ao lado. O nome só a partir de
+                 1536 px: abaixo disso as sete abas, o tema e Sair precisam do espaço. Sem aria-label: o nome vem do texto visível. -->
+            <NuxtLink to="/painel" class="flex shrink-0 items-center gap-3 text-muted-foreground dark:text-accent-text">
+              <img :src="simbolo" alt="" width="48" height="48" class="size-11 2xl:size-14 dark:hidden" />
+              <img :src="simboloOuro" alt="" width="48" height="48" class="hidden size-11 2xl:size-14 dark:block" />
+              <span class="hidden flex-col items-center gap-1 font-heading leading-none 2xl:flex">
+                <span class="text-2xl tracking-logo-nome">Rachel Ferreira</span>{{ ' ' }}
+                <span class="text-sm tracking-logo-linha">Nail Designer</span>
+              </span>
+              <span class="font-display text-heading-4 text-foreground max-sm:sr-only 2xl:border-l 2xl:border-border 2xl:pl-3">Painel</span>
+            </NuxtLink>
             <div class="flex items-center gap-2">
-              <Button variant="ghost" size="icon" aria-label="Modo escuro" :aria-pressed="escuro" @click="alternar">
+              <div ref="menu" class="relative hidden lg:block">
+                <ul class="flex items-center">
+                  <li v-for="r in rotas" :key="r.to">
+                    <NuxtLink
+                      :to="r.to"
+                      :aria-current="ativa(r.to) ? 'page' : undefined"
+                      class="flex h-20 items-center gap-2 px-2 text-label font-medium whitespace-nowrap text-nav-foreground hover:text-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground xl:px-3"
+                      @click="irPara"
+                    >
+                      <component :is="r.icone" class="size-5" aria-hidden="true" />
+                      {{ r.nome }}
+                    </NuxtLink>
+                  </li>
+                </ul>
+                <span
+                  aria-hidden="true"
+                  :data-animar="animar || undefined"
+                  class="indicador-nav absolute bottom-0 left-0 h-0.5 w-px bg-indicator"
+                  :style="estiloIndicador"
+                />
+              </div>
+              <Button variant="ghost" size="icon" class="hidden lg:inline-flex" aria-label="Modo escuro" :aria-pressed="escuro" @click="alternar">
                 <Sun v-if="escuro" aria-hidden="true" />
                 <Moon v-else aria-hidden="true" />
               </Button>
-              <Button variant="secondary" @click="sair">Sair</Button>
+              <Button variant="secondary" @click="sair">
+                <LogOut aria-hidden="true" />
+                Sair
+              </Button>
+              <Sheet v-model:open="aberto">
+                <SheetTrigger as-child>
+                  <Button variant="secondary" class="lg:hidden">
+                    <Menu aria-hidden="true" />
+                    Menu
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="right" class="w-72 max-w-full">
+                  <SheetHeader>
+                    <SheetTitle>Menu</SheetTitle>
+                    <SheetDescription class="sr-only">Páginas do painel</SheetDescription>
+                  </SheetHeader>
+                  <ul class="flex flex-col px-2">
+                    <li v-for="r in rotas" :key="r.to">
+                      <NuxtLink
+                        :to="r.to"
+                        :aria-current="ativa(r.to) ? 'page' : undefined"
+                        class="flex h-12 items-center gap-3 rounded-md px-4 text-nav-foreground hover:bg-secondary-hover aria-[current=page]:bg-muted aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
+                        @click="aberto = false"
+                      >
+                        <component :is="r.icone" class="size-5" aria-hidden="true" />
+                        {{ r.nome }}
+                      </NuxtLink>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        :aria-pressed="escuro"
+                        class="flex h-12 w-full items-center gap-3 rounded-md px-4 text-nav-foreground hover:bg-secondary-hover"
+                        @click="alternar"
+                      >
+                        <Sun v-if="escuro" class="size-5" aria-hidden="true" />
+                        <Moon v-else class="size-5" aria-hidden="true" />
+                        Modo escuro
+                      </button>
+                    </li>
+                  </ul>
+                </SheetContent>
+              </Sheet>
             </div>
-          </div>
+          </nav>
         </header>
-        <!-- Celular: barra fixa embaixo, ao alcance do polegar. A partir de md: faixa de abas colada sob o topo. -->
-        <nav
-          aria-label="Painel"
-          class="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-nav md:sticky md:top-0 md:bottom-auto md:border-t-0 md:border-b"
-        >
-          <ul class="mx-auto flex w-full max-w-page justify-around md:justify-start md:gap-1 md:px-2">
-            <li v-for="r in rotas" :key="r.to" class="flex-1 md:flex-none">
-              <NuxtLink
-                :to="r.to"
-                :aria-current="ativa(r.to) ? 'page' : undefined"
-                class="flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 border-transparent px-1 text-xs font-medium text-nav-foreground transicao-controle hover:text-foreground aria-[current=page]:border-indicator aria-[current=page]:font-semibold aria-[current=page]:text-foreground md:min-h-12 md:flex-row md:gap-2 md:border-t-0 md:border-b-2 md:px-4 md:text-label md:aria-[current=page]:border-indicator"
-              >
-                <component :is="r.icone" class="size-5" aria-hidden="true" />
-                {{ r.nome }}
-              </NuxtLink>
-            </li>
-          </ul>
-        </nav>
       </template>
-      <main id="conteudo" tabindex="-1" :class="['flex flex-1 flex-col', estado === 'pronto' ? 'pb-20 md:pb-0' : '']">
+      <main id="conteudo" tabindex="-1" class="flex flex-1 flex-col">
         <div v-if="estado === 'pronto'" class="mx-auto w-full max-w-page"><slot /></div>
         <EntrarPainel v-else />
       </main>

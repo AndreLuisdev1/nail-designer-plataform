@@ -137,19 +137,28 @@ async function marcar() {
 
       <div id="marcar-dia" role="group" aria-label="Dia" tabindex="-1" class="flex flex-col gap-2">
         <span class="font-medium">Dia</span>
-        <Calendar
-          v-model="dia"
-          locale="pt-BR"
-          :default-placeholder="parseDate(hojeSP())"
-          calendar-label="Dia do atendimento"
-          weekday-format="short"
-          prevent-deselect
-        />
+        <!-- O Calendar tem mais de um nó na raiz: o realce que desliza fica nesta caixa. -->
+        <div v-deslizante="{ativo: '[data-selected]:not([data-outside-view])', classe: 'bg-primary ring-2 ring-inset ring-selected-border'}">
+          <Calendar
+            v-model="dia"
+            locale="pt-BR"
+            :default-placeholder="parseDate(hojeSP())"
+            calendar-label="Dia do atendimento"
+            weekday-format="short"
+            prevent-deselect
+          />
+        </div>
         <FieldError v-if="erros.dia">{{ erros.dia }}</FieldError>
       </div>
 
       <div class="flex flex-col gap-2">
-        <div v-if="data && horasDoDia.length" role="group" :aria-label="`Horários livres em ${formatarDataLonga(data)}`" class="flex flex-wrap gap-2">
+        <div
+          v-if="data && horasDoDia.length"
+          v-deslizante="{ativo: '[data-state=on]', classe: 'bg-primary ring-2 ring-inset ring-selected-border'}"
+          role="group"
+          :aria-label="`Horários livres em ${formatarDataLonga(data)}`"
+          class="flex flex-wrap gap-2"
+        >
           <Toggle v-for="h in horasDoDia" :key="h" :model-value="hora === h" @update:model-value="hora = h">{{ h }}</Toggle>
         </div>
         <Field>
