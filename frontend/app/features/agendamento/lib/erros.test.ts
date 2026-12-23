@@ -57,6 +57,11 @@ describe('traduzirErro', () => {
       'Aceite os termos de uso e a política de privacidade para continuar.',
     ],
     [
+      banco('PRECO_ALTERADO'),
+      'PRECO_ALTERADO',
+      'O preço deste serviço mudou. Confira o novo valor e confirme de novo.',
+    ],
+    [
       banco('SERVICO_INDISPONIVEL'),
       'SERVICO_INDISPONIVEL',
       'Esse serviço não está disponível. Escolha outro.',
@@ -103,7 +108,8 @@ describe('traduzirErro', () => {
   it.each([
     [{code: '42703', message: 'column portfolio_itens.trabalho does not exist', details: null}, '42703'],
     [{code: 'PGRST204', message: "Could not find the 'trabalho' column of 'portfolio_itens' in the schema cache"}, 'PGRST204'],
-  ])('coluna que falta no banco vira aviso de migração %j', (erro, codigo) => {
+    [{code: 'PGRST202', message: 'Could not find the function public.criar_agendamento in the schema cache'}, 'PGRST202'],
+  ])('coluna ou função que falta no banco vira aviso de migração %j', (erro, codigo) => {
     expect(traduzirErro(erro)).toEqual({codigo, mensagem: expect.stringContaining('falta aplicar uma migração')});
   });
 

@@ -38,7 +38,7 @@ npm run db:env
 - O `storage-api` também fica ligado (não está no `-x`): `conteudo.spec.ts` envia, lê e apaga fotos do bucket `portfolio`. O job `banco` do CI também o liga, porque a migração do portfólio cria o bucket no schema `storage`.
 - O `edge-runtime` fica ligado de propósito: serve as Edge Functions `excluir-conta` e `redefinir-senha` (`supabase/functions/`) em `<URL>/functions/v1/<nome>`, e os testes do navegador as chamam de verdade. No CI, antes dos testes, as duas funções recebem uma chamada de aquecimento para a primeira não estourar o tempo.
 
-## Testes de unidade (302 testes em 28 arquivos)
+## Testes de unidade (306 testes em 29 arquivos)
 
 Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 
@@ -47,7 +47,7 @@ Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 | Arquivo | Testes | O que garante |
 |---|---|---|
 | `app/features/agendamento/lib/validacao.test.ts` | 23 | Os campos do formulário: nome (mínimo de 2 letras; um emoji sozinho não conta), e-mail, celular com DDD (aceita `+55` e telefone fixo), senha de 8 a 72 caracteres e o aceite da política de privacidade. Cada erro traz uma mensagem que diz como corrigir. O celular segue a mesma regra do banco (DDD sem zero na frente; o `55` só é cortado quando o número tem 12 ou 13 dígitos), para o site não aceitar o que o banco vai recusar. Também o primeiro nome usado no cumprimento "Pronto, Ana.": pula emoji e símbolos e corta nomes longos em 20 caracteres. |
-| `app/features/agendamento/lib/erros.test.ts` | 62 | A tradução dos erros que chegam do Auth, do banco e da rede para mensagens em português: senha errada, e-mail já cadastrado, senha fraca, limite de tentativas, sessão expirada, horário ocupado, limite de agendamentos, falta de conexão e as falhas das ações da administradora. Um erro desconhecido cai numa mensagem genérica, e o texto técnico do banco só aparece quando o banco o marcou como feito para a cliente (`P0001`). Importa porque a cliente nunca deve ver mensagem de programador. |
+| `app/features/agendamento/lib/erros.test.ts` | 64 | A tradução dos erros que chegam do Auth, do banco e da rede para mensagens em português: senha errada, e-mail já cadastrado, senha fraca, limite de tentativas, sessão expirada, horário ocupado, limite de agendamentos, falta de conexão e as falhas das ações da administradora. Um erro desconhecido cai numa mensagem genérica, e o texto técnico do banco só aparece quando o banco o marcou como feito para a cliente (`P0001`). Importa porque a cliente nunca deve ver mensagem de programador. |
 | `app/features/agendamento/lib/agenda.test.ts` | 3 | Como preço, duração e data aparecem: "R$ 180", "R$ 162,50", "R$ 1.234,56"; 150 minutos vira "2 h 30"; "2026-12-01" vira "ter, 01/12". |
 | `app/features/agendamento/lib/horarios.test.ts` | 3 | A lista de horários livres que vem do banco é agrupada por dia, com dias e horas em ordem. A data não anda um dia por causa de fuso. |
 | `app/features/agendamento/lib/parametros.test.ts` | 6 | Onde o assistente abre a partir do endereço (`?servico=...&data=...&hora=...`). Só vale o que os serviços e horários lidos do banco confirmam: serviço, dia ou hora inventados são ignorados, e texto estranho (`<script>`, `__proto__`, 5.000 caracteres) não quebra nada. Com serviço, dia e hora livres, o assistente pula direto para os dados. |
@@ -102,14 +102,14 @@ Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 
 ## Testes no navegador (Playwright): 122 testes, 244 execuções
 
-Abrem o site gerado (`npm run generate`) em `http://127.0.0.1:3100`, servido com os cabeçalhos de produção, e falam com o Supabase local. Cada teste roda em dois aparelhos, `celular` (Pixel 7) e `desktop`: 244 execuções. Duas ficam puladas de propósito (o botão "Menu" só existe no celular e o resumo lateral só no desktop), e o teste do calendário também se pula no último dia do mês. Localmente usa o Edge instalado; no CI, o Chromium. Não há teste em Safari nem em Firefox.
+Abrem o site gerado (`npm run generate`) em `http://127.0.0.1:3100`, servido com os cabeçalhos de produção, e falam com o Supabase local. Cada teste roda em dois aparelhos, `celular` (Pixel 7) e `desktop`: 250 execuções. Duas ficam puladas de propósito (o botão "Menu" só existe no celular e o resumo lateral só no desktop), e o teste do calendário também se pula no último dia do mês. Localmente usa o Edge instalado; no CI, o Chromium. Não há teste em Safari nem em Firefox.
 
-Os números deste título (122 testes, 244 execuções) e da tabela abaixo somam os 8 arquivos da tabela. Para conferir pelo Playwright, rode `npx playwright test --list`.
+Os números deste título (125 testes, 250 execuções) e da tabela abaixo somam os 8 arquivos da tabela. Para conferir pelo Playwright, rode `npx playwright test --list`.
 
 | Arquivo | Testes |
 |---|---|
 | `site.spec.ts` | 29 |
-| `agendar.spec.ts` | 6 |
+| `agendar.spec.ts` | 9 |
 | `conta.spec.ts` | 12 |
 | `leitura.spec.ts` | 10 |
 | `area.spec.ts` | 23 |
@@ -137,7 +137,7 @@ Outros 20 testes:
 - Modo escuro: com o sistema escuro, a página inicial abre com `.dark`, passa no axe (contraste incluído) e o botão volta para o claro e lembra a escolha depois de recarregar.
 - Textos: o rodapé não chama o site de demonstração; `/privacidade` informa a retenção (24 meses, e 30 dias de cópias de segurança) e `/termos` não promete o que o site não faz (aprovação de pedidos, ações pelo site).
 
-### agendar.spec.ts (6): a reserva de verdade
+### agendar.spec.ts (9): a reserva de verdade
 
 Cria agendamentos reais no banco local e confere o resultado pela API, com o token da própria conta.
 
@@ -146,6 +146,8 @@ Cria agendamentos reais no banco local e confere o resultado pela API, com o tok
 - Duplo clique em "Confirmar" cria um só agendamento.
 - Quarta reserva da mesma conta mostra o limite, e o botão continua disponível.
 - Sem conexão, mostra o erro; ao voltar, o mesmo botão confirma. Quem entra por uma conta que já existe vê "Pronto." sem nome.
+- A reserva é gravada, mas a resposta se perde: aparece "Pronto" e o banco tem uma linha só. Se a cliente troca a hora antes de tentar de novo, o site mostra a reserva que já existe em vez de criar a segunda.
+- O preço muda com a página aberta: nada é gravado, o novo valor aparece e a segunda confirmação grava.
 - Sessão que expirou na hora de confirmar volta para "Seus dados".
 
 ### conta.spec.ts (12): a etapa "Seus dados"
@@ -221,7 +223,7 @@ Roda contra o Supabase local com o `storage-api` ligado.
 
 `supabase/tests/auth/cadastro-senha.mjs`: 5 casos contra a API do Supabase local, sem navegador. (1) O cadastro devolve sessão com o e-mail já confirmado e guarda nome e celular só na ficha, com os dois aceites. (2) Essa conta consegue criar um agendamento. (3) E-mail repetido dá 422 `user_already_exists`. (4) Senha de 7 caracteres dá 422 `weak_password`. (5) Senha errada no login dá 400 `invalid_credentials`. Apaga no fim o que criou. Só roda contra o Supabase local (recusa qualquer outra URL).
 
-## Banco (pgTAP): 684 verificações em 13 arquivos
+## Banco (pgTAP): 687 verificações em 13 arquivos
 
 Ficam em `supabase/tests/` e rodam com `npm run db:test`, que recria o banco sem o seed, aplica as migrações e roda todos os arquivos duas vezes: com o fuso do banco em UTC e em `Pacific/Kiritimati` (o mais distante). Isso pega erros de data que só aparecem em certo fuso. Nenhuma data é fixa: tudo parte de "hoje" em São Paulo. Para um arquivo só: `npm run db:test -- ../supabase/tests/<arquivo>.sql`.
 
@@ -231,7 +233,7 @@ Ficam em `supabase/tests/` e rodam com `npm run db:test`, que recria o banco sem
 | `010_estrutura.sql` | 9 | O schema `private` existe e `anon` não pode criar nada nele; a extensão `btree_gist` está instalada; os tipos (os 7 status de agendamento, origens, tipo de consentimento) existem; `private.hoje()` devolve a data de São Paulo em qualquer fuso. |
 | `020_cadastro_e_agenda.sql` | 50 | As tabelas do núcleo têm as colunas previstas, as 12 tabelas de `public` têm RLS ligada e nenhuma política vale para todos. Dois agendamentos confirmados não podem se sobrepor, mas encostar na folga de 15 minutos é permitido; faixas de atendimento também não se sobrepõem (a pausa de almoço, com duas faixas, passa). Celular fora do padrão é barrado. O cadastro cria a ficha, normaliza nome e celular, registra os aceites e ignora metadados hostis (`admin`, `role`) sem nunca criar administradora. Apagar a conta anonimiza a ficha e cancela os futuros, sem tocar nos passados. O histórico registra cada mudança de status. |
 | `030_horarios.sql` | 40 | `horarios_disponiveis` oferece só horário em que o serviço cabe inteiro numa faixa; respeita reservas e o intervalo de 15 minutos; aplica a antecedência mínima (também de um dia para o outro) e o horizonte de dias; bloqueios tiram só o que tocam; cancelado, faltou, recusado e reagendado não ocupam a agenda; serviço inativo não devolve nada; a lista é idêntica nos dois fusos; `anon` e `authenticated` enxergam só o resultado e não as tabelas por trás. |
-| `040_agendar.sql` | 36 | `criar_agendamento` valida na ordem certa e devolve o erro certo: sem sessão (inclusive conta banida), ficha incompleta, e-mail não confirmado, aceite pendente ou de versão antiga, serviço indisponível, limite de agendamentos futuros e horário indisponível (fora da grade, do expediente, no passado, além do horizonte, já reservado ou sobreposto). No sucesso nasce `confirmado` com preço, duração e prazo copiados do serviço; mudar o preço depois não altera o agendamento feito. Só `authenticated` pode chamá-la. |
+| `040_agendar.sql` | 39 | `criar_agendamento` valida na ordem certa e devolve o erro certo: sem sessão (inclusive conta banida), ficha incompleta, e-mail não confirmado, aceite pendente ou de versão antiga, serviço indisponível, preço diferente do que a cliente viu, limite de agendamentos futuros e horário indisponível (fora da grade, do expediente, no passado, além do horizonte, já reservado ou sobreposto). No sucesso nasce `confirmado` com preço, duração e prazo copiados do serviço; mudar o preço depois não altera o agendamento feito. Só `authenticated` pode chamá-la. |
 | `050_cliente_lgpd.sql` | 90 | Os direitos da cliente: aceitar os termos vigentes (idempotente, grava só o que ainda não foi aceito), ligar e desligar promoções com histórico, corrigir nome e celular, exportar todos os dados (só os dela) e anonimizar a conta (só o servidor pode; zera nome, e-mail, celular e `user_id`, cancela os futuros, mantém passados e consentimentos e bane a conta no Auth, de modo que um login ainda válido não agenda mais). Todas exigem sessão. Confere também as permissões de cada função por papel. |
 | `060_rls.sql` | 194 | A matriz de permissões da seção 7 do spec: para cada papel (visitante, cliente, administradora) e cada tabela e operação, o que pode e o que dá `42501`. Uma cliente só vê as próprias fichas, consentimentos e agendamentos; só a administradora com segundo fator (`aal2`) e linha em `private.admins` enxerga tudo; administradora com `aal1`, removida da lista ou com `admin: true` nos metadados vale como cliente comum; o código do segundo fator vale por 7 dias. Os privilégios são lidos do catálogo e comparados com o conjunto exato esperado, então uma tabela, função ou permissão nova que ninguém revisou derruba o teste. |
 | `070_admin.sql` | 192 | As funções da administradora: criar agendamento (ficha nova ou existente, preço combinado, passa por cima de faixa e bloqueio, mas nunca sobrepõe), alterar status (só as transições válidas; voltar a `confirmado` só se o horário continua livre; cada mudança deixa linha no histórico), editar, vincular e apagar ficha manual, substituir faixas (tudo ou nada). Quem não é administradora com `aal2`, ou foi removida, recebe `ACESSO_NEGADO`. Uma ficha anonimizada nunca é reativada. |
@@ -241,7 +243,7 @@ Ficam em `supabase/tests/` e rodam com `npm run db:test`, que recria o banco sem
 | `110_feedbacks.sql` | 23 | Avaliações: `enviar_feedback` apara o comentário, grava só o primeiro nome com autorização e começa `pendente`; recusa o segundo envio, atendimento não concluído ou de outra cliente, nota fora de 1 a 5 e comentário acima de 500 caracteres; sem autorização não guarda nome. `meus_agendamentos` diz o que já foi avaliado. A cliente vê só as próprias avaliações e `anon` não lê a tabela nem envia. Só a administradora modera, não aprova sem autorização, e só o aprovado aparece em `feedbacks_publicados()`. Ao excluir a conta, comentário e nome somem, a avaliação fica oculta e a nota continua. |
 | `120_portfolio_contato.sql` | 21 | Contato: a migração cria a linha única, o `id` só pode ser `true`, `anon` lê e não altera, cliente comum não altera, a administradora altera, e WhatsApp, Instagram e e-mail inválidos são recusados pelas constraints. Ninguém apaga a linha. Portfólio: caminho de imagem fora do padrão `<uuid>.webp` ou `.jpg` e imagem repetida são recusados; a administradora vê ativos e ocultos, cada foto nasce no próprio trabalho, `anon` só os ativos, e `anon` e cliente comum não criam nem apagam item. Storage: o bucket `portfolio` é público, tem 1 MB e só aceita WebP e JPEG; cliente comum não envia arquivo, a administradora envia. |
 
-Somando: 2 + 9 + 50 + 40 + 36 + 90 + 194 + 192 + 8 + 8 + 11 + 23 + 21 = 684.
+Somando: 2 + 9 + 50 + 40 + 39 + 90 + 194 + 192 + 8 + 8 + 11 + 23 + 21 = 687.
 
 ### Concorrência: `npm run db:concorrencia`
 

@@ -95,7 +95,7 @@ watch(
 );
 // Horários recarregados (outro serviço, "tentar de novo"): o dia ou a hora escolhidos podem ter deixado de existir.
 watch(horarios, (h) => {
-  if (!h || !resolvido.value) return;
+  if (!h || !resolvido.value || concluido.value) return;
   if (data.value && !porDia.value.has(data.value)) data.value = null;
   if (!horasDoDia.value.includes(hora.value)) hora.value = '';
 });
@@ -127,25 +127,63 @@ function avancar() {
   passo.value++;
 }
 
+// Última reserva enviada. Se a resposta se perdeu (internet, limite de tempo), o banco pode tê-la gravado: antes de
+// enviar outra, os agendamentos da cliente dizem se ela já existe.
+type Tentativa = {slug: string; nome: string; data: string; hora: string; inicio: string};
+let tentativa: Tentativa | null = null;
+const jaEstavaGravada = ref(false); // a cliente trocou a escolha, mas a reserva anterior tinha sido gravada
+const PODE_TER_GRAVADO = ['REDE', 'HORARIO_INDISPONIVEL', 'LIMITE_AGENDAMENTOS'];
+
+async function foiGravada(t: Tentativa) {
+  const {data: linhas, error} = await useSupabase()
+    .from('meus_agendamentos')
+    .select('id')
+    .eq('inicio', t.inicio)
+    .eq('servico_nome', t.nome)
+    .in('status', ['confirmado', 'reagendamento_pendente'])
+    .limit(1);
+  if (error) throw error;
+  return linhas.length > 0;
+}
+
+function concluir(t: Tentativa) {
+  jaEstavaGravada.value = t.slug !== servicoId.value || t.data !== data.value || t.hora !== hora.value;
+  concluido.value = true;
+  servicoId.value = t.slug;
+  data.value = t.data;
+  hora.value = t.hora;
+}
+
 async function confirmar() {
-  if (enviando.value || !servico.value || !data.value || !hora.value) return;
+  const inicio = horarios.value?.find((h) => h.data === data.value && h.hora === hora.value)?.inicio;
+  if (enviando.value || !servico.value || !data.value || !inicio) return;
+  const {id, slug, nome, preco} = servico.value;
+  const atual: Tentativa = {slug, nome, data: data.value, hora: hora.value, inicio};
   enviando.value = true;
   aviso.value = '';
   try {
+    if (tentativa && (await foiGravada(tentativa))) return concluir(tentativa);
+    tentativa = atual;
     const {error} = await useSupabase().rpc('criar_agendamento', {
-      p_servico_id: servico.value.id,
-      p_data: data.value,
-      p_hora: hora.value,
+      p_servico_id: id,
+      p_data: atual.data,
+      p_hora: atual.hora,
+      p_preco_centavos: preco,
     });
     if (error) throw error;
-    concluido.value = true;
+    concluir(atual);
   } catch (e) {
     const {codigo, mensagem} = traduzirErro(e);
+    if (tentativa === atual && PODE_TER_GRAVADO.includes(codigo) && (await foiGravada(atual).catch(() => false)))
+      return concluir(atual);
     aviso.value = mensagem;
     if (codigo === 'HORARIO_INDISPONIVEL') {
       hora.value = '';
       passo.value = 1;
       recarregar();
+    } else if (codigo === 'PRECO_ALTERADO') {
+      await carregar();
+      if (erro.value) aviso.value = traduzirErro({status: 0}).mensagem; // sem o preço novo na tela não há o que conferir
     } else if (codigo === 'NAO_AUTENTICADA') {
       passo.value = 2;
       sair(); // o token já não vale: zera a sessão local para o formulário pedir a entrada
@@ -157,6 +195,7 @@ async function confirmar() {
 
 function recomecar() {
   aviso.value = '';
+  tentativa = null;
   concluido.value = false;
   passo.value = 0;
   servicoId.value = '';
@@ -192,6 +231,9 @@ const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
         Endereço: {{ contato.linha1 }}, {{ contato.linha2 }}.
       </AlertDescription>
     </Alert>
+    <p v-if="jaEstavaGravada">
+      Sua tentativa anterior já tinha sido gravada, então não marcamos o segundo horário. Para trocar, fale com a Rachel.
+    </p>
     <p>Guarde este horário: não enviamos e-mail de confirmação.</p>
     <div class="flex flex-wrap gap-3">
       <Button size="lg" as-child><NuxtLink to="/meus-agendamentos">Ver meus agendamentos</NuxtLink></Button>

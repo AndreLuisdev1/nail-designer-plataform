@@ -1,6 +1,7 @@
 import {expect, test, type Page} from '@playwright/test';
 import {
   cadastrarNaEtapa,
+  consultar,
   criarContaApi,
   DIA_LIVRE,
   emailNovo,
@@ -165,6 +166,66 @@ test('sem conexão, mostra o erro e o botão volta a funcionar; entrando pela co
   await confirmar(page).click();
   await expect(page.getByRole('heading', {name: 'Pronto.', exact: true})).toBeVisible();
   expect(await meusAgendamentos(conta.token)).toHaveLength(1);
+});
+
+/** O banco grava a reserva, mas a resposta não chega ao navegador. */
+const perderResposta = (page: Page) =>
+  page.route('**/rpc/criar_agendamento', async (r) => {
+    await r.fetch();
+    await r.abort();
+  });
+
+test('resposta perdida depois de gravar: mostra "Pronto" e não marca de novo', async ({page}) => {
+  const conta = await criarContaApi();
+  await irParaOsDados(page, 'remocao');
+  await entrarPelaAba(page, conta.email);
+  await perderResposta(page);
+  await confirmar(page).click();
+  await expect(page.getByRole('heading', {name: 'Pronto.', exact: true})).toBeVisible();
+  expect(await meusAgendamentos(conta.token)).toHaveLength(1);
+});
+
+test('resposta perdida e outra hora escolhida: mostra a reserva que já existe, sem criar a segunda', async ({page}) => {
+  const [primeira] = await livres('remocao');
+  const conta = await criarContaApi();
+  await irParaOsDados(page, 'remocao');
+  await entrarPelaAba(page, conta.email);
+  await perderResposta(page);
+  await page.route('**/rest/v1/meus_agendamentos*', (r) => r.abort());
+  await confirmar(page).click();
+  await expect(page.getByRole('alert').filter({hasText: 'Sem conexão com o servidor.'})).toBeVisible({timeout: 20_000});
+
+  await page.unroute('**/rest/v1/meus_agendamentos*');
+  await page.getByRole('button', {name: 'Voltar', exact: true}).click();
+  await page.getByRole('button', {name: 'Voltar', exact: true}).click();
+  await page.getByRole('group', {name: /Horários livres em/}).getByRole('button').last().click();
+  await page.getByRole('button', {name: 'Continuar'}).click();
+  await page.getByRole('button', {name: 'Continuar'}).click();
+  await confirmar(page).click();
+  await expect(page.getByText('Sua tentativa anterior já tinha sido gravada')).toBeVisible();
+  await expect(page.getByText(`às ${primeira!.hora}`)).toBeVisible();
+  expect(await meusAgendamentos(conta.token)).toHaveLength(1);
+});
+
+test('preço mudou com a página aberta: mostra o novo valor e só grava depois de confirmar de novo', async ({page}) => {
+  const conta = await criarContaApi();
+  const [antes] = await consultar<{preco_centavos: number}>(
+    "select preco_centavos from public.servicos where slug = 'remocao'",
+  );
+  await irParaOsDados(page, 'remocao');
+  await entrarPelaAba(page, conta.email);
+  try {
+    await consultar("update public.servicos set preco_centavos = 98700 where slug = 'remocao'");
+    await confirmar(page).click();
+    await expect(page.getByRole('alert').filter({hasText: 'O preço deste serviço mudou.'})).toBeVisible();
+    await expect(page.getByText(/R\$\s987/).first()).toBeVisible();
+    expect(await meusAgendamentos(conta.token)).toHaveLength(0);
+    await confirmar(page).click();
+    await expect(page.getByRole('heading', {name: 'Pronto.', exact: true})).toBeVisible();
+    expect(await meusAgendamentos(conta.token)).toHaveLength(1);
+  } finally {
+    await consultar("update public.servicos set preco_centavos = $1 where slug = 'remocao'", [antes!.preco_centavos]);
+  }
 });
 
 test('sessão que acabou na hora de confirmar volta aos dados, sem "Confirmar"', async ({page}) => {

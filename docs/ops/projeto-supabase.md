@@ -56,7 +56,7 @@ npx supabase --workdir .. link --project-ref <REF>
 
 O `login` abre o navegador para você autorizar. O `link` termina com uma mensagem de que ligou o projeto; ele pode pedir a senha do banco (passo 2).
 
-Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas do banco; estão em `supabase/migrations/`. São 24 arquivos: 11 do núcleo (do `20261201000100_` ao `20261201001000_`), 8 do painel, 4 da versão 1.1 e 1 do portfólio em leque (o dono informou que as 23 primeiras já estão aplicadas no projeto real, e a 24ª foi aplicada em 19/12/2026):
+Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas do banco; estão em `supabase/migrations/`. São 25 arquivos: 11 do núcleo (do `20261201000100_` ao `20261201001000_`), 8 do painel, 4 da versão 1.1, 1 do portfólio em leque e 1 da conferência de preço (o dono informou que as 23 primeiras já estão aplicadas no projeto real, e a 24ª foi aplicada em 19/12/2026; a 25ª precisa ser aplicada antes de publicar o site que a usa):
 
 - `20261202000100_faixas_atendimento.sql`
 - `20261202000200_servico_mostrar_duracao.sql`
@@ -71,8 +71,9 @@ Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas 
 - `20261207000100_portfolio_e_contato.sql`
 - `20261207000200_sem_cupom.sql`
 - `20261218000100_portfolio_trabalho.sql` (coluna `trabalho` de `portfolio_itens`, que junta as fotos da mesma unha)
+- `20261223000100_agendar_confere_preco.sql` (`criar_agendamento` confere o preço que a cliente viu)
 
-Num projeto novo, a CLI lista os 24. Aplique-os antes de publicar a função `redefinir-senha` (passo 6), que depende da `20261205000100_`, e antes de publicar o site, porque o site lê as tabelas novas.
+Num projeto novo, a CLI lista os 25. Aplique-os antes de publicar a função `redefinir-senha` (passo 6), que depende da `20261205000100_`, e antes de publicar o site, porque o site lê as tabelas novas.
 
 A migração `20261202000100_` apaga a tabela `expediente` e se recusa a rodar, interrompendo o `db push`, se ela tiver linhas. Num projeto novo, ela está vazia.
 

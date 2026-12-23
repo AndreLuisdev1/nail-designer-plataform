@@ -2,7 +2,7 @@
 
 Estado em 19/12/2026. O banco é um projeto Supabase com PostgreSQL 17. O site Nuxt, que é estático, fala com ele pela API de dados (tabelas com RLS e funções).
 
-A fonte de verdade são as 24 migrações em `supabase/migrations/`. Este documento resume o que elas fazem e por quê. O dicionário de colunas está em `supabase/migrations/20261201000200_tabelas.sql` (cada tabela tem comentário) e em `20261202000100_faixas_atendimento.sql`.
+A fonte de verdade são as 25 migrações em `supabase/migrations/`. Este documento resume o que elas fazem e por quê. O dicionário de colunas está em `supabase/migrations/20261201000200_tabelas.sql` (cada tabela tem comentário) e em `20261202000100_faixas_atendimento.sql`.
 
 RLS (Row Level Security) é a regra do Postgres que filtra, por quem consulta, as linhas que uma tabela devolve.
 
@@ -158,7 +158,7 @@ Erros de negócio têm SQLSTATE `P0001`, `message` com um código estável e `de
 
 | Função | Regras e erros |
 |---|---|
-| `criar_agendamento(p_servico_id, p_data, p_hora)` | Pega o lock da agenda e confere, nesta ordem: `NAO_AUTENTICADA` (sem sessão, sessão anônima ou conta banida), `DADOS_INCOMPLETOS` (sem ficha, nome ou celular), `EMAIL_NAO_CONFIRMADO`, `ACEITE_PENDENTE` (versão vigente dos termos e da privacidade), `SERVICO_INDISPONIVEL`, `LIMITE_AGENDAMENTOS` (futuros confirmados ≥ máximo), `HORARIO_INDISPONIVEL` (não está nos horários livres, ou perdeu a corrida). Nasce `confirmado`, origem `site`, com a fotografia de preço, duração, intervalo e prazo. |
+| `criar_agendamento(p_servico_id, p_data, p_hora, p_preco_centavos)` | Pega o lock da agenda e confere, nesta ordem: `NAO_AUTENTICADA` (sem sessão, sessão anônima ou conta banida), `DADOS_INCOMPLETOS` (sem ficha, nome ou celular), `EMAIL_NAO_CONFIRMADO`, `ACEITE_PENDENTE` (versão vigente dos termos e da privacidade), `SERVICO_INDISPONIVEL`, `PRECO_ALTERADO` (o preço que a cliente viu não é mais o do serviço; o parâmetro é opcional e nulo não confere), `LIMITE_AGENDAMENTOS` (futuros confirmados ≥ máximo), `HORARIO_INDISPONIVEL` (não está nos horários livres, ou perdeu a corrida). Nasce `confirmado`, origem `site`, com a fotografia de preço, duração, intervalo e prazo. |
 | `aceitar_termos_vigentes()` | Grava o aceite das versões atuais só do documento cujo último aceite não é da versão vigente. |
 | `definir_consentimento_promocoes(p_concedido)` | Nova linha no histórico (concede ou revoga). |
 | `atualizar_meus_dados(p_nome, p_celular)` | Valida e normaliza (`NOME_INVALIDO`, `CELULAR_INVALIDO`). É a única que cria a ficha que faltar. O e-mail não muda aqui. |
@@ -240,6 +240,7 @@ Segredos ficam só em variáveis de ambiente do Supabase (RNF-06).
 | 22 | `20261207000100_portfolio_e_contato.sql` | tabelas `portfolio_itens` e `contato`, bucket `portfolio` do Storage e a política de escrita da administradora |
 | 23 | `20261207000200_sem_cupom.sql` | apaga a coluna `max_tentativas_cupom_hora` de `configuracoes` (cupons saíram dos planos) |
 | 24 | `20261218000100_portfolio_trabalho.sql` | coluna `portfolio_itens.trabalho` (uuid), que junta as fotos da mesma unha |
+| 25 | `20261223000100_agendar_confere_preco.sql` | `criar_agendamento` recebe o preço que a cliente viu e recusa se ele mudou |
 
 `supabase/seed.sql` (só local, nunca vai em migração) cria 3 categorias, 6 serviços de exemplo e faixas para os próximos dias. `supabase/helpers-teste.sql` cria o schema `testes`, também só do ambiente local.
 

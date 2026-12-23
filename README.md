@@ -75,7 +75,7 @@ O DESIGN.md, seção 6, explica o porquê de cada escolha.
 
 **Backup criptografado.** Todo dia o GitHub Actions gera um dump do banco, criptografa com `age` e guarda o arquivo por 30 dias num release em rascunho, que só quem tem permissão de escrita no repositório vê. O dump não leva sessões, tokens nem o log de acesso do Auth, e também não leva as fotos do portfólio, que ficam no Storage (as originais devem ficar com a Rachel, porque o painel só envia a foto já recortada). A restauração está provada num Supabase local (`npm run db:restaurar-teste`), e o roteiro está em [docs/ops/backup.md](docs/ops/backup.md).
 
-**Migrações à mão em produção.** O deploy publica só o site; as migrações do `supabase/migrations/` não sobem sozinhas no projeto real e cada uma é rodada no SQL Editor do Supabase. Se o site pedir uma coluna que o banco não tem, o painel avisa que falta aplicar uma migração, em vez de mostrar "Algo deu errado".
+**Migrações à mão em produção.** O deploy publica só o site; as migrações do `supabase/migrations/` não sobem sozinhas no projeto real e cada uma é rodada no SQL Editor do Supabase. Se o site pedir uma coluna ou função que o banco não tem, o painel avisa que falta aplicar uma migração, em vez de mostrar "Algo deu errado".
 
 **Custo de R$ 0.** Só planos gratuitos: Cloudflare Workers, Supabase Free e GitHub Actions. O mesmo workflow do backup mantém o projeto Supabase ativo, porque o plano gratuito pausa projetos parados.
 
@@ -85,9 +85,9 @@ O DESIGN.md, seção 6, explica o porquê de cada escolha.
 
 | Camada | Tamanho |
 |---|---|
-| Unidade (Vitest) | 302 testes em 28 arquivos |
+| Unidade (Vitest) | 306 testes em 29 arquivos |
 | Navegador (Playwright, celular e desktop, com axe) | 121 testes, 242 execuções |
-| Banco (pgTAP, nos dois fusos) | 684 verificações em 13 arquivos |
+| Banco (pgTAP, nos dois fusos) | 687 verificações em 13 arquivos |
 | Concorrência entre sessões reais | 5 casos |
 | Cadastro e login sem navegador | 5 casos |
 | Backup e restauração (só local) | 1 script |
@@ -201,7 +201,7 @@ A versão 1.0 técnica está no ar, ligada ao projeto Supabase real. A versão 1
 - Os testes de navegador rodam só em Chromium (Pixel 7 emulado e desktop). Não há Safari nem Firefox.
 - A restauração do backup está provada só no banco local, não no projeto hospedado.
 
-O repositório tem 24 migrações. As 23 primeiras foram aplicadas no projeto real pelo dono (a última delas em 07/12/2026), e a 24ª, `20261218000100_portfolio_trabalho` (coluna `trabalho` do portfólio), foi rodada no SQL Editor em 19/12/2026, depois de o portfólio quebrar sem ela. Dois pontos não foram conferidos na fonte: se as duas Edge Functions estão publicadas (o DESIGN.md registra como informado pelo dono) e se o workflow de backup já rodou no GitHub (a confirmar na aba Actions).
+O repositório tem 25 migrações. As 23 primeiras foram aplicadas no projeto real pelo dono (a última delas em 07/12/2026), e a 24ª, `20261218000100_portfolio_trabalho` (coluna `trabalho` do portfólio), foi rodada no SQL Editor em 19/12/2026, depois de o portfólio quebrar sem ela. A 25ª, `20261223000100_agendar_confere_preco`, tem de ser rodada antes de o site que a usa ser publicado: sem ela, agendar falha. Dois pontos não foram conferidos na fonte: se as duas Edge Functions estão publicadas (o DESIGN.md registra como informado pelo dono) e se o workflow de backup já rodou no GitHub (a confirmar na aba Actions).
 
 ## Licença
 
