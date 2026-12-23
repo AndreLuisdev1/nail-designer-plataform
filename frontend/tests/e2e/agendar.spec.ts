@@ -185,7 +185,7 @@ test('resposta perdida depois de gravar: mostra "Pronto" e não marca de novo', 
   expect(await meusAgendamentos(conta.token)).toHaveLength(1);
 });
 
-test('resposta perdida e outra hora escolhida: mostra a reserva que já existe, sem criar a segunda', async ({page}) => {
+test('resposta perdida e outro serviço escolhido: mostra a reserva que já existe, sem criar a segunda', async ({page}) => {
   const [primeira] = await livres('remocao');
   const conta = await criarContaApi();
   await irParaOsDados(page, 'remocao');
@@ -196,9 +196,12 @@ test('resposta perdida e outra hora escolhida: mostra a reserva que já existe, 
   await expect(page.getByRole('alert').filter({hasText: 'Sem conexão com o servidor.'})).toBeVisible({timeout: 20_000});
 
   await page.unroute('**/rest/v1/meus_agendamentos*');
-  await page.getByRole('button', {name: 'Voltar', exact: true}).click();
-  await page.getByRole('button', {name: 'Voltar', exact: true}).click();
-  await page.getByRole('group', {name: /Horários livres em/}).getByRole('button').last().click();
+  // outro serviço, e não outra hora: o dia pode ter um horário só, e aí a "outra" hora seria a mesma
+  for (let i = 0; i < 3; i++) await page.getByRole('button', {name: 'Voltar', exact: true}).click();
+  await page.getByRole('radio', {name: /^Esmaltação em gel/}).click();
+  await page.getByRole('button', {name: 'Continuar'}).click();
+  await page.locator(DIA_LIVRE).first().click();
+  await page.getByRole('group', {name: /Horários livres em/}).getByRole('button').first().click();
   await page.getByRole('button', {name: 'Continuar'}).click();
   await page.getByRole('button', {name: 'Continuar'}).click();
   await confirmar(page).click();

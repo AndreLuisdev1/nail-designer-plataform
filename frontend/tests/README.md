@@ -147,7 +147,7 @@ Cria agendamentos reais no banco local e confere o resultado pela API, com o tok
 - Duplo clique em "Confirmar" cria um só agendamento.
 - Quarta reserva da mesma conta mostra o limite, e o botão continua disponível.
 - Sem conexão, mostra o erro; ao voltar, o mesmo botão confirma. Quem entra por uma conta que já existe vê "Pronto." sem nome.
-- A reserva é gravada, mas a resposta se perde: aparece "Pronto" e o banco tem uma linha só. Se a cliente troca a hora antes de tentar de novo, o site mostra a reserva que já existe em vez de criar a segunda.
+- A reserva é gravada, mas a resposta se perde: aparece "Pronto" e o banco tem uma linha só. Se a cliente troca a escolha antes de tentar de novo, o site mostra a reserva que já existe em vez de criar a segunda.
 - O preço muda com a página aberta: nada é gravado, o novo valor aparece e a segunda confirmação grava.
 - Sessão que expirou na hora de confirmar volta para "Seus dados".
 
