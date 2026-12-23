@@ -112,8 +112,7 @@ Variante sem container: `bash <caminho-do-repositório>/supabase/backup/restaura
 
 ### Cuidados com o `restaurar.sh`
 
-- O script roda `truncate public.configuracoes`, que esvazia a tabela de regras da agenda antes de restaurar (as migrações já criam uma linha, e a restauração colidiria com ela). Por isso o script recusa qualquer URL de banco que não seja local. Aponte só para um banco local que possa ser apagado.
-- Desde a versão 1.1, a migração `20261207000100_` também insere uma linha em `public.contato`, e o script esvazia só `configuracoes`. O `pg_restore` roda com `--exit-on-error`, então a restauração deve parar com chave duplicada em `contato`. Não rodei: confirme com `npm run db:restaurar-teste`. Se falhar, o script precisa de um `truncate public.contato` (mudança de código, que esta documentação não fez).
+- O script roda `truncate public.configuracoes, public.contato`: as migrações já inserem uma linha em cada uma, e a restauração colidiria com elas. Por isso o script recusa qualquer URL de banco que não seja local. Aponte só para um banco local que possa ser apagado.
 - A URL de superusuário leva a senha na linha de comando, e outros programas do computador podem lê-la. Num Supabase local de teste não há problema (a senha local é `postgres`). Num servidor de verdade, não use este jeito.
 - O script restaura só os dados (`--data-only`): as tabelas vêm das migrações. Por isso o banco precisa ter sido criado com `db reset --no-seed`, e a pasta `supabase/migrations/` precisa estar na mesma versão do dia da cópia.
 
