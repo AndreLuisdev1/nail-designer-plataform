@@ -224,6 +224,26 @@ test('mudar de semana mostra o esqueleto, sem as reservas da semana anterior; o 
   soltar();
 });
 
+test('agenda que não carregou não diz "Sem reservas" e deixa tentar de novo', async ({page}) => {
+  const rota = '**/rest/v1/agenda_admin*';
+  await page.route(rota, (r) =>
+    r.request().method() === 'OPTIONS'
+      ? r.continue()
+      : r.fulfill({status: 400, json: {code: 'XX000', message: 'falha'}, headers: {'access-control-allow-origin': '*'}}),
+  );
+  await entrarNoPainel(page, await criarAdminApi());
+  const tentar = page.getByRole('button', {name: 'Tentar de novo'});
+  await expect(tentar).toBeVisible();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByText('Sem reservas neste dia.')).toHaveCount(0);
+
+  await page.unroute(rota);
+  await tentar.click();
+  await expect(page.locator('main h2')).toHaveCount(7);
+  await expect(tentar).toHaveCount(0);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
 test('falha ao mudar a situação mostra o aviso com foco, mesmo depois de recarregar a agenda', async ({page}) => {
   const {nome} = await reservaDoSite();
   await entrarNoPainel(page, await criarAdminApi());

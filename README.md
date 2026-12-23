@@ -85,8 +85,8 @@ O DESIGN.md, seção 6, explica o porquê de cada escolha.
 
 | Camada | Tamanho |
 |---|---|
-| Unidade (Vitest) | 306 testes em 29 arquivos |
-| Navegador (Playwright, celular e desktop, com axe) | 121 testes, 242 execuções |
+| Unidade (Vitest) | 308 testes em 29 arquivos |
+| Navegador (Playwright, celular e desktop, com axe) | 130 testes, 260 execuções |
 | Banco (pgTAP, nos dois fusos) | 687 verificações em 13 arquivos |
 | Concorrência entre sessões reais | 5 casos |
 | Cadastro e login sem navegador | 5 casos |

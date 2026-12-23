@@ -201,7 +201,7 @@ onMounted(carregar);
 </script>
 
 <template>
-  <section aria-labelledby="portfolio-painel" class="flex flex-col gap-4">
+  <section aria-labelledby="portfolio-painel" :data-sem-puxar="etapa === 'recorte' || undefined" class="flex flex-col gap-4">
     <h2 id="portfolio-painel">Portfólio</h2>
     <Alert v-if="erro" variant="warning" role="alert" class="entrada"><AlertDescription>{{ erro }}</AlertDescription></Alert>
 

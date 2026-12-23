@@ -38,7 +38,7 @@ npm run db:env
 - O `storage-api` também fica ligado (não está no `-x`): `conteudo.spec.ts` envia, lê e apaga fotos do bucket `portfolio`. O job `banco` do CI também o liga, porque a migração do portfólio cria o bucket no schema `storage`.
 - O `edge-runtime` fica ligado de propósito: serve as Edge Functions `excluir-conta` e `redefinir-senha` (`supabase/functions/`) em `<URL>/functions/v1/<nome>`, e os testes do navegador as chamam de verdade. No CI, antes dos testes, as duas funções recebem uma chamada de aquecimento para a primeira não estourar o tempo.
 
-## Testes de unidade (306 testes em 29 arquivos)
+## Testes de unidade (308 testes em 29 arquivos)
 
 Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 
@@ -91,7 +91,7 @@ Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 | `app/lib/utils.test.ts` | 2 | A função `cn`, que junta classes do Tailwind, mantém os tamanhos de texto dos tokens ao lado de uma cor e deixa vencer o último entre dois tamanhos. |
 | `tests/classes.test.ts` | 3 | Duas classes do Tailwind coladas (`min-w-0has-[>svg]`) viram uma classe que não existe e o estilo some sem erro. O teste confere que o verificador reconhece isso e que nenhum arquivo de `app/` tem classe colada. |
 | `tests/movimento.test.ts` | 4 | Lê o código de `app/` e barra o que as regras de animação proíbem: `transition: all`, `ease-in`, `scale(0)` e animação em loop sem `motion-reduce:animate-none`. Também confere que o `main.css` trata `prefers-reduced-motion`. |
-| `tests/puxar.test.ts` | 1 | O gesto "puxe para atualizar" (`app/utils/puxar.ts`): o indicador anda metade do que o dedo anda, fica em 0 se o deslocamento é negativo e para no máximo (`MAXIMO_PX`, 96 px). |
+| `tests/puxar.test.ts` | 3 | O gesto "puxe para atualizar" (`app/utils/puxar.ts`): o indicador anda metade do que o dedo anda, fica em 0 se o deslocamento é negativo e para no máximo (`MAXIMO_PX`, 96 px). O gesto começa no topo de uma página só de leitura e não começa quando a recarga apagaria o que está sendo preenchido. |
 | `tests/csp.test.ts` | 6 | O `aplicarCsp` (`scripts/aplicar-csp.mjs`) troca o marcador do `_headers` pela origem do Supabase, e só por ela. O arquivo usa o marcador no `connect-src` e no `img-src` (as fotos do portfólio); o teste confere o `connect-src`. Recusa `http` fora do ambiente local, esquemas perigosos e host com caractere que injetaria diretiva (`;`, `$&`, `*`, `,`). Importa porque a CSP é uma das defesas contra script injetado. |
 | `tests/e2e/servidor.test.ts` | 5 | O servidor estático dos testes do navegador (`tests/e2e/servidor.mjs`) serve o site com os mesmos cabeçalhos do `_headers`, resolve `/sobre`, responde 404 com o `404.html`, não entrega arquivo fora da pasta (`/../`, `%2e%2e`, `..%5c`) e lê os cabeçalhos do bloco `/*` do `_headers`. |
 
@@ -100,11 +100,11 @@ Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 - `npm run check:contrast` (`design-system/scripts/check-contrast.mjs`): lê `design-system/tokens.json` e confere o contraste WCAG AA de 56 pares de cor, no modo claro e no escuro (112 no total) (texto, botões, indicadores marcados, foco, status). Falha se um par ficar abaixo do mínimo (4,5 para texto, 3 para componentes).
 - `npm run check:tokens` (`scripts/check-tokens.mjs`): procura cor em hex ou `px` solto em `app/pages`, `layouts`, `components` (inclusive `components/ui`), `features`, `data`, `composables`, `app.vue` e `error.vue`. Os dois arquivos soltos vão por uma pasta temporária, porque o validador só aceita pasta.
 
-## Testes no navegador (Playwright): 122 testes, 244 execuções
+## Testes no navegador (Playwright): 130 testes, 260 execuções
 
-Abrem o site gerado (`npm run generate`) em `http://127.0.0.1:3100`, servido com os cabeçalhos de produção, e falam com o Supabase local. Cada teste roda em dois aparelhos, `celular` (Pixel 7) e `desktop`: 250 execuções. Duas ficam puladas de propósito (o botão "Menu" só existe no celular e o resumo lateral só no desktop), e o teste do calendário também se pula no último dia do mês. Localmente usa o Edge instalado; no CI, o Chromium. Não há teste em Safari nem em Firefox.
+Abrem o site gerado (`npm run generate`) em `http://127.0.0.1:3100`, servido com os cabeçalhos de produção, e falam com o Supabase local. Cada teste roda em dois aparelhos, `celular` (Pixel 7) e `desktop`: 260 execuções. Seis ficam puladas de propósito (o botão "Menu" só existe no celular, o resumo lateral só no desktop e os quatro testes de "puxe para atualizar" só no celular), e o teste do calendário também se pula no último dia do mês. Localmente usa o Edge instalado; no CI, o Chromium. Não há teste em Safari nem em Firefox.
 
-Os números deste título (125 testes, 250 execuções) e da tabela abaixo somam os 8 arquivos da tabela. Para conferir pelo Playwright, rode `npx playwright test --list`.
+Os números deste título (130 testes, 260 execuções) e da tabela abaixo somam os 9 arquivos da tabela. Para conferir pelo Playwright, rode `npx playwright test --list`.
 
 | Arquivo | Testes |
 |---|---|
@@ -113,9 +113,10 @@ Os números deste título (125 testes, 250 execuções) e da tabela abaixo somam
 | `conta.spec.ts` | 12 |
 | `leitura.spec.ts` | 10 |
 | `area.spec.ts` | 23 |
-| `painel.spec.ts` | 36 |
+| `painel.spec.ts` | 37 |
 | `feedback.spec.ts` | 2 |
 | `conteudo.spec.ts` | 4 |
+| `puxar.spec.ts` | 4 |
 
 Ajudantes (não são testes): `ajudantes.ts` (montar cenário pela API e pelo banco, entrar no painel), `totp.ts` (gera o código do segundo fator) e `servidor.mjs` (o servidor estático).
 
@@ -192,12 +193,12 @@ Cria agendamentos reais no banco local e confere o resultado pela API, com o tok
 - Token falso, ausente ou a chave pública (que não é de uma pessoa): a função responde 401 e nada muda no banco.
 - Erro 500 ou falha de rede: mensagem na tela, sessão mantida, botão volta a funcionar; clique duplo manda um só pedido.
 
-### painel.spec.ts (36): o painel da administradora
+### painel.spec.ts (37): o painel da administradora
 
 Roda contra o banco e as funções locais. A conta de administradora é criada pelo próprio teste, e o código do segundo fator (TOTP) é calculado por `totp.ts`.
 
 - Entrada (6): uma administradora sem fator ativa o código na tela e entra; código errado deixa tentar de novo; sessão com 8 dias no aparelho pede a senha e apaga o que guardou; cliente comum vê o aviso já na senha e nunca é levada a ativar código; senha sem o código não deixa nada guardado no aparelho; "Sair" limpa o armazenamento.
-- Agenda (7): mostra a reserva feita pelo site no dia certo, com nome e celular; marcar "concluído" muda a situação no banco; cancelar pede confirmação e grava o motivo no histórico; a reserva nova ganha o selo "Nova" e o perde depois de sair da agenda e voltar; trocar de semana mostra o esqueleto e não mistura reservas; falha ao mudar a situação mostra o aviso com foco; "concluído" e "faltou" não aparecem para reserva que ainda não começou.
+- Agenda (8): quando a leitura falha, não diz "Sem reservas" e oferece "Tentar de novo"; mostra a reserva feita pelo site no dia certo, com nome e celular; marcar "concluído" muda a situação no banco; cancelar pede confirmação e grava o motivo no histórico; a reserva nova ganha o selo "Nova" e o perde depois de sair da agenda e voltar; trocar de semana mostra o esqueleto e não mistura reservas; falha ao mudar a situação mostra o aviso com foco; "concluído" e "faltou" não aparecem para reserva que ainda não começou.
 - Marcar horário (6): cliente nova cria a ficha manual e a reserva; cliente existente é achada pela busca (sem acento e pelo celular); o preço digitado em reais é o que fica gravado e um preço inválido mostra erro; sem o dia, o foco vai ao dia; os serviços são relidos ao abrir e, se falhar, avisa; horário ocupado mostra o aviso.
 - Serviços (5): serviço novo com categoria nova aparece no site com o endereço nascido do nome; editar o preço muda o site e não muda uma reserva já feita; desmarcar "mostrar duração" esconde a duração e desativar tira o serviço do site; campo inválido mostra erro e foca nele; ao corrigir um nome repetido, salva sem criar a categoria de novo.
 - Horários (3): uma faixa nova vira horário no site, sobreposição é recusada e semana passada é só leitura; copiar a semana anterior cria as faixas e avisa do que o site ainda não mostra; mexer em faixa com reserva pede confirmação citando a cliente e não mexe na reserva.
@@ -218,6 +219,10 @@ Roda contra o Supabase local com o `storage-api` ligado.
 - Portfólio: a Rachel envia uma imagem, arrasta e dá zoom no recorte (a tela passa no axe), usa o recorte e salva sem título (o foco vai ao campo), depois com título. O arquivo existe no armazenamento público, e `/portfolio` mostra a foto com 960 px de largura, com a descrição e sem as fotos da prévia. Ocultar a foto a tira do site e mostra "Oculta" no painel. Excluir apaga o item do banco e o arquivo deixa de responder 200.
 - Leque: três fotos com o mesmo `trabalho` ficam numa linha só, com o título como cabeçalho; o leque troca pela seta do teclado (com ele em foco) e pelo botão, desativa a seta da ponta e passa o foco para a outra, e passa no axe.
 - Acesso: sem ser administradora, enviar um arquivo ao bucket `portfolio` e criar um item pela API recusam com erro (400 ou mais).
+
+### puxar.spec.ts (4): puxe para atualizar
+
+Só no celular, com toques de verdade no navegador. Numa página só de leitura, puxar recarrega. No agendamento, não apaga o que a cliente preencheu. Com a cliente conectada, não derruba a sessão em nenhuma página. No painel, atualiza a agenda e não apaga o que a Rachel digita em "Marcar".
 
 ## Cadastro e login: `npm run db:cadastro`
 
