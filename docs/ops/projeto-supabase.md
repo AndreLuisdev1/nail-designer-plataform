@@ -224,9 +224,9 @@ O workflow `.github/workflows/backup.yml` já está na `main`, e o GitHub só de
 
 No GitHub: aba Actions, workflow "Backup", "Run workflow". Espere acabar.
 
-Você deve ver a rodada verde e, no fim da página dela, um artefato `backup-<número>`. Se ficar vermelha, abra o log: o passo que falhou diz onde. O log não mostra o endereço do banco.
+Você deve ver a rodada verde e, na página "Releases" do repositório, um rascunho "Backup AAAA-MM-DD" com o arquivo `.age`. Não publique o rascunho. Se ficar vermelha, abra o log: o passo que falhou diz onde. O log não mostra o endereço do banco.
 
-Baixe o artefato e restaure localmente, seguindo [backup.md](backup.md), seção "Restaurar". Faça isso numa pasta fora do repositório: a cópia aberta tem dados de clientes, e o repositório é público. Essa primeira restauração prova o caminho (dump, criptografia, restauração) com o banco ainda quase vazio. A prova com dados vem no passo 15, com uma conta de teste.
+Baixe o arquivo do rascunho e restaure localmente, seguindo [backup.md](backup.md), seção "Restaurar". Faça isso numa pasta fora do repositório: a cópia aberta tem dados de clientes, e o repositório é público. Essa primeira restauração prova o caminho (dump, criptografia, restauração) com o banco ainda quase vazio. A prova com dados vem no passo 15, com uma conta de teste.
 
 ## 11. Cadastrar os serviços e os horários reais
 

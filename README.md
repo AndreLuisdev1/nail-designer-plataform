@@ -73,7 +73,7 @@ O DESIGN.md, seção 6, explica o porquê de cada escolha.
 
 **Sem reserva dupla.** Duas barreiras no banco: as funções de agenda se enfileiram com um lock (`pg_advisory_xact_lock`), e uma restrição `EXCLUDE` barra qualquer escrita que sobreponha outra, inclusive a folga de 15 minutos. `npm run db:concorrencia` abre duas sessões reais disputando o mesmo horário e prova cada barreira sozinha.
 
-**Backup criptografado.** Todo dia o GitHub Actions gera um dump do banco, criptografa com `age` e guarda o arquivo por 30 dias. O dump não leva sessões, tokens nem o log de acesso do Auth, e também não leva as fotos do portfólio, que ficam no Storage (as originais devem ficar com a Rachel, porque o painel só envia a foto já recortada). A restauração está provada num Supabase local (`npm run db:restaurar-teste`), e o roteiro está em [docs/ops/backup.md](docs/ops/backup.md).
+**Backup criptografado.** Todo dia o GitHub Actions gera um dump do banco, criptografa com `age` e guarda o arquivo por 30 dias num release em rascunho, que só quem tem permissão de escrita no repositório vê. O dump não leva sessões, tokens nem o log de acesso do Auth, e também não leva as fotos do portfólio, que ficam no Storage (as originais devem ficar com a Rachel, porque o painel só envia a foto já recortada). A restauração está provada num Supabase local (`npm run db:restaurar-teste`), e o roteiro está em [docs/ops/backup.md](docs/ops/backup.md).
 
 **Migrações à mão em produção.** O deploy publica só o site; as migrações do `supabase/migrations/` não sobem sozinhas no projeto real e cada uma é rodada no SQL Editor do Supabase. Se o site pedir uma coluna que o banco não tem, o painel avisa que falta aplicar uma migração, em vez de mostrar "Algo deu errado".
 

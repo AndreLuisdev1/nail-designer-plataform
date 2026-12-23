@@ -9,7 +9,8 @@ O workflow `Backup` roda todo dia às 06:00 UTC (03:00 em Brasília) e também q
 1. Acessa a API e o banco do projeto Supabase. Essa atividade impede que o plano gratuito pause o projeto por falta de uso.
 2. Gera uma cópia do banco com `pg_dump` (programa do Postgres que exporta o banco) pelo script `supabase/backup/dump.sh`.
 3. Criptografa a cópia com `age` (programa de criptografia) usando a chave pública que está na variável `AGE_PUBLIC_KEY`, e apaga a cópia sem criptografia.
-4. Guarda só o arquivo criptografado como artefato (arquivo que o GitHub anexa à rodada), com o nome `agenda-AAAA-MM-DD.dump.age`, por 30 dias.
+4. Guarda só o arquivo criptografado, com o nome `agenda-AAAA-MM-DD.dump.age`, num release em rascunho (página "Releases" do repositório, visível só para quem tem permissão de escrita).
+5. Apaga os rascunhos de backup que completaram 30 dias.
 
 A conexão do job com o banco exige criptografia (`PGSSLMODE=require`). O log da rodada não mostra a URL do banco nem o conteúdo da cópia.
 
@@ -31,9 +32,11 @@ Não entram:
 
 ## Onde a cópia fica e quem pode baixar
 
-Na página da rodada, na aba Actions do repositório, em "Artifacts". O arquivo vem dentro de um `.zip`. Depois de 30 dias o GitHub apaga.
+Na página "Releases" do repositório, nos itens "Backup AAAA-MM-DD" marcados como "Draft" (rascunho). Entre no GitHub com a sua conta e baixe o arquivo `.age` direto, sem `.zip`. O workflow apaga cada cópia quando ela completa 30 dias.
 
-O repositório é público. Qualquer pessoa com conta no GitHub pode baixar os artefatos de um repositório público. A criptografia é a única proteção: quem não tem a chave privada recebe um arquivo ilegível. Por isso:
+O repositório é público, mas um release em rascunho só aparece para quem tem permissão de escrita nele (os donos, os colaboradores e os aplicativos autorizados a escrever). **Nunca publique um desses rascunhos** (botão "Publish release"): isso deixaria a cópia aberta para qualquer pessoa. Por isso também o workflow não usa artefato nem cache do Actions, que qualquer conta do GitHub pode baixar num repositório público.
+
+A criptografia continua sendo a segunda proteção: quem não tem a chave privada recebe um arquivo ilegível. Por isso:
 
 - Se a chave ou uma cópia vazar, siga [incidente.md](incidente.md).
 - A chave privada nunca vai para o GitHub nem para o repositório. Fica no gerenciador de senhas e em uma cópia offline.
@@ -43,7 +46,7 @@ O repositório é público. Qualquer pessoa com conta no GitHub pode baixar os a
 
 ## Abrir uma cópia
 
-Trabalhe numa pasta temporária **fora do repositório** (por exemplo `C:\restauracao`). Baixe o `.zip` do artefato para lá e extraia. Dentro está o arquivo `agenda-AAAA-MM-DD.dump.age`. Com o `age` instalado e a chave privada em `chave-privada-backup.txt` (copie-a para a mesma pasta e apague a cópia no fim):
+Trabalhe numa pasta temporária **fora do repositório** (por exemplo `C:\restauracao`). Baixe para lá o arquivo `agenda-AAAA-MM-DD.dump.age` do rascunho. Com o `age` instalado e a chave privada em `chave-privada-backup.txt` (copie-a para a mesma pasta e apague a cópia no fim):
 
 ```
 age -d -i chave-privada-backup.txt -o agenda.dump agenda-AAAA-MM-DD.dump.age
@@ -121,10 +124,11 @@ As cópias ficam 30 dias. Quando uma cliente exclui a conta, os dados da conta e
 ## Quando o backup para
 
 - Sem a variável `SUPABASE_URL`, o job é pulado (não falha). Se a variável não foi criada (passo 8 de [projeto-supabase.md](projeto-supabase.md)), nada roda.
+- Com o workflow parado, as cópias antigas **não** são apagadas sozinhas. Se ele ficar parado, apague na página "Releases" os rascunhos com mais de 30 dias, que é o prazo prometido em `/privacidade`.
 - O GitHub desativa workflows agendados de repositório público depois de 60 dias sem atividade. O passo final do workflow (`gh workflow enable backup.yml`) deve reativar o próprio agendamento e reiniciar essa contagem (não conferi), mas só roda se o workflow rodar. Se ele nunca rodou ou já foi desativado, ligue de novo em Actions, no workflow Backup, pelo botão "Enable workflow".
 - O GitHub avisa por e-mail quando uma rodada falha. Confira em Settings, Notifications, que o aviso de Actions está ligado na sua conta.
 - O backup só roda a partir do ramo `main`: o GitHub só dispara agendamento e "Run workflow" de workflows que estão no ramo padrão.
 
 ## Não conferido
 
-Não sei se o workflow já rodou no GitHub (a confirmar na aba Actions). Não verifiquei a instalação do cliente do Postgres 17 no runner, a conexão pelo pooler do Supabase, o upload do artefato nem o efeito dos 60 dias. A restauração foi testada só no Supabase local.
+Não sei se o workflow já rodou no GitHub (a confirmar na aba Actions). Não verifiquei a instalação do cliente do Postgres 17 no runner, a conexão pelo pooler do Supabase nem o efeito dos 60 dias. A criação do rascunho e a limpeza foram simuladas com um `gh` falso: rode o workflow à mão depois de mesclar e confira que o rascunho apareceu. A restauração foi testada só no Supabase local.

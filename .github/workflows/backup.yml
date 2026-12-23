@@ -2,6 +2,7 @@
 # Precisa de: variáveis do repositório SUPABASE_URL, SUPABASE_ANON_KEY e AGE_PUBLIC_KEY (chave pública age1...);
 # segredo SUPABASE_DB_URL (conexão do pooler em modo sessão, que aceita IPv4). Sem SUPABASE_URL o job nem começa.
 # Chave: age-keygen -pq=false (o age do Ubuntu não lê a chave pós-quântica age1pq1...). A privada fica só com o dono.
+# A cópia fica num release em rascunho (página Releases), que só quem tem permissão de escrita vê.
 # Ler:       age -d -i chave-privada.txt agenda-AAAA-MM-DD.dump.age > agenda.dump
 # Restaurar: bash supabase/backup/restaurar.sh <url-de-superusuário-do-banco-local> agenda.dump
 #   (só num Supabase local ou Postgres seu: o postgres do projeto hospedado não é superusuário. Roteiro: docs/ops/backup.md)
@@ -12,8 +13,9 @@ on:
     - cron: '0 6 * * *'
   workflow_dispatch:
 
+# contents: write cria e apaga o rascunho de release; actions: write reativa o workflow.
 permissions:
-  contents: read
+  contents: write
   actions: write
 
 jobs:
@@ -60,13 +62,30 @@ jobs:
           bash supabase/backup/dump.sh "$SUPABASE_DB_URL" "$RUNNER_TEMP/agenda.dump"
           age -r "$AGE_PUBLIC_KEY" -o "$RUNNER_TEMP/$arquivo" "$RUNNER_TEMP/agenda.dump"
           echo "caminho=$RUNNER_TEMP/$arquivo" >> "$GITHUB_OUTPUT"
-      # Só o .age sobe; 30 dias de retenção casam com a política de privacidade (LGPD).
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: backup-${{ github.run_id }}
-          path: ${{ steps.dump.outputs.caminho }}
-          retention-days: 30
-          if-no-files-found: error
+      # Só o .age sobe. Nunca como artefato nem cache: em repositório público, qualquer conta do GitHub baixaria.
+      # Release em rascunho só aparece para quem tem permissão de escrita. Não publique o rascunho.
+      - name: Guardar a cópia num rascunho de release
+        run: |
+          gh release create "backup-$(date -u +%F)-$GITHUB_RUN_ID" "$ARQUIVO" --repo "$GITHUB_REPOSITORY" --draft --title "Backup $(date -u +%F)" --notes 'Cópia criptografada do banco. Não publique este rascunho. Roteiro: docs/ops/backup.md' > /dev/null
+        env:
+          ARQUIVO: ${{ steps.dump.outputs.caminho }}
+          GH_TOKEN: ${{ github.token }}
+      # Rascunho não expira sozinho: apaga o que completou 30 dias, prazo da política de privacidade (LGPD).
+      # A data vem da etiqueta, porque o created_at do release é a data do commit, não a do backup.
+      - name: Apagar cópias antigas
+        if: ${{ !cancelled() }}
+        shell: bash # com pipefail: falha ao listar não passa em silêncio
+        run: |
+          limite=$(date -u -d '30 days ago' +%F)
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.tag_name | test("^backup-[0-9]{4}-[0-9]{2}-[0-9]{2}-")) | "\(.id) \(.tag_name[7:17])"' |
+          while read -r id data; do
+            if [[ ! "$data" > "$limite" ]]; then
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+            fi
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
       # O GitHub desativa agendamento de repositório público após 60 dias sem atividade; reativar reinicia a contagem.
       - name: Reativar o próprio workflow
         if: ${{ !cancelled() }}
