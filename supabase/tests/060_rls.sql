@@ -426,9 +426,9 @@ select set_eq(
 select is(
   (select array_agg(fn || '=' || has_function_privilege('anon', fn, 'EXECUTE')::int || has_function_privilege('authenticated', fn, 'EXECUTE')::int
                     || has_function_privilege('service_role', fn, 'EXECUTE')::int order by n)
-   from unnest(array['public.criar_agendamento(uuid,date,time)', 'private.criar_agendamento(uuid,date,time)', 'private.meu_cliente_id()',
+   from unnest(array['public.criar_agendamento(uuid,date,time,int)', 'private.criar_agendamento(uuid,date,time,int)', 'private.meu_cliente_id()',
                      'private.eh_admin()']) with ordinality t(fn, n)),
-  array['public.criar_agendamento(uuid,date,time)=010', 'private.criar_agendamento(uuid,date,time)=010', 'private.meu_cliente_id()=010',
+  array['public.criar_agendamento(uuid,date,time,int)=010', 'private.criar_agendamento(uuid,date,time,int)=010', 'private.meu_cliente_id()=010',
         'private.eh_admin()=010'],
   'agendar, meu_cliente_id e eh_admin: só authenticated (service_role perdeu o envelope de criar_agendamento)');
 

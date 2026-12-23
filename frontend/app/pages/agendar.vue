@@ -6,6 +6,7 @@ useSeoMeta({
   description: 'Escolha o serviço, o dia e o horário livre, e confirme.',
 });
 
+// data-sem-puxar no template: o assistente guarda as escolhas só na memória (ver utils/puxar.ts).
 const route = useRoute();
 // Parâmetros vêm de fora (link da página inicial): o assistente só aceita serviço existente e horário livre.
 const texto = (n: string) => (typeof route.query[n] === 'string' ? route.query[n] : null);
@@ -14,7 +15,7 @@ const pedido = computed(() => ({slug: texto('servico'), data: texto('data'), hor
 </script>
 
 <template>
-  <Faixa label="agendar-titulo" compacta>
+  <Faixa label="agendar-titulo" compacta data-sem-puxar>
     <div class="flex flex-col gap-3">
       <h1 id="agendar-titulo">Agendar horário</h1>
       <p class="text-muted-foreground">Quatro passos curtos.</p>

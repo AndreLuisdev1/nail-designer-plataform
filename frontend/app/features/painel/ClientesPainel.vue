@@ -266,7 +266,7 @@ async function apagar() {
           <span class="wrap-anywhere">E-mail: {{ aberta.email ?? 'não informado' }}</span>
         </div>
         <template v-if="comConta.has(aberta.cliente_id)">
-          <div v-if="provisoria" role="group" aria-labelledby="senha-titulo" class="flex flex-col gap-3 rounded-md border border-border p-3">
+          <div v-if="provisoria" data-sem-puxar role="group" aria-labelledby="senha-titulo" class="flex flex-col gap-3 rounded-md border border-border p-3">
             <h3 id="senha-titulo" tabindex="-1">Senha provisória</h3>
             <code class="wrap-anywhere select-all" data-testid="senha-provisoria">{{ provisoria }}</code>
             <p>

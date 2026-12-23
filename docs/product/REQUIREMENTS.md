@@ -51,7 +51,8 @@ A cliente entra com o e-mail e a senha cadastrados. A Rachel (admin) entra com s
 A cliente escolhe o serviço, depois um horário livre, e confirma.
 - Aceite: só aparecem horários em que a duração do serviço cabe inteira na janela disponível.
 - Aceite: duas clientes não conseguem confirmar o mesmo horário, mesmo ao mesmo tempo.
-- Aceite: o valor final é exibido antes de confirmar.
+- Aceite: o valor final é exibido antes de confirmar. Se ele mudou com a página aberta, o site mostra o novo e pede outra confirmação.
+- Aceite: se a resposta se perde depois de gravar, tentar de novo não cria um segundo horário.
 
 **RF-13 — Meus agendamentos**
 Lista os agendamentos futuros e passados da própria cliente, com status.

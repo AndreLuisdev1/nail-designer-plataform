@@ -31,6 +31,7 @@ const diaPedido = useRoute().query.dia;
 const dia = ref(typeof diaPedido === 'string' && diaValido(diaPedido) ? diaPedido : hojeSP());
 const linhas = ref<LinhaAgenda[]>([]);
 const carregando = ref(true);
+const falhou = ref(false); // sem a leitura, um dia vazio pareceria dia livre
 const erro = ref('');
 const ocupado = ref(false);
 const cancelando = ref<string | null>(null);
@@ -66,6 +67,7 @@ async function carregar() {
   ]);
   if (meu !== pedido) return; // chegou depois de a Rachel já ter mudado de semana
   const falha = agenda.error ?? criadas.error;
+  falhou.value = !!falha;
   erro.value = falha ? traduzirErro(falha).mensagem : '';
   const quando = new Map((criadas.data ?? []).map((c) => [c.id as string, c.criado_em as string]));
   linhas.value = falha ? [] : (agenda.data ?? []).map((l) => ({...l, criado_em: quando.get(l.id) ?? l.inicio}) as LinhaAgenda);
@@ -147,6 +149,7 @@ const acoesDe = (l: LinhaAgenda) =>
     </div>
 
     <Skeleton v-if="carregando && !linhas.length" class="h-40" />
+    <div v-else-if="falhou"><Button variant="secondary" @click="carregar">Tentar de novo</Button></div>
     <div v-else class="flex flex-col gap-8" :aria-busy="carregando">
       <section v-for="(d, i) in dias" :key="d" class="entrada flex flex-col gap-3" :style="{'--ordem': i}">
         <h2 class="flex flex-wrap items-baseline gap-x-3">

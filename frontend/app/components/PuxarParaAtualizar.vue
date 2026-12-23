@@ -4,6 +4,8 @@ import {LIMIAR_PX, podePuxar, puxada} from '@/utils/puxar';
 
 // Puxe para atualizar, só no toque: arrastar para baixo no topo da página mostra o indicador e, passando do
 // limiar, soltar recarrega. O do navegador fica desligado no main.css (overscroll-behavior) para não haver dois.
+// Com a cliente conectada o gesto não vale: a sessão dela fica só na memória, e recarregar a desconectaria.
+const {usuario} = useSessao();
 const distancia = ref(0);
 const arrastando = ref(false);
 const atualizando = ref(false);
@@ -23,7 +25,7 @@ let decidido = false;
 function comecar(e: TouchEvent) {
   const toque = e.touches[0];
   inicio =
-    e.touches.length === 1 && toque && !atualizando.value && podePuxar(e.target as Element)
+    e.touches.length === 1 && toque && !atualizando.value && !usuario.value && podePuxar(e.target as Element)
       ? {x: toque.clientX, y: toque.clientY}
       : null;
   decidido = false;

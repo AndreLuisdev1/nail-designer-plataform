@@ -56,7 +56,7 @@ npx supabase --workdir .. link --project-ref <REF>
 
 O `login` abre o navegador para você autorizar. O `link` termina com uma mensagem de que ligou o projeto; ele pode pedir a senha do banco (passo 2).
 
-Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas do banco; estão em `supabase/migrations/`. São 24 arquivos: 11 do núcleo (do `20261201000100_` ao `20261201001000_`), 8 do painel, 4 da versão 1.1 e 1 do portfólio em leque (o dono informou que as 23 primeiras já estão aplicadas no projeto real, e a 24ª foi aplicada em 19/12/2026):
+Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas do banco; estão em `supabase/migrations/`. São 25 arquivos: 11 do núcleo (do `20261201000100_` ao `20261201001000_`), 8 do painel, 4 da versão 1.1, 1 do portfólio em leque e 1 da conferência de preço (o dono informou que as 23 primeiras já estão aplicadas no projeto real, e a 24ª foi aplicada em 19/12/2026; a 25ª precisa ser aplicada antes de publicar o site que a usa):
 
 - `20261202000100_faixas_atendimento.sql`
 - `20261202000200_servico_mostrar_duracao.sql`
@@ -71,8 +71,9 @@ Agora aplique as migrações. Migração é um arquivo que cria ou muda tabelas 
 - `20261207000100_portfolio_e_contato.sql`
 - `20261207000200_sem_cupom.sql`
 - `20261218000100_portfolio_trabalho.sql` (coluna `trabalho` de `portfolio_itens`, que junta as fotos da mesma unha)
+- `20261223000100_agendar_confere_preco.sql` (`criar_agendamento` confere o preço que a cliente viu)
 
-Num projeto novo, a CLI lista os 24. Aplique-os antes de publicar a função `redefinir-senha` (passo 6), que depende da `20261205000100_`, e antes de publicar o site, porque o site lê as tabelas novas.
+Num projeto novo, a CLI lista os 25. Aplique-os antes de publicar a função `redefinir-senha` (passo 6), que depende da `20261205000100_`, e antes de publicar o site, porque o site lê as tabelas novas.
 
 A migração `20261202000100_` apaga a tabela `expediente` e se recusa a rodar, interrompendo o `db push`, se ela tiver linhas. Num projeto novo, ela está vazia.
 
@@ -224,9 +225,9 @@ O workflow `.github/workflows/backup.yml` já está na `main`, e o GitHub só de
 
 No GitHub: aba Actions, workflow "Backup", "Run workflow". Espere acabar.
 
-Você deve ver a rodada verde e, no fim da página dela, um artefato `backup-<número>`. Se ficar vermelha, abra o log: o passo que falhou diz onde. O log não mostra o endereço do banco.
+Você deve ver a rodada verde e, na página "Releases" do repositório, um rascunho "Backup AAAA-MM-DD" com o arquivo `.age`. Não publique o rascunho. Se ficar vermelha, abra o log: o passo que falhou diz onde. O log não mostra o endereço do banco.
 
-Baixe o artefato e restaure localmente, seguindo [backup.md](backup.md), seção "Restaurar". Faça isso numa pasta fora do repositório: a cópia aberta tem dados de clientes, e o repositório é público. Essa primeira restauração prova o caminho (dump, criptografia, restauração) com o banco ainda quase vazio. A prova com dados vem no passo 15, com uma conta de teste.
+Baixe o arquivo do rascunho e restaure localmente, seguindo [backup.md](backup.md), seção "Restaurar". Faça isso numa pasta fora do repositório: a cópia aberta tem dados de clientes, e o repositório é público. Essa primeira restauração prova o caminho (dump, criptografia, restauração) com o banco ainda quase vazio. A prova com dados vem no passo 15, com uma conta de teste.
 
 ## 11. Cadastrar os serviços e os horários reais
 

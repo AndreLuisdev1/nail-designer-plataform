@@ -1,5 +1,5 @@
 begin;
-select plan(36);
+select plan(39);
 
 -- Nenhuma data é fixa: tudo parte de testes.proxima_data (data local de São Paulo), então vale em qualquer dia e nos dois fusos.
 
@@ -167,6 +167,18 @@ select is(pg_temp.erro('5e000000-0000-0000-0000-000000000001', testes.proxima_da
   'HORARIO_INDISPONIVEL: horário que sobrepõe a reserva de outra pessoa');
 select testes.voltar();
 
+-- o preço que a cliente viu é conferido (a API manda o parâmetro pelo nome)
+select testes.como(pg_temp.uid('bia@teste.local'));
+select throws_ok(
+  $$select public.criar_agendamento('5e000000-0000-0000-0000-000000000001', testes.proxima_data(2, 1), '14:00', p_preco_centavos => 12000)$$,
+  'P0001', 'PRECO_ALTERADO', 'PRECO_ALTERADO: a cliente viu o preço antigo');
+select is((select count(*) from public.meus_agendamentos), 0::bigint, 'com o preço antigo nada é gravado');
+select is(
+  (select a.preco_centavos from public.criar_agendamento('5e000000-0000-0000-0000-000000000001', testes.proxima_data(2, 1), '14:00',
+                                                         p_preco_centavos => 15000) a),
+  15000, 'com o preço atual o agendamento nasce com ele');
+select testes.voltar();
+
 -- horário liberado por cancelamento volta a ser reservável (e o preço novo vale para o novo agendamento)
 update public.agendamentos set status = 'cancelado';
 select testes.como(pg_temp.uid('bia@teste.local'));
@@ -220,17 +232,17 @@ select is(current_setting('teste.cliente'), (select id::text from public.cliente
   'meu_cliente_id devolve a ficha de quem chama');
 
 select is(
-  array[has_function_privilege('anon', 'public.criar_agendamento(uuid,date,time)', 'EXECUTE'),
-        has_function_privilege('authenticated', 'public.criar_agendamento(uuid,date,time)', 'EXECUTE'),
-        has_function_privilege('anon', 'private.criar_agendamento(uuid,date,time)', 'EXECUTE'),
-        has_function_privilege('authenticated', 'private.criar_agendamento(uuid,date,time)', 'EXECUTE'),
+  array[has_function_privilege('anon', 'public.criar_agendamento(uuid,date,time,int)', 'EXECUTE'),
+        has_function_privilege('authenticated', 'public.criar_agendamento(uuid,date,time,int)', 'EXECUTE'),
+        has_function_privilege('anon', 'private.criar_agendamento(uuid,date,time,int)', 'EXECUTE'),
+        has_function_privilege('authenticated', 'private.criar_agendamento(uuid,date,time,int)', 'EXECUTE'),
         has_function_privilege('anon', 'private.meu_cliente_id()', 'EXECUTE'),
         has_function_privilege('authenticated', 'private.meu_cliente_id()', 'EXECUTE')],
   array[false, true, false, true, false, true],
   'só authenticated executa criar_agendamento (envelope e função) e meu_cliente_id');
 
 select is(
-  (select prosecdef from pg_proc where oid = 'public.criar_agendamento(uuid,date,time)'::regprocedure), false,
+  (select prosecdef from pg_proc where oid = 'public.criar_agendamento(uuid,date,time,int)'::regprocedure), false,
   'o envelope público é SECURITY INVOKER');
 
 select * from finish();
