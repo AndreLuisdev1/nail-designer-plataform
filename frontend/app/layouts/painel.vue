@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {CalendarDays, CalendarPlus, Clock, Images, LogOut, Menu, Moon, Sparkles, Star, Sun, Users} from '@lucide/vue';
+import {CalendarDays, CalendarPlus, Clock, Images, LogOut, Menu, Sparkles, Star, Users} from '@lucide/vue';
 import simbolo from '#marca/logo-simbolo.svg';
 import simboloOuro from '#marca/logo-simbolo-ouro.svg';
 import {marca} from '@/data/marca';
@@ -10,7 +10,6 @@ useHead({titleTemplate: (titulo) => (titulo ? `${titulo} · Painel` : `Painel ·
 useSeoMeta({robots: 'noindex, nofollow'});
 
 const {estado, iniciar, sair} = usePainel();
-const {escuro, alternar} = useTema();
 onMounted(iniciar);
 
 const rotas = [
@@ -72,10 +71,7 @@ const {rolado, animar, estiloIndicador, irPara} = useMenuDoTopo(menu);
                   :style="estiloIndicador"
                 />
               </div>
-              <Button variant="ghost" size="icon" class="hidden lg:inline-flex" aria-label="Modo escuro" :aria-pressed="escuro" @click="alternar">
-                <Sun v-if="escuro" aria-hidden="true" />
-                <Moon v-else aria-hidden="true" />
-              </Button>
+              <AlternarTema class="hidden lg:inline-flex" />
               <Button variant="secondary" @click="sair">
                 <LogOut aria-hidden="true" />
                 Sair
@@ -105,16 +101,7 @@ const {rolado, animar, estiloIndicador, irPara} = useMenuDoTopo(menu);
                       </NuxtLink>
                     </li>
                     <li>
-                      <button
-                        type="button"
-                        :aria-pressed="escuro"
-                        class="flex h-12 w-full items-center gap-3 rounded-md px-4 text-nav-foreground hover:bg-secondary-hover"
-                        @click="alternar"
-                      >
-                        <Sun v-if="escuro" class="size-5" aria-hidden="true" />
-                        <Moon v-else class="size-5" aria-hidden="true" />
-                        Modo escuro
-                      </button>
+                      <AlternarTema no-menu />
                     </li>
                   </ul>
                 </SheetContent>

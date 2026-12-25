@@ -1,6 +1,6 @@
 import {expect, test} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import {consultar, criarAdminApi, entrarNoPainel, esperarAnimacoes, irPeloMenu} from './ajudantes';
+import {consultar, criarAdminApi, entrarNoPainel, esperarAnimacoes, irPeloMenu, segurar} from './ajudantes';
 
 // PNG de 1 x 1 pixel: basta para exercitar o recorte (a saída é sempre 960 x 1200).
 const PNG = Buffer.from(
@@ -100,7 +100,7 @@ test('portfólio: a Rachel envia a foto com recorte, ela aparece no site; oculta
 
   // excluir: o arquivo sai do armazenamento público
   await item.getByRole('button', {name: `Excluir ${titulo}`}).click();
-  await item.getByRole('button', {name: 'Sim, excluir'}).click();
+  await segurar(item.getByRole('button', {name: 'Segure para excluir'}));
   await expect(secao.getByRole('listitem').filter({hasText: titulo})).toHaveCount(0);
   expect((await page.request.get(urlFoto!)).status()).not.toBe(200);
   expect(await consultar('select 1 from public.portfolio_itens where titulo = $1', [titulo])).toHaveLength(0);

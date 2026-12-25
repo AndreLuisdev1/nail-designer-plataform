@@ -283,7 +283,7 @@ function copiar() {
         </ul>
       </template>
       <div class="flex flex-wrap gap-2">
-        <Button @click="confirmar">Confirmar</Button>
+        <SegurarParaConfirmar @confirmar="confirmar">Segure para confirmar</SegurarParaConfirmar>
         <Button variant="secondary" @click="desistir">Voltar</Button>
       </div>
     </div>

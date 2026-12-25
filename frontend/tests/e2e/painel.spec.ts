@@ -16,6 +16,7 @@ import {
   tentarEntrarApi,
   senhaNoPainel as senha,
   irPeloMenu,
+  segurar,
 } from './ajudantes';
 import {formatarDataLonga} from '../../app/features/agendamento/lib/agenda';
 import {codigoTotp} from './totp';
@@ -173,7 +174,7 @@ test('cancelar pede confirmação, aceita motivo e o grava no histórico', async
   const campo = item.getByLabel('Motivo do cancelamento (opcional)');
   await expect(campo).toBeFocused();
   await campo.fill('Cliente desistiu');
-  await item.getByRole('button', {name: 'Confirmar cancelamento'}).click();
+  await segurar(item.getByRole('button', {name: 'Segure para cancelar'}));
   await expect(item).toContainText('Situação: Cancelado');
   const h = await consultar(
     `select h.motivo from public.historico_status h join public.agendamentos a on a.id = h.agendamento_id
@@ -255,9 +256,9 @@ test('falha ao mudar a situação mostra o aviso com foco, mesmo depois de recar
   );
   await item.getByRole('button', {name: 'Cancelar reserva'}).click();
   const recarga = page.waitForResponse((r) => r.url().includes('/rest/v1/agenda_admin'));
-  await item.getByRole('button', {name: 'Confirmar cancelamento'}).click();
+  await segurar(item.getByRole('button', {name: 'Segure para cancelar'}));
   await recarga;
-  await expect(item.getByRole('button', {name: 'Confirmar cancelamento'})).toBeEnabled();
+  await expect(item.getByRole('button', {name: 'Segure para cancelar'})).toBeEnabled();
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.locator('#agenda-erro')).toBeFocused();
 });
@@ -640,7 +641,7 @@ test('mexer em faixa com reserva pede confirmação citando a cliente e não mex
     await expect(confirmacao).toContainText(nome);
     await esperarAnimacoes(page);
     expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
-    await confirmacao.getByRole('button', {name: 'Confirmar'}).click();
+    await segurar(confirmacao.getByRole('button', {name: 'Segure para confirmar'}));
     await expect(doDia(page, destino)).toContainText('09:00–12:00');
     expect(await faixasDa(destino)).toEqual([`${destino} 09:00-12:00`]);
     expect(await consultar('select status from public.agendamentos where id = $1', [id])).toEqual([{status: 'confirmado'}]);
@@ -753,7 +754,7 @@ test('clientes: apagar a ficha manual confirma antes, roda uma vez, cancela a re
   await esperarAnimacoes(page);
   expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
   expect(pedidos).toEqual([]);
-  await confirmacao.getByRole('button', {name: 'Sim, apagar os dados'}).dblclick();
+  await segurar(confirmacao.getByRole('button', {name: 'Segure para apagar os dados'}));
   await expect(page.getByRole('status')).toHaveText('Dados apagados. Horários futuros, se havia, foram cancelados.');
   await page.getByLabel('Buscar por nome ou celular').fill(c.nome);
   await expect(page.getByText('Ninguém encontrado.')).toBeVisible();
@@ -785,7 +786,7 @@ test('clientes: redefinir a senha confirma antes, mostra a provisória uma vez e
   await expect(page.getByRole('group', {name: `Redefinir a senha de ${nome}?`})).toContainText(
     'A senha antiga deixa de funcionar. Confira pelo WhatsApp que é a própria cliente antes.',
   );
-  await page.getByRole('button', {name: 'Sim, redefinir a senha'}).click();
+  await segurar(page.getByRole('button', {name: 'Segure para redefinir a senha'}));
   const campo = page.getByTestId('senha-provisoria');
   await expect(campo).toHaveText(/^[A-Za-z0-9]{16}$/);
   const provisoria = (await campo.textContent())!;
@@ -821,7 +822,7 @@ test('clientes: falha ao redefinir a senha mostra o aviso e nenhuma senha; ficha
   await page.getByRole('button', {name: 'Voltar para a lista'}).click();
   await abrirFicha(page, nome);
   await page.getByRole('button', {name: 'Redefinir senha'}).click();
-  await page.getByRole('button', {name: 'Sim, redefinir a senha'}).click();
+  await segurar(page.getByRole('button', {name: 'Segure para redefinir a senha'}));
   await expect(page.getByRole('alert').filter({hasText: 'Não foi possível redefinir a senha.'})).toBeVisible();
   await expect(page.getByTestId('senha-provisoria')).toHaveCount(0);
 });
@@ -851,7 +852,7 @@ test('clientes: a senha de administradora não se redefine, nem a própria nem a
   await page.getByRole('button', {name: 'Redefinir senha'}).click();
   await expect(page.getByText('Se sair desta tela antes de a senha aparecer')).toBeVisible();
   const resposta = page.waitForResponse((r) => r.url().endsWith('/functions/v1/redefinir-senha') && r.request().method() === 'POST');
-  await page.getByRole('button', {name: 'Sim, redefinir a senha'}).click();
+  await segurar(page.getByRole('button', {name: 'Segure para redefinir a senha'}));
   expect((await resposta).status()).toBe(404);
   await expect(page.getByRole('alert').filter({hasText: 'Não dá para redefinir a senha desta ficha.'})).toBeVisible();
   await expect(page.getByTestId('senha-provisoria')).toHaveCount(0);
@@ -876,12 +877,12 @@ test('clientes: ficha que já não existe volta para a lista atualizada com o av
   await expect(page.getByRole('status')).toBeAttached();
   for (const [c, acoes] of [
     [a, ['Editar dados', 'Salvar dados']],
-    [b, ['Apagar dados desta cliente', 'Sim, apagar os dados']],
+    [b, ['Apagar dados desta cliente', 'Segure para apagar os dados']],
   ] as const) {
     await abrirFicha(page, c.nome);
     await page.getByRole('button', {name: acoes[0]}).click();
     await sumir(c.id);
-    await page.getByRole('button', {name: acoes[1]}).click();
+    await page.getByRole('button', {name: acoes[1]}).click({delay: acoes[1].startsWith('Segure') ? 1300 : 0});
     await expect(page.getByRole('alert')).toContainText('Não encontramos essa cliente.');
     await expect(page.getByRole('heading', {name: 'Clientes', level: 1})).toBeVisible();
     await page.getByLabel('Buscar por nome ou celular').fill(c.nome);

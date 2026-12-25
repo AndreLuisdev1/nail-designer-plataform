@@ -431,9 +431,9 @@ const primeiroNome = computed(() => primeiroNomeDe(dados.nome));
           </Alert>
           <div v-if="resolvido" class="flex flex-row-reverse flex-wrap justify-end gap-3">
             <Button v-if="passo < 2 || (passo === 2 && usuario)" size="lg" @click="avancar">Continuar</Button>
-            <Button v-else-if="passo === 3 && usuario" size="lg" :aria-busy="enviando" @click="confirmar">
-              Confirmar agendamento
-            </Button>
+            <SegurarParaConfirmar v-else-if="passo === 3 && usuario" size="lg" :aria-busy="enviando" @confirmar="confirmar">
+              Segure para confirmar
+            </SegurarParaConfirmar>
             <AvisoEnvio :ativo="enviando" />
             <Button v-if="passo > 0" variant="secondary" size="lg" @click="voltarPara(passo)">Voltar</Button>
           </div>

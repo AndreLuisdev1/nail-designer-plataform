@@ -1,6 +1,6 @@
 import {expect, test} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import {cadastrarNaEtapa, emailNovo, esperarAnimacoes, SENHA} from './ajudantes';
+import {cadastrarNaEtapa, emailNovo, esperarAnimacoes, SENHA, segurar} from './ajudantes';
 
 const paginas = [
   '/',
@@ -119,7 +119,7 @@ test('agendamento a partir de um horário da página inicial', async ({page}) =>
 
   await expect(page.getByRole('heading', {name: 'Confira e confirme'})).toBeVisible();
   await expect(page.getByText('R$ 180', {exact: true})).toBeVisible();
-  await page.getByRole('button', {name: 'Confirmar agendamento'}).click();
+  await segurar(page.getByRole('button', {name: 'Segure para confirmar'}));
   await expect(page.getByRole('heading', {name: 'Pronto, Ana.'})).toBeVisible();
   await expect(page.getByText('demonstração')).toHaveCount(0);
 
@@ -277,7 +277,7 @@ test('confirmação com zoom de 200% e nome começando com emoji', async ({page}
   await page.getByRole('button', {name: 'Continuar'}).click();
   await page.addStyleTag({content: 'html{font-size:200%!important}'});
   await cadastrarNaEtapa(page, {nome: '😀 Ana Souza'});
-  await page.getByRole('button', {name: 'Confirmar agendamento'}).click();
+  await segurar(page.getByRole('button', {name: 'Segure para confirmar'}));
   await expect(page.getByRole('heading', {name: 'Pronto, Ana.'})).toBeVisible();
   const sobra = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -480,6 +480,9 @@ test.describe('modo escuro', () => {
     if (await menu.isVisible()) await menu.click();
     await page.getByRole('button', {name: 'Modo escuro'}).click();
     await expect(page.locator('html')).not.toHaveClass(/dark/);
+    // A mancha de tinta termina e não deixa rastro que atrapalhe a próxima troca.
+    await expect(page.locator('html')).not.toHaveAttribute('data-tema-trocando');
+    await expect(page.locator('[style*="view-transition-name"]')).toHaveCount(0);
     await page.reload();
     await expect(page.locator('html')).not.toHaveClass(/dark/);
     expect(erros).toEqual([]);

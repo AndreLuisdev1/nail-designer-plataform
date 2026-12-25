@@ -12,6 +12,10 @@ export const buttonVariants = cva(
       variant: {
         default: 'bg-primary text-primary-foreground border-primary-border hover:bg-primary-hover active:bg-primary-active',
         secondary: 'bg-secondary text-secondary-foreground border-secondary-border hover:bg-secondary-hover',
+        // Botão de tema (AlternarTema): anel dourado e volta elástica ao soltar.
+        tema: 'border-primary-border bg-secondary text-accent-text hover:bg-secondary-hover elastico',
+        // Segurar para confirmar: o fundo não muda no hover nem no toque; quem mostra o andamento é o preenchimento.
+        segurar: 'relative isolate overflow-hidden touch-none bg-primary text-primary-foreground border-primary-border',
         ghost: 'border-transparent text-nav-foreground hover:bg-secondary-hover',
       },
       size: {

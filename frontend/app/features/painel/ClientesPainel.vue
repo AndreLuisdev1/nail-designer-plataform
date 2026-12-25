@@ -284,7 +284,7 @@ async function apagar() {
               </AlertDescription>
             </Alert>
             <div class="flex flex-wrap gap-2">
-              <Button :disabled="ocupado" @click="redefinir">Sim, redefinir a senha</Button>
+              <SegurarParaConfirmar :disabled="ocupado" @confirmar="redefinir">Segure para redefinir a senha</SegurarParaConfirmar>
               <Button variant="secondary" :disabled="ocupado" @click="cancelar">Cancelar</Button>
             </div>
           </div>
@@ -307,7 +307,7 @@ async function apagar() {
             </AlertDescription>
           </Alert>
           <div class="flex flex-wrap gap-2">
-            <Button :disabled="ocupado" @click="apagar">Sim, apagar os dados</Button>
+            <SegurarParaConfirmar :disabled="ocupado" @confirmar="apagar">Segure para apagar os dados</SegurarParaConfirmar>
             <Button variant="secondary" :disabled="ocupado" @click="cancelar">Cancelar</Button>
           </div>
         </div>

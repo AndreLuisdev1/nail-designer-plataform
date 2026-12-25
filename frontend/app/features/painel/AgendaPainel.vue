@@ -188,13 +188,13 @@ const acoesDe = (l: LinhaAgenda) =>
                     </template>
                   </p>
 
-                  <form v-if="cancelando === l.id" class="flex flex-col gap-3" @submit.prevent="mudar(l, 'cancelado', motivo)">
+                  <form v-if="cancelando === l.id" class="flex flex-col gap-3" @submit.prevent>
                     <Field>
                       <FieldLabel :for="`motivo-${l.id}`">Motivo do cancelamento (opcional)</FieldLabel>
                       <Input :id="`motivo-${l.id}`" v-model="motivo" maxlength="500" />
                     </Field>
                     <div class="flex flex-wrap gap-2">
-                      <Button type="submit" :disabled="ocupado">Confirmar cancelamento</Button>
+                      <SegurarParaConfirmar :disabled="ocupado" @confirmar="mudar(l, 'cancelado', motivo)">Segure para cancelar</SegurarParaConfirmar>
                       <Button type="button" variant="secondary" @click="cancelando = null">Voltar</Button>
                     </div>
                   </form>

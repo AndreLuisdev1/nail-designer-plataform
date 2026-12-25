@@ -15,6 +15,7 @@ import {
   reservarApi,
   SENHA,
   tentarEntrarApi,
+  segurar,
 } from './ajudantes';
 
 const ROTA = '**/rest/v1/meus_agendamentos*';
@@ -488,7 +489,7 @@ test.describe('Excluir conta', () => {
     await esperarAnimacoes(page);
     expect(await violacoes(page)).toEqual([]);
 
-    await s.getByRole('button', {name: 'Sim, excluir minha conta'}).click();
+    await segurar(s.getByRole('button', {name: 'Segure para excluir minha conta'}));
     await expect(page.getByRole('status').filter({hasText: 'Conta excluída.'})).toBeVisible();
     await expect(page.getByRole('tab', {name: 'Já tenho conta'})).toBeVisible();
     await expect(page.getByText('Você entrou como')).toHaveCount(0);
@@ -571,14 +572,14 @@ test.describe('Excluir conta', () => {
     expect((await tentarEntrarApi(conta.email)).status).toBe(200);
   });
 
-  test('erro do servidor ou da rede mostra a mensagem, mantém a sessão e o botão volta a funcionar; clique duplo manda um pedido só', async ({
+  test('erro do servidor ou da rede mostra a mensagem, mantém a sessão e o botão volta a funcionar; segurar de novo manda um pedido só', async ({
     page,
   }) => {
     const conta = await contaComAgendamento('gel', true);
     await abrir(page, conta.email);
     const s = secao(page);
     await s.getByRole('button', {name: 'Excluir minha conta'}).click();
-    const confirmar = s.getByRole('button', {name: 'Sim, excluir minha conta'});
+    const confirmar = s.getByRole('button', {name: 'Segure para excluir minha conta'});
 
     let pedidos = 0;
     let liberar!: () => void;
@@ -588,7 +589,8 @@ test.describe('Excluir conta', () => {
       await segura;
       await r.fulfill({status: 500, contentType: 'application/json', body: '{"ok":false}'});
     });
-    await confirmar.dblclick();
+    await segurar(confirmar);
+    await segurar(confirmar);
     await expect(confirmar).toHaveAttribute('aria-busy', 'true');
     liberar();
     await expect(
@@ -600,7 +602,7 @@ test.describe('Excluir conta', () => {
 
     await page.unroute('**/functions/v1/excluir-conta');
     await page.route('**/functions/v1/excluir-conta', (r) => r.abort());
-    await confirmar.click();
+    await segurar(confirmar);
     await expect(
       s.getByText('Sem conexão com o servidor. Verifique a internet e tente de novo.'),
     ).toBeVisible();

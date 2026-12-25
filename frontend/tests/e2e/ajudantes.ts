@@ -1,4 +1,4 @@
-import {expect, type Page} from '@playwright/test';
+import {expect, type Locator, type Page} from '@playwright/test';
 import pg from 'pg';
 import {codigoTotp} from './totp';
 
@@ -72,6 +72,9 @@ export async function livres(slug: string): Promise<Livre[]> {
   const r = await api('/rest/v1/rpc/horarios_disponiveis', {p_servico_id: s.json[0].id});
   return (r.json as Livre[]).sort((a, b) => a.data.localeCompare(b.data) || a.hora.localeCompare(b.hora));
 }
+
+/** Botão "Segure para…": aperta e só solta depois de o preenchimento completar (--duration-hold, 1 s). */
+export const segurar = (botao: Locator) => botao.click({delay: 1300});
 
 /** Navega pelo menu (sem recarregar a página: a sessão em memória continua). */
 export async function irPeloMenu(page: Page, nome: string) {

@@ -3,6 +3,8 @@
 // (nuxt.config) aplica a classe .dark antes da primeira pintura, para a página não piscar clara.
 export const CHAVE_TEMA = 'tema';
 
+let trocas = 0;
+
 export function useTema() {
   const escuro = useState('tema-escuro', () => false);
 
@@ -28,7 +30,7 @@ export function useTema() {
     localStorage.setItem(CHAVE_TEMA, escuro.value ? 'escuro' : 'claro');
   }
 
-  // O tema novo se espalha num círculo a partir do botão tocado (View Transitions; CSS em main.css).
+  // O tema novo se espalha como mancha de tinta a partir do botão tocado (View Transitions; CSS em main.css).
   // Troca seca quando o navegador não tem a API, com movimento reduzido e pelo teclado (detail 0).
   function alternar(evento?: MouseEvent) {
     const botao = evento?.currentTarget;
@@ -39,15 +41,35 @@ export function useTema() {
       matchMedia('(prefers-reduced-motion: reduce)').matches
     )
       return trocar();
-    const r = botao.getBoundingClientRect();
-    const x = r.left + r.width / 2;
-    const y = r.top + r.height / 2;
+    const icone = botao.querySelector<HTMLElement>('[data-icone-tema]') ?? botao;
+    const r = icone.getBoundingClientRect();
+    // Calculado antes da troca: com ela em curso, a thread principal só anima.
+    const quadros = quadrosDeTinta(r.left + r.width / 2, r.top + r.height / 2, innerWidth, innerHeight);
     const raiz = document.documentElement;
-    raiz.style.setProperty('--tema-x', `${x}px`);
-    raiz.style.setProperty('--tema-y', `${y}px`);
-    raiz.style.setProperty('--tema-raio', `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
-    raiz.dataset.temaTrocando = '';
-    document.startViewTransition(trocar).finished.finally(() => delete raiz.dataset.temaTrocando);
+    const vez = String(++trocas);
+    raiz.dataset.temaTrocando = vez;
+    icone.style.setProperty('view-transition-name', 'icone-tema');
+    const transicao = document.startViewTransition(() => {
+      trocar();
+      return nextTick();
+    });
+    transicao.ready
+      .then(() =>
+        raiz.animate(
+          {clipPath: quadros},
+          {
+            duration: duracao(raiz, '--duration-reveal'),
+            fill: 'both',
+            pseudoElement: '::view-transition-new(root)',
+          },
+        ),
+      )
+      .catch(() => {}); // aba em segundo plano ou outro toque no meio: o tema já trocou, só não há animação
+    transicao.finished.finally(() => {
+      if (raiz.dataset.temaTrocando !== vez) return; // outra troca já começou e limpa no fim dela
+      delete raiz.dataset.temaTrocando;
+      icone.style.removeProperty('view-transition-name');
+    });
   }
 
   return {escuro, alternar};
