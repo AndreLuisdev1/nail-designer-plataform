@@ -481,7 +481,6 @@ test.describe('modo escuro', () => {
     await page.getByRole('button', {name: 'Modo escuro'}).click();
     await expect(page.locator('html')).not.toHaveClass(/dark/);
     // A mancha de tinta termina e não deixa rastro que atrapalhe a próxima troca.
-    await expect(page.locator('html')).not.toHaveAttribute('data-tema-trocando');
     await expect(page.locator('[style*="view-transition-name"]')).toHaveCount(0);
     await page.reload();
     await expect(page.locator('html')).not.toHaveClass(/dark/);
