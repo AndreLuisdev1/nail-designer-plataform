@@ -291,7 +291,7 @@ onMounted(carregar);
           <div v-if="excluindo === i.id" class="flex flex-col gap-2" role="group" :aria-label="`Confirmar exclusão de ${i.titulo}`">
             <p>Excluir "{{ i.titulo }}"? A foto sai do site e do armazenamento.</p>
             <div class="flex flex-wrap gap-2">
-              <Button :disabled="ocupado" @click="excluir(i)">Sim, excluir</Button>
+              <SegurarParaConfirmar :disabled="ocupado" @confirmar="excluir(i)">Segure para excluir</SegurarParaConfirmar>
               <Button variant="secondary" @click="excluindo = null">Não</Button>
             </div>
           </div>

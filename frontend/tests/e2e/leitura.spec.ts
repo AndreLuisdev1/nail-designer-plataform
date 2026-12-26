@@ -1,5 +1,5 @@
 import {expect, test} from '@playwright/test';
-import {cadastrarNaEtapa, consultar, esperarAnimacoes, irParaOsDados} from './ajudantes';
+import {cadastrarNaEtapa, consultar, esperarAnimacoes, irParaOsDados, segurar} from './ajudantes';
 
 test('serviços: falha de rede mostra "Tentar de novo" e, ao tentar, mostra os serviços', async ({page}) => {
   const rota = '**/rest/v1/servicos*';
@@ -152,7 +152,7 @@ test('duração escondida: some em /servicos, no assistente, no resumo e na pág
     await expect(page.getByText('Serviço', {exact: true})).toBeVisible();
     await expect(page.getByText('Duração', {exact: true})).toHaveCount(0);
     await expect(page.getByText('2 h 30')).toHaveCount(0);
-    await page.getByRole('button', {name: 'Confirmar agendamento'}).click();
+    await segurar(page.getByRole('button', {name: 'Segure para confirmar'}));
     await expect(page.getByRole('heading', {name: /^Pronto/})).toBeVisible();
     await expect(page.getByText('2 h 30')).toHaveCount(0);
 

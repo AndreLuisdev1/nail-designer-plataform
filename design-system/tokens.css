@@ -95,12 +95,15 @@
   --primitive-duration-fast: 150ms;
   --primitive-duration-medium: 250ms;
   --primitive-duration-slow: 400ms;
-  --primitive-duration-reveal: 700ms;
+  --primitive-duration-reveal: 900ms;
+  --primitive-duration-elastic: 800ms;
+  --primitive-duration-hold: 1000ms;
   --primitive-duration-stagger: 60ms;
   --primitive-duration-loop: 1600ms;
   --primitive-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --primitive-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --primitive-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --primitive-ease-elastic: linear(0, 0.071, 0.245, 0.469, 0.699, 0.902, 1.059, 1.163, 1.214, 1.222, 1.199, 1.155, 1.104, 1.053, 1.01, 0.979, 0.959, 0.951, 0.951, 0.958, 0.969, 0.98, 0.991, 1, 1.006, 1.01, 1.011, 1.011, 1.009, 1.006, 1.004, 1.001, 1);
   --primitive-size-36: 36px;
   --primitive-size-44: 44px;
   --primitive-size-48: 48px;
@@ -240,7 +243,9 @@
   --duration-fast: 150ms;
   --duration-medium: 250ms;
   --duration-slow: 400ms;
-  --duration-reveal: 700ms;
+  --duration-reveal: 900ms;
+  --duration-elastic: 800ms;
+  --duration-hold: 1000ms;
   --duration-exit: 150ms;
   --duration-stagger: 60ms;
   --duration-loop: 1600ms;
@@ -248,7 +253,9 @@
   --ease-entrance: cubic-bezier(0.2, 0, 0, 1);
   --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-elastic: linear(0, 0.071, 0.245, 0.469, 0.699, 0.902, 1.059, 1.163, 1.214, 1.222, 1.199, 1.155, 1.104, 1.053, 1.01, 0.979, 0.959, 0.951, 0.951, 0.958, 0.969, 0.98, 0.991, 1, 1.006, 1.01, 1.011, 1.011, 1.009, 1.006, 1.004, 1.001, 1);
   --scale-press: 0.97;
+  --scale-press-elastic: 0.86;
 }
 
 /* === COMPONENTS === */

@@ -407,32 +407,92 @@
   }
 }
 
-/* Troca de tema que se espalha num círculo a partir do botão (useTema). A página nova é revelada por uma
-   máscara radial de borda esmaecida (o último quinto do raio vai de opaco a transparente); a antiga fica
-   parada embaixo. O raio cresce devagar no começo e no fim (--ease-move) e termina com a borda já fora da
-   tela. Só existe durante a troca (data-tema-trocando no <html>). */
-@property --tema-r {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
+/* Troca de tema em mancha de tinta (useTema + utils/tinta.ts). A página nova fica por cima e é recortada pela
+   mancha, que o JavaScript anima por WAAPI (clip-path); a antiga fica parada embaixo. O ícone do botão tem camada
+   própria, por cima da tinta, para o efeito elástico dele aparecer inteiro. Só existe durante a troca
+   (data-tema-trocando no <html>); nela as outras transições ficam desligadas, para o tema novo já nascer pronto e
+   o navegador só ter a mancha para desenhar. A camada não segura o toque: dá para seguir usando a página. */
+[data-tema-trocando]::view-transition {
+  pointer-events: none;
 }
-@keyframes tema-espalha {
-  to {
-    --tema-r: calc(var(--tema-raio) * 1.25);
-  }
-}
-[data-tema-trocando]::view-transition-old(root),
-[data-tema-trocando]::view-transition-new(root) {
+[data-tema-trocando]::view-transition-group(*),
+[data-tema-trocando]::view-transition-old(*),
+[data-tema-trocando]::view-transition-new(*) {
   animation: none;
   mix-blend-mode: normal;
 }
-[data-tema-trocando]::view-transition-new(root) {
-  mask-image: radial-gradient(
-    circle at var(--tema-x) var(--tema-y),
-    black calc(var(--tema-r) * 0.8),
-    transparent var(--tema-r)
-  );
-  animation: tema-espalha var(--duration-reveal) var(--ease-move) both;
+[data-tema-trocando]::view-transition-old(icone-tema) {
+  display: none;
+}
+[data-tema-trocando] :not([data-alternar-tema], [data-alternar-tema] *) {
+  transition: none !important;
+}
+/* O botão segue com a mola, mas a cor dele também troca de uma vez. */
+[data-tema-trocando] button[data-alternar-tema] {
+  transition-property: scale !important;
+}
+
+/* Botão de tema (AlternarTema.vue): afunda no toque e volta como mola. */
+@utility elastico {
+  @media (prefers-reduced-motion: no-preference) {
+    &:is(button) {
+      transition:
+        scale var(--duration-elastic) var(--ease-elastic),
+        color var(--duration-fast) var(--ease-standard),
+        background-color var(--duration-fast) var(--ease-standard),
+        border-color var(--duration-fast) var(--ease-standard);
+    }
+    &:is(button):active {
+      scale: var(--scale-press-elastic);
+      transition-duration: var(--duration-fast);
+      transition-timing-function: var(--ease-standard);
+    }
+  }
+}
+/* Sol e lua são o mesmo desenho: o disco cresce e é mordido por outro disco (lua), ou encolhe e solta os raios
+   (sol). O estado vem da classe .dark, então o HTML gerado já nasce certo. Só anima quando a troca veio de um
+   toque ou clique (data-animar); pelo teclado, pelo sistema ou com movimento reduzido, troca seco. */
+.icone-tema {
+  .disco,
+  .mordida,
+  .raios,
+  .brilho {
+    transform-box: view-box;
+    transform-origin: center;
+  }
+  .disco {
+    transform: rotate(-20deg);
+  }
+  .raios {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.4);
+  }
+  .brilho {
+    transform-box: fill-box;
+  }
+}
+.dark .icone-tema {
+  .disco {
+    transform: rotate(-20deg) scale(0.52);
+  }
+  .mordida {
+    transform: translate(60%, -60%);
+  }
+  .raios {
+    opacity: 1;
+    transform: none;
+  }
+  .brilho {
+    opacity: 0;
+    transform: rotate(90deg) scale(0.4);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-alternar-tema][data-animar] .icone-tema :is(.disco, .mordida, .raios, .brilho) {
+    transition:
+      transform var(--duration-elastic) var(--ease-elastic),
+      opacity var(--duration-fast) var(--ease-standard);
+  }
 }
 
 /* Traço dourado do menu do topo que desliza até a página atual (SiteHeader). Uma barra de 1 px esticada

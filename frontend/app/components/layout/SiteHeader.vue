@@ -6,10 +6,8 @@ import {
   Images,
   Info,
   Menu,
-  Moon,
   Phone,
   Sparkles,
-  Sun,
 } from '@lucide/vue';
 import simbolo from '#marca/logo-simbolo.svg';
 import simboloOuro from '#marca/logo-simbolo-ouro.svg';
@@ -30,7 +28,6 @@ const doMenu = [
 
 const route = useRoute();
 const aberto = ref(false);
-const {escuro, alternar} = useTema();
 const ativo = (href: string) =>
   href === '/' ? route.path === '/' : route.path === href || route.path.startsWith(`${href}/`);
 const menu = useTemplateRef('menu');
@@ -92,17 +89,7 @@ const {rolado, animar, estiloIndicador, irPara} = useMenuDoTopo(menu);
             :style="estiloIndicador"
           />
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          class="hidden lg:inline-flex"
-          aria-label="Modo escuro"
-          :aria-pressed="escuro"
-          @click="alternar"
-        >
-          <Sun v-if="escuro" aria-hidden="true" />
-          <Moon v-else aria-hidden="true" />
-        </Button>
+        <AlternarTema class="hidden lg:inline-flex" />
         <Button v-if="!ativo('/agendar')" v-magnetico as-child>
           <NuxtLink to="/agendar">Agendar</NuxtLink>
         </Button>
@@ -131,16 +118,7 @@ const {rolado, animar, estiloIndicador, irPara} = useMenuDoTopo(menu);
                 </NuxtLink>
               </li>
               <li>
-                <button
-                  type="button"
-                  :aria-pressed="escuro"
-                  class="flex h-12 w-full items-center gap-3 rounded-md px-4 text-nav-foreground hover:bg-secondary-hover"
-                  @click="alternar"
-                >
-                  <Sun v-if="escuro" class="size-5" aria-hidden="true" />
-                  <Moon v-else class="size-5" aria-hidden="true" />
-                  Modo escuro
-                </button>
+                <AlternarTema no-menu />
               </li>
             </ul>
           </SheetContent>

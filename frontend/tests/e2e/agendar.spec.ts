@@ -12,11 +12,12 @@ import {
   meusAgendamentos,
   reservarApi,
   SENHA,
+  segurar,
 } from './ajudantes';
 
 // Estes testes criam agendamentos de verdade no banco local. Serviços curtos gastam pouca agenda; o primeiro
 // horário livre é lido na hora (os anteriores já foram ocupados), então nenhum teste depende de um dia fixo.
-const confirmar = (page: Page) => page.getByRole('button', {name: 'Confirmar agendamento'});
+const confirmar = (page: Page) => page.getByRole('button', {name: 'Segure para confirmar'});
 
 async function entrarPelaAba(page: Page, email: string) {
   await page.getByRole('tab', {name: 'Já tenho conta'}).click();
@@ -31,7 +32,7 @@ test('fluxo completo cria o agendamento e mostra "Pronto"', async ({page}) => {
   const email = emailNovo();
   await irParaOsDados(page, 'remocao');
   await cadastrarNaEtapa(page, {email});
-  await confirmar(page).click();
+  await segurar(confirmar(page));
 
   await expect(page.getByRole('heading', {name: 'Pronto, Ana.'})).toBeVisible();
   await expect(page.getByText('Remoção:')).toBeVisible();
@@ -72,7 +73,7 @@ test('outra cliente leva o horário antes: avisa, recarrega os horários e deixa
   await cadastrarNaEtapa(page);
   expect((await reservarApi(outra.token, 'remocao', alvo!)).status).toBe(200);
 
-  await confirmar(page).click();
+  await segurar(confirmar(page));
   await expect(
     page.getByRole('alert').filter({hasText: 'Esse horário acabou de ser ocupado. Escolha outro.'}),
   ).toBeVisible();
@@ -97,11 +98,11 @@ test('outra cliente leva o horário antes: avisa, recarrega os horários e deixa
     .click();
   await page.getByRole('button', {name: 'Continuar'}).click(); // "Seus dados": a sessão continua
   await page.getByRole('button', {name: 'Continuar'}).click();
-  await confirmar(page).click();
+  await segurar(confirmar(page));
   await expect(page.getByRole('heading', {name: 'Pronto, Ana.'})).toBeVisible();
 });
 
-test('duplo clique em "Confirmar" cria um só agendamento', async ({page}) => {
+test('segurar duas vezes para confirmar cria um só agendamento', async ({page}) => {
   const email = emailNovo();
   await irParaOsDados(page, 'esmaltacao');
   await cadastrarNaEtapa(page, {email});
@@ -109,10 +110,11 @@ test('duplo clique em "Confirmar" cria um só agendamento', async ({page}) => {
   page.on('request', (r) => r.method() === 'POST' && r.url().includes('/rpc/criar_agendamento') && envios++);
   // A resposta demora, para o segundo clique cair enquanto o primeiro ainda espera.
   await page.route('**/rpc/criar_agendamento', async (r) => {
-    await new Promise((ok) => setTimeout(ok, 1500));
+    await new Promise((ok) => setTimeout(ok, 3500));
     await r.continue();
   });
-  await confirmar(page).dblclick();
+  await segurar(confirmar(page));
+  await segurar(confirmar(page));
   await expect(confirmar(page)).toHaveAttribute('aria-busy', 'true');
   // o envio se vê (opacidade e cursor) e se ouve, sem desativar o botão (que perderia o foco)
   await expect(confirmar(page)).toHaveCSS('opacity', '0.7');
@@ -124,6 +126,23 @@ test('duplo clique em "Confirmar" cria um só agendamento', async ({page}) => {
   expect(await meusAgendamentos(await entrarApi(email))).toHaveLength(1);
 });
 
+test('confirmar pede segurar: toque curto ou solto antes não envia; segurar pelo teclado envia', async ({page}) => {
+  await irParaOsDados(page, 'esmaltacao');
+  await cadastrarNaEtapa(page);
+  let envios = 0;
+  page.on('request', (r) => r.method() === 'POST' && r.url().includes('/rpc/criar_agendamento') && envios++);
+  await confirmar(page).click();
+  await confirmar(page).click({delay: 500});
+  await confirmar(page).press('Enter');
+  await page.waitForTimeout(1300); // mais que o tempo de encher: nada ficou contando sozinho
+  expect(envios).toBe(0);
+  await expect(confirmar(page)).not.toHaveAttribute('aria-busy', 'true');
+
+  await confirmar(page).press('Enter', {delay: 1300});
+  await expect(page.getByRole('heading', {name: 'Pronto, Ana.'})).toBeVisible();
+  expect(envios).toBe(1);
+});
+
 test('quarta reserva da mesma conta mostra o limite e o botão continua disponível', async ({page}) => {
   const conta = await criarContaApi();
   for (let i = 0; i < 3; i++) {
@@ -132,7 +151,7 @@ test('quarta reserva da mesma conta mostra o limite e o botão continua disponí
   }
   await irParaOsDados(page, 'remocao');
   await entrarPelaAba(page, conta.email);
-  await confirmar(page).click();
+  await segurar(confirmar(page));
 
   await expect(
     page
@@ -153,7 +172,7 @@ test('sem conexão, mostra o erro e o botão volta a funcionar; entrando pela co
   await entrarPelaAba(page, conta.email);
 
   await page.route('**/rpc/criar_agendamento', (r) => r.abort());
-  await confirmar(page).click();
+  await segurar(confirmar(page));
   await expect(
     page
       .getByRole('alert')
@@ -163,7 +182,7 @@ test('sem conexão, mostra o erro e o botão volta a funcionar; entrando pela co
   await expect(confirmar(page)).not.toHaveAttribute('aria-busy', 'true');
 
   await page.unroute('**/rpc/criar_agendamento');
-  await confirmar(page).click();
+  await segurar(confirmar(page));
   await expect(page.getByRole('heading', {name: 'Pronto.', exact: true})).toBeVisible();
   expect(await meusAgendamentos(conta.token)).toHaveLength(1);
 });
@@ -180,7 +199,7 @@ test('resposta perdida depois de gravar: mostra "Pronto" e não marca de novo', 
   await irParaOsDados(page, 'remocao');
   await entrarPelaAba(page, conta.email);
   await perderResposta(page);
-  await confirmar(page).click();
+  await segurar(confirmar(page));
   await expect(page.getByRole('heading', {name: 'Pronto.', exact: true})).toBeVisible();
   expect(await meusAgendamentos(conta.token)).toHaveLength(1);
 });
@@ -192,7 +211,7 @@ test('resposta perdida e outro serviço escolhido: mostra a reserva que já exis
   await entrarPelaAba(page, conta.email);
   await perderResposta(page);
   await page.route('**/rest/v1/meus_agendamentos*', (r) => r.abort());
-  await confirmar(page).click();
+  await segurar(confirmar(page));
   await expect(page.getByRole('alert').filter({hasText: 'Sem conexão com o servidor.'})).toBeVisible({timeout: 20_000});
 
   await page.unroute('**/rest/v1/meus_agendamentos*');
@@ -204,7 +223,7 @@ test('resposta perdida e outro serviço escolhido: mostra a reserva que já exis
   await page.getByRole('group', {name: /Horários livres em/}).getByRole('button').first().click();
   await page.getByRole('button', {name: 'Continuar'}).click();
   await page.getByRole('button', {name: 'Continuar'}).click();
-  await confirmar(page).click();
+  await segurar(confirmar(page));
   await expect(page.getByText('Sua tentativa anterior já tinha sido gravada')).toBeVisible();
   await expect(page.getByText(`às ${primeira!.hora}`)).toBeVisible();
   expect(await meusAgendamentos(conta.token)).toHaveLength(1);
@@ -219,11 +238,11 @@ test('preço mudou com a página aberta: mostra o novo valor e só grava depois 
   await entrarPelaAba(page, conta.email);
   try {
     await consultar("update public.servicos set preco_centavos = 98700 where slug = 'remocao'");
-    await confirmar(page).click();
+    await segurar(confirmar(page));
     await expect(page.getByRole('alert').filter({hasText: 'O preço deste serviço mudou.'})).toBeVisible();
     await expect(page.getByText(/R\$\s987/).first()).toBeVisible();
     expect(await meusAgendamentos(conta.token)).toHaveLength(0);
-    await confirmar(page).click();
+    await segurar(confirmar(page));
     await expect(page.getByRole('heading', {name: 'Pronto.', exact: true})).toBeVisible();
     expect(await meusAgendamentos(conta.token)).toHaveLength(1);
   } finally {
@@ -246,7 +265,7 @@ test('sessão que acabou na hora de confirmar volta aos dados, sem "Confirmar"',
       }),
     }),
   );
-  await confirmar(page).click();
+  await segurar(confirmar(page));
 
   await expect(page.getByRole('alert').filter({hasText: 'Sua sessão expirou. Entre de novo.'})).toBeVisible();
   await expect(page.getByRole('heading', {name: 'Seus dados'})).toBeVisible();

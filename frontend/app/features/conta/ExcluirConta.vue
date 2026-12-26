@@ -81,7 +81,7 @@ async function excluir() {
         <AlertDescription>{{ erro }}</AlertDescription>
       </Alert>
       <div class="flex flex-wrap gap-3">
-        <Button :aria-busy="ocupado" @click="excluir">Sim, excluir minha conta</Button>
+        <SegurarParaConfirmar :aria-busy="ocupado" @confirmar="excluir">Segure para excluir minha conta</SegurarParaConfirmar>
         <Button variant="secondary" :disabled="ocupado" @click="cancelar">Cancelar</Button>
         <AvisoEnvio :ativo="ocupado" />
       </div>

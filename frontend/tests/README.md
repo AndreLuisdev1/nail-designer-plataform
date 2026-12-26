@@ -38,7 +38,7 @@ npm run db:env
 - O `storage-api` também fica ligado (não está no `-x`): `conteudo.spec.ts` envia, lê e apaga fotos do bucket `portfolio`. O job `banco` do CI também o liga, porque a migração do portfólio cria o bucket no schema `storage`.
 - O `edge-runtime` fica ligado de propósito: serve as Edge Functions `excluir-conta` e `redefinir-senha` (`supabase/functions/`) em `<URL>/functions/v1/<nome>`, e os testes do navegador as chamam de verdade. No CI, antes dos testes, as duas funções recebem uma chamada de aquecimento para a primeira não estourar o tempo.
 
-## Testes de unidade (308 testes em 29 arquivos)
+## Testes de unidade (313 testes em 30 arquivos)
 
 Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 
@@ -91,6 +91,7 @@ Cada arquivo testa uma função isolada, com dados escritos no próprio teste.
 | `app/lib/utils.test.ts` | 2 | A função `cn`, que junta classes do Tailwind, mantém os tamanhos de texto dos tokens ao lado de uma cor e deixa vencer o último entre dois tamanhos. |
 | `tests/classes.test.ts` | 3 | Duas classes do Tailwind coladas (`min-w-0has-[>svg]`) viram uma classe que não existe e o estilo some sem erro. O teste confere que o verificador reconhece isso e que nenhum arquivo de `app/` tem classe colada. |
 | `tests/movimento.test.ts` | 4 | Lê o código de `app/` e barra o que as regras de animação proíbem: `transition: all`, `ease-in`, `scale(0)` e animação em loop sem `motion-reduce:animate-none`. Também confere que o `main.css` trata `prefers-reduced-motion`. |
+| `tests/tinta.test.ts` | 5 | A mancha de tinta da troca de tema termina cobrindo a tela inteira (computador, celular e tela larga, 50 sorteios cada) e todos os quadros têm os mesmos comandos, para o navegador interpolar. Também a leitura da duração dos tokens, que sai `.9s` no CSS publicado. |
 | `tests/puxar.test.ts` | 3 | O gesto "puxe para atualizar" (`app/utils/puxar.ts`): o indicador anda metade do que o dedo anda, fica em 0 se o deslocamento é negativo e para no máximo (`MAXIMO_PX`, 96 px). O gesto começa no topo de uma página só de leitura e não começa quando a recarga apagaria o que está sendo preenchido. |
 | `tests/csp.test.ts` | 6 | O `aplicarCsp` (`scripts/aplicar-csp.mjs`) troca o marcador do `_headers` pela origem do Supabase, e só por ela. O arquivo usa o marcador no `connect-src` e no `img-src` (as fotos do portfólio); o teste confere o `connect-src`. Recusa `http` fora do ambiente local, esquemas perigosos e host com caractere que injetaria diretiva (`;`, `$&`, `*`, `,`). Importa porque a CSP é uma das defesas contra script injetado. |
 | `tests/e2e/servidor.test.ts` | 5 | O servidor estático dos testes do navegador (`tests/e2e/servidor.mjs`) serve o site com os mesmos cabeçalhos do `_headers`, resolve `/sobre`, responde 404 com o `404.html`, não entrega arquivo fora da pasta (`/../`, `%2e%2e`, `..%5c`) e lê os cabeçalhos do bloco `/*` do `_headers`. |
@@ -135,7 +136,7 @@ Outros 20 testes:
 - Com zoom de 200% e nome começando com emoji, o fluxo chega ao fim sem rolagem horizontal.
 - Movimento (6): trocar de etapa anima só `opacity` e `transform`, em 250 ms, e nada anima ao abrir a página; o botão encolhe ao ser pressionado, sem `transition: all`; com movimento reduzido, a entrada vira só um fade de 150 ms e o botão não encolhe; a folha do menu do celular anima e, com movimento reduzido, só faz fade; o cartão de resumo (desktop) entra uma vez só.
 - Rádio e caixa marcados mudam de cor (já houve um caso em que o marcado ficava branco).
-- Modo escuro: com o sistema escuro, a página inicial abre com `.dark`, passa no axe (contraste incluído) e o botão volta para o claro e lembra a escolha depois de recarregar.
+- Modo escuro: com o sistema escuro, a página inicial abre com `.dark`, passa no axe (contraste incluído) e o botão volta para o claro e lembra a escolha depois de recarregar. A mancha de tinta termina sem deixar rastro na página.
 - Textos: o rodapé não chama o site de demonstração; `/privacidade` informa a retenção (24 meses, e 30 dias de cópias de segurança) e `/termos` não promete o que o site não faz (aprovação de pedidos, ações pelo site).
 
 ### agendar.spec.ts (9): a reserva de verdade
@@ -144,7 +145,7 @@ Cria agendamentos reais no banco local e confere o resultado pela API, com o tok
 
 - Fluxo completo: aparece "Pronto, Ana.", o serviço, o horário, o endereço e o aviso de que não há e-mail de confirmação; o banco tem uma linha com o serviço e o horário escolhidos.
 - Outra cliente reserva o mesmo horário antes da confirmação: aparece o aviso, os horários são recarregados e escolher outro funciona.
-- Duplo clique em "Confirmar" cria um só agendamento.
+- Segurar "Segure para confirmar" duas vezes cria um só agendamento. Toque curto, ou soltar antes de encher, não envia nada; segurar Enter envia.
 - Quarta reserva da mesma conta mostra o limite, e o botão continua disponível.
 - Sem conexão, mostra o erro; ao voltar, o mesmo botão confirma. Quem entra por uma conta que já existe vê "Pronto." sem nome.
 - A reserva é gravada, mas a resposta se perde: aparece "Pronto" e o banco tem uma linha só. Se a cliente troca a escolha antes de tentar de novo, o site mostra a reserva que já existe em vez de criar a segunda.

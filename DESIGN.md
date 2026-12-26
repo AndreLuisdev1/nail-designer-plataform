@@ -247,16 +247,20 @@ Tingidas com o taupe-800, nunca preto puro: `--shadow-low` (cartão em repouso),
 | `--duration-fast` | 150 ms | Hover, pressionar, troca de cor |
 | `--duration-medium` | 250 ms | Abrir e fechar menu, folha, alerta |
 | `--duration-slow` | 400 ms | Transição de etapa no agendamento |
-| `--duration-reveal` | 700 ms | Troca de tema claro/escuro, que cobre a tela inteira |
+| `--duration-reveal` | 900 ms | Troca de tema claro/escuro, que cobre a tela inteira |
+| `--duration-elastic` | 800 ms | Mola do botão de tema, até assentar |
+| `--duration-hold` | 1 s | Segurar para confirmar, até encher |
 | `--ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | Entrada e movimento |
 | `--ease-entrance` | `cubic-bezier(0.2, 0, 0, 1)` (a mesma de `--ease-standard`) | Entrada; é também a que as saídas usam |
 | `--ease-move` | `cubic-bezier(0.77, 0, 0.175, 1)` | Algo que anda de um lugar a outro na tela (traço do menu, realce que desliza): começa e termina devagar |
 | `--duration-stagger` | 60 ms | Primeiro intervalo da entrada em escada |
 | `--duration-loop` | 1,6 s | Uma volta do brilho do esqueleto |
 | `--ease-exit` | `cubic-bezier(0.4, 0, 1, 1)` | Saída (hoje sem uso, ver abaixo) |
+| `--ease-elastic` | `linear(…)`, mola que passa 22% do ponto e assenta | Só o botão de tema, a pedido do dono |
 | `--scale-press` | 0,97 | Botão e horário pressionados |
+| `--scale-press-elastic` | 0,86 | Botão de tema pressionado |
 
-Com `prefers-reduced-motion: reduce`, nada se desloca: só troca de opacidade, de até 150 ms, e o que está em loop para. Anima-se `transform` e `opacity`; cor, borda e anel de foco só nos controles, pelo utilitário `transicao-controle`. Animação em loop é permitida (hoje, o brilho do esqueleto de carregamento), desde que desligue com movimento reduzido. Sem parallax. Animação nova pela skill `animate`, com estes tokens (sem curva nova), e revisão com `/review-animations`.
+Com `prefers-reduced-motion: reduce`, nada se desloca: só troca de opacidade, de até 150 ms, e o que está em loop para. Anima-se `transform` e `opacity`; cor, borda e anel de foco só nos controles, pelo utilitário `transicao-controle`. Animação em loop é permitida (hoje, o brilho do esqueleto de carregamento), desde que desligue com movimento reduzido. Sem parallax. No JavaScript, a duração se lê com `duracao()` (`utils/movimento.ts`): o CSS publicado sai minificado (`900ms` vira `.9s`) e ler só o número encurta a animação mil vezes. Animação nova pela skill `animate`, com estes tokens (sem curva nova), e revisão com `/review-animations`.
 
 `--ease-exit` é uma curva `ease-in`, que começa devagar e atrasa justo o que a cliente está olhando. Por isso as saídas usam `--ease-entrance` (a mesma de `--ease-standard`). Se uma saída diferente for necessária, o valor se corrige no `tokens.json`.
 
@@ -270,7 +274,9 @@ Com `prefers-reduced-motion: reduce`, nada se desloca: só troca de opacidade, d
 | Menu do celular (`Sheet`) | entra e sai com o `tw-animate-css`, com a curva do token | 250 ms |
 | Esqueleto de carregamento | utilitário `carregando` (no `Skeleton`): uma faixa de brilho (`--skeleton-shine`) atravessa o bloco em loop, só por `transform`; com movimento reduzido, o bloco fica parado | `--duration-loop` (1,6 s) |
 | Conteúdo que chega depois do esqueleto (dias da home e Meus agendamentos; no painel, os dias da agenda e dos horários e as listas de serviços, clientes, histórico, avaliações e fotos; a lista de serviços do agendamento fica de fora, porque já está lá ao abrir a página) | utilitário `entrada` em escada: cada item recebe `--ordem` no próprio `style`; os intervalos encolhem a cada item (60, 41, 36, 33 ms…, `pow(ordem, 0,75)`) e o atraso total para em `--duration-slow`. Navegador sem `pow()` cai na escada uniforme de 60 ms; com movimento reduzido, sem escada | 250 ms |
-| Troca de tema claro/escuro | View Transitions: o tema novo se espalha num círculo de borda esmaecida a partir do botão tocado até cobrir a tela (máscara radial cujo raio, `--tema-r`, cresce por `@property`; em `useTema` e `main.css`). Começa e termina devagar, para a troca não parecer mecânica. Pelo teclado, com movimento reduzido ou sem a API no navegador, a troca é seca | 700 ms, `--ease-move` |
+| Troca de tema claro/escuro | View Transitions: o tema novo se espalha como mancha de tinta a partir do botão tocado, com lóbulos que avançam cada um no seu ritmo e respingos que caem à frente (pedido do dono em 25/12/2026; antes era um círculo). O contorno é sorteado a cada troca em `utils/tinta.ts` e animado como `clip-path` por WAAPI (`useTema`). Durante a troca as outras transições ficam desligadas e a página continua recebendo toque. Pelo teclado, com movimento reduzido ou sem a API no navegador, a troca é seca | 900 ms |
+| Botão de tema (`AlternarTema.vue`) | sol e lua são o mesmo desenho, que se transforma: o disco cresce e é mordido (lua) ou encolhe e solta os raios (sol). O botão afunda no toque e volta como mola. Pelo teclado ou com movimento reduzido, troca seco | 800 ms, `--ease-elastic` |
+| Segurar para confirmar (`SegurarParaConfirmar.vue`) | o fundo enche da esquerda para a direita (`scale`) enquanto se segura; completo, confirma. Soltar antes esvazia cinco vezes mais rápido, e segurar de novo retoma de onde está. Continua igual com movimento reduzido, porque o preenchimento é o andamento, não enfeite | 1 s, linear |
 | Traço do menu do topo (desktop, site e painel) | utilitário `indicador-nav` (lógica em `composables/useMenuDoTopo.ts`): um traço dourado só, que desliza (`translateX` + `scaleX`) até o link da página atual, já no clique (antes de a página nova montar). Vindo de uma página sem link no menu, aparece no lugar, sem deslizar; com movimento reduzido, só troca de lugar | 250 ms |
 | Escolha marcada em grupo: dia do calendário e horários do agendamento, serviço dos horários da home, abas de Entrar; no painel, Dia/Semana da agenda e dia e horário de Marcar | diretiva `v-deslizante` (em `plugins/movimento.ts`): um realce só, atrás dos itens, desliza até o item marcado (FLIP por WAAPI, só `transform`, retoma do ponto em que está). O item marcado larga o próprio fundo pela variante `in-data-[deslizante]` do cva dele. Fora do grupo, sem JavaScript ou antes de montar, cada item pinta o próprio fundo. Com movimento reduzido, o realce só troca de lugar | 250 ms, `--ease-move` |
 | Troca de mês do calendário (agendamento da cliente e Marcar do painel; `ui/calendar/Calendar.vue`) | o mês novo entra deslizando 24 px (`translateX`) e surge, vindo do lado para onde a cliente foi (adiante, da direita; atrás, da esquerda); o antigo sai pelo lado oposto, mais rápido (`--duration-exit`), já sem leitura de tela, clique nem o papel `application`. Durante o deslize o realce do dia marcado espera (atributo `data-animando`) e surge no lugar quando termina. Com movimento reduzido, só opacidade | 250 ms entra, 150 ms sai, `--ease-entrance` e `--ease-exit` |
@@ -326,7 +332,7 @@ O calendário é o do Reka: a tabela dele tem `role="application"` (não `grid`)
 | Secundário: borda / texto | taupe-700 / taupe-700 | idem | idem | idem | taupe-200 / taupe-600 | idem |
 | Horário ou dia marcado | gold-300 + borda de 2 px gold-600 + negrito | | | | | |
 
-Altura de 48 px (mínimo de 44 px), pílula, peso 500, rótulo com verbo ("Agendar horário", "Confirmar"). Um único primário por tela. No celular, o primário do fluxo de agendamento ocupa a largura toda e fica fixo acima da área segura inferior. Desativado é raro: prefira manter o botão ativo e explicar o que falta. Carregando mantém o rótulo, ganha `aria-busy` e não muda de largura.
+Altura de 48 px (mínimo de 44 px), pílula, peso 500, rótulo com verbo ("Agendar horário", "Confirmar"). Um único primário por tela. O que confirma algo (agendar, cancelar reserva, excluir conta ou foto, apagar dados, redefinir senha, mexer em horário com reserva) usa `SegurarParaConfirmar`, com o rótulo começando por "Segure para". Vale com dedo, mouse, Enter e espaço; leitor de tela e controle por voz, que acionam sem segurar, confirmam na hora. No celular, o primário do fluxo de agendamento ocupa a largura toda e fica fixo acima da área segura inferior. Desativado é raro: prefira manter o botão ativo e explicar o que falta. Carregando mantém o rótulo, ganha `aria-busy` e não muda de largura.
 
 ### Campo de formulário
 

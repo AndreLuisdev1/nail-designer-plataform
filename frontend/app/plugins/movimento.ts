@@ -1,5 +1,5 @@
 import type {Directive} from 'vue';
-import {segueCursor} from '@/utils/movimento';
+import {duracao, segueCursor} from '@/utils/movimento';
 
 // Efeitos de mouse do site público (DESIGN.md, Movimento). Registrados também no servidor (o
 // `generate` precisa conhecer as diretivas), mas só agem no `mounted`, no navegador: no HTML gerado e
@@ -127,14 +127,14 @@ const deslizante: Directive<ComLimpeza, Realce> = {
       anterior = alvo;
       el.dataset.deslizante = '';
       // Sem item marcado antes (primeira escolha, ou volta ao mês do dia marcado): o realce surge no lugar.
-      if (animar && !veio) realce.animate([{opacity: 0}, {opacity: 1}], {duration: parseFloat(getComputedStyle(el).getPropertyValue('--duration-fast'))});
+      if (animar && !veio) realce.animate([{opacity: 0}, {opacity: 1}], {duration: duracao(el, '--duration-fast')});
       if (!animar || !veio || veio === alvo || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const tema = getComputedStyle(el);
       const dx = antes.left - r.left;
       const dy = antes.top - r.top;
       realce.animate(
         [{transform: `translate(${dx}px, ${dy}px) scale(${antes.width / r.width}, ${antes.height / r.height})`}, {transform: 'none'}],
-        {duration: parseFloat(tema.getPropertyValue('--duration-medium')), easing: tema.getPropertyValue('--ease-move')},
+        {duration: duracao(el, '--duration-medium'), easing: tema.getPropertyValue('--ease-move')},
       );
     };
     posicionar(false);
