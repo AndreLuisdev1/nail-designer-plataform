@@ -409,25 +409,26 @@
 
 /* Troca de tema em mancha de tinta (useTema + utils/tinta.ts). A página nova fica por cima e é recortada pela
    mancha, que o JavaScript anima por WAAPI (clip-path); a antiga fica parada embaixo. O ícone do botão tem camada
-   própria, por cima da tinta, para o efeito elástico dele aparecer inteiro. Só existe durante a troca
-   (data-tema-trocando no <html>); nela as outras transições ficam desligadas, para o tema novo já nascer pronto e
-   o navegador só ter a mancha para desenhar. A camada não segura o toque: dá para seguir usando a página. */
-[data-tema-trocando]::view-transition {
+   própria, por cima da tinta, para o efeito elástico dele aparecer inteiro. A camada não segura o toque: dá para
+   seguir usando a página. É a única View Transition do site. */
+::view-transition {
   pointer-events: none;
 }
-[data-tema-trocando]::view-transition-group(*),
-[data-tema-trocando]::view-transition-old(*),
-[data-tema-trocando]::view-transition-new(*) {
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
   animation: none;
   mix-blend-mode: normal;
 }
-[data-tema-trocando]::view-transition-old(icone-tema) {
+::view-transition-old(icone-tema) {
   display: none;
 }
+
+/* Na troca, as cores mudam de uma vez, para a página nova não ser redesenhada a cada quadro sob a tinta. O atributo
+   entra junto com a classe .dark e só sai com tudo parado: cada mudança dele recalcula o estilo da página inteira. */
 [data-tema-trocando] :not([data-alternar-tema], [data-alternar-tema] *) {
   transition: none !important;
 }
-/* O botão segue com a mola, mas a cor dele também troca de uma vez. */
 [data-tema-trocando] button[data-alternar-tema] {
   transition-property: scale !important;
 }
@@ -449,46 +450,23 @@
     }
   }
 }
-/* Sol e lua são o mesmo desenho: o disco cresce e é mordido por outro disco (lua), ou encolhe e solta os raios
-   (sol). O estado vem da classe .dark, então o HTML gerado já nasce certo. Só anima quando a troca veio de um
-   toque ou clique (data-animar); pelo teclado, pelo sistema ou com movimento reduzido, troca seco. */
-.icone-tema {
-  .disco,
-  .mordida,
-  .raios,
-  .brilho {
-    transform-box: view-box;
-    transform-origin: center;
-  }
-  .disco {
-    transform: rotate(-20deg);
-  }
-  .raios {
-    opacity: 0;
-    transform: rotate(-90deg) scale(0.4);
-  }
-  .brilho {
-    transform-box: fill-box;
-  }
+/* Sol e lua empilhados: um gira e encolhe enquanto o outro gira e cresce, com a mola. O estado vem da classe .dark,
+   então o HTML gerado já nasce certo. Só anima quando a troca veio de um toque ou clique (data-animar); pelo
+   teclado, pelo sistema ou com movimento reduzido, troca seco. */
+.icone-tema .sol {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.4);
 }
-.dark .icone-tema {
-  .disco {
-    transform: rotate(-20deg) scale(0.52);
-  }
-  .mordida {
-    transform: translate(60%, -60%);
-  }
-  .raios {
-    opacity: 1;
-    transform: none;
-  }
-  .brilho {
-    opacity: 0;
-    transform: rotate(90deg) scale(0.4);
-  }
+.dark .icone-tema .sol {
+  opacity: 1;
+  transform: none;
+}
+.dark .icone-tema .lua {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.4);
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-alternar-tema][data-animar] .icone-tema :is(.disco, .mordida, .raios, .brilho) {
+  [data-alternar-tema][data-animar] .icone-tema :is(.sol, .lua) {
     transition:
       transform var(--duration-elastic) var(--ease-elastic),
       opacity var(--duration-fast) var(--ease-standard);

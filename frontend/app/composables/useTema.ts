@@ -4,6 +4,16 @@
 export const CHAVE_TEMA = 'tema';
 
 let trocas = 0;
+let tinta: ReturnType<typeof desenharTinta> | undefined;
+
+const podeAnimar = () =>
+  !!document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function desenharTinta(botao: HTMLElement) {
+  const icone = botao.querySelector<HTMLElement>('[data-icone-tema]') ?? botao;
+  const r = icone.getBoundingClientRect();
+  return {icone, quadros: quadrosDeTinta(r.left + r.width / 2, r.top + r.height / 2, innerWidth, innerHeight)};
+}
 
 export function useTema() {
   const escuro = useState('tema-escuro', () => false);
@@ -34,22 +44,14 @@ export function useTema() {
   // Troca seca quando o navegador não tem a API, com movimento reduzido e pelo teclado (detail 0).
   function alternar(evento?: MouseEvent) {
     const botao = evento?.currentTarget;
-    if (
-      !evento?.detail ||
-      !(botao instanceof HTMLElement) ||
-      !document.startViewTransition ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches
-    )
-      return trocar();
-    const icone = botao.querySelector<HTMLElement>('[data-icone-tema]') ?? botao;
-    const r = icone.getBoundingClientRect();
-    // Calculado antes da troca: com ela em curso, a thread principal só anima.
-    const quadros = quadrosDeTinta(r.left + r.width / 2, r.top + r.height / 2, innerWidth, innerHeight);
+    if (!evento?.detail || !(botao instanceof HTMLElement) || !podeAnimar()) return trocar();
+    const {icone, quadros} = tinta ?? desenharTinta(botao);
+    tinta = undefined;
     const raiz = document.documentElement;
-    const vez = String(++trocas);
-    raiz.dataset.temaTrocando = vez;
     icone.style.setProperty('view-transition-name', 'icone-tema');
     const transicao = document.startViewTransition(() => {
+      // Junto com a classe .dark, para o navegador recalcular o estilo uma vez só.
+      raiz.dataset.temaTrocando = '';
       trocar();
       return nextTick();
     });
@@ -65,12 +67,21 @@ export function useTema() {
         ),
       )
       .catch(() => {}); // aba em segundo plano ou outro toque no meio: o tema já trocou, só não há animação
+    const vez = ++trocas;
     transicao.finished.finally(() => {
-      if (raiz.dataset.temaTrocando !== vez) return; // outra troca já começou e limpa no fim dela
-      delete raiz.dataset.temaTrocando;
+      if (vez !== trocas) return; // outra troca já começou e limpa no fim dela
       icone.style.removeProperty('view-transition-name');
+      // Religar as transições recalcula o estilo da página: espera uma folga, com tudo já parado.
+      (window.requestIdleCallback ?? setTimeout)(() => {
+        if (vez === trocas) delete raiz.dataset.temaTrocando;
+      });
     });
   }
 
-  return {escuro, alternar};
+  // Desenhar a mancha é a parte cara do JavaScript: feita ao encostar o dedo, quando o clique chega já está pronta.
+  function preparar(evento: PointerEvent) {
+    if (podeAnimar()) tinta = desenharTinta(evento.currentTarget as HTMLElement);
+  }
+
+  return {escuro, alternar, preparar};
 }

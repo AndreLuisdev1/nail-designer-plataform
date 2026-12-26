@@ -2,7 +2,7 @@
 // caem à frente e são engolidos. Devolve os quadros como `path()` de clip-path, todos com os mesmos comandos,
 // para o navegador interpolar entre eles. Função pura (o acaso entra por parâmetro), testada em tests/tinta.test.ts.
 
-const PONTOS = 154;
+const PONTOS = 88;
 const QUADROS = 24;
 const LOBULOS = 22;
 const RESPINGOS = 18;
